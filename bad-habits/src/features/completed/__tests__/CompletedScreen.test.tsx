@@ -1,8 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
-import { selectHomeSections } from '@/state/selectors';
+import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { createAppStore, type AppState } from '@/state/store';
-import { makeHabit, makeRevision } from '../../../../test/factories';
+import type { Habit, ISODate, Revision } from '@/domain/types';
+import { dailyLogs, makeDecision, makeHabit, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { CompletedScreen } from '../CompletedScreen';
@@ -10,22 +11,43 @@ import { CompletedScreen } from '../CompletedScreen';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
-const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
+const clock = { now: () => new Date(2027, 1, 15, 9, 0, 0) };
+
+type Repo = ReturnType<typeof createFakeRepository>;
+
+function seedFinished(
+  repo: Repo,
+  o: {
+    habit: Partial<Habit> & { id: string };
+    revision: Partial<Revision>;
+    completedOn: ISODate;
+    logsTo?: ISODate;
+  },
+): void {
+  const { id } = o.habit;
+  repo.createHabit(
+    makeHabit({ ...o.habit, status: 'completed' }),
+    makeRevision({ habitId: id, ...o.revision }),
+    null,
+  );
+  if (o.logsTo) {
+    for (const log of dailyLogs(o.habit.createdOn ?? '2026-11-05', o.logsTo, 30, id)) {
+      repo.addLog(log);
+    }
+  }
+  repo.addDecision({ ...makeDecision('completed', o.completedOn), habitId: id });
+}
 
 function storeWith(opts: { completed?: boolean; archived?: boolean }): StoreApi<AppState> {
   const repo = createFakeRepository();
   if (opts.completed) {
-    repo.createHabit(
-      makeHabit({
-        id: 'read',
-        name: 'Read',
-        status: 'completed',
-        createdOn: '2026-11-05',
-        why: 'To be someone who reads',
-      }),
-      makeRevision({ habitId: 'read', effectiveFrom: '2026-11-05' }),
-      null,
-    );
+    // Full marks every day: the finish lands on day 84 and the habit is completed on Feb 14.
+    seedFinished(repo, {
+      habit: { id: 'read', name: 'Read', createdOn: '2026-11-05', why: 'To be someone who reads' },
+      revision: { effectiveFrom: '2026-11-05' },
+      completedOn: '2027-02-14',
+      logsTo: '2027-02-14',
+    });
   }
   if (opts.archived) {
     repo.createHabit(
@@ -46,7 +68,7 @@ describe('CompletedScreen', () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
     expect(screen.getByText('FINISHED')).toBeTruthy();
     expect(screen.getByText('📚 Read')).toBeTruthy();
-    expect(screen.getByText(/^6 → 30 min · Nov 5 – [A-Z][a-z]{2} \d+ · \d+ days$/)).toBeTruthy();
+    expect(screen.getByText('6 → 30 min · Nov 5 – Jan 27 · 84 days')).toBeTruthy();
     expect(screen.getByText('To be someone who reads')).toBeTruthy();
     expect(screen.queryByText('ARCHIVED')).toBeNull();
   });
@@ -67,14 +89,75 @@ describe('CompletedScreen', () => {
     await renderWithProviders(<CompletedScreen />, { store });
     expect(screen.getByText('ARCHIVED')).toBeTruthy();
     expect(selectHomeSections(store.getState()).week).toEqual([]);
+    const before = selectHabitState(store.getState(), 'gym');
     await fireEvent.press(screen.getByText('Restore'));
     expect(screen.queryByText('Gym')).toBeNull();
     expect(selectHomeSections(store.getState()).week).toEqual(['gym']);
+    const after = selectHabitState(store.getState(), 'gym');
+    expect([after.levelIndex, after.currentTarget]).toEqual([
+      before.levelIndex,
+      before.currentTarget,
+    ]);
     expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('shows the empty state when nothing is finished or archived', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({}) });
     expect(screen.getByText('Finished habits will appear here.')).toBeTruthy();
+  });
+
+  describe('journey text', () => {
+    async function journeyOf(
+      habit: Partial<Habit>,
+      revision: Partial<Revision>,
+      completedOn: ISODate,
+    ) {
+      const repo = createFakeRepository();
+      seedFinished(repo, { habit: { id: 'h', ...habit }, revision, completedOn });
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      await renderWithProviders(<CompletedScreen />, { store });
+    }
+
+    it('stops at the completion date when there was no finish', async () => {
+      await journeyOf(
+        { createdOn: '2026-11-02', measure: 'count', period: 'week' },
+        { finalGoal: 5, startPercent: 20 },
+        '2026-11-26',
+      );
+      expect(screen.getByText('1 → 5 · Nov 2 – Nov 26 · 25 days')).toBeTruthy();
+    });
+
+    it('reads a cut-down habit from baseline down to the limit', async () => {
+      await journeyOf(
+        { createdOn: '2026-11-02', measure: 'count', kind: 'cut_down' },
+        { finalGoal: null, startPercent: null, baseline: 10, limit: 0 },
+        '2026-11-26',
+      );
+      expect(screen.getByText('8 → 0 · Nov 2 – Nov 26 · 25 days')).toBeTruthy();
+    });
+
+    it('shows money in the chosen currency', async () => {
+      await journeyOf(
+        { createdOn: '2026-11-02', measure: 'money', period: 'month' },
+        { finalGoal: 50000, startPercent: 20 },
+        '2026-11-26',
+      );
+      expect(screen.getByText('€100 → €500 · Nov 2 – Nov 26 · 25 days')).toBeTruthy();
+    });
+
+    it('reads a fixed habit from its monthly amount to its total', async () => {
+      await journeyOf(
+        { createdOn: '2026-11-02', kind: 'fixed', measure: 'money', period: 'month' },
+        { finalGoal: null, startPercent: null, target: 20000, finalTotal: 100000 },
+        '2026-11-26',
+      );
+      expect(screen.getByText('€200 → €1,000 · Nov 2 – Nov 26 · 25 days')).toBeTruthy();
+    });
+
+    it('uses the singular for a one-day journey', async () => {
+      await journeyOf({ createdOn: '2026-11-26' }, {}, '2026-11-26');
+      expect(screen.getByText('6 → 30 min · Nov 26 – Nov 26 · 1 day')).toBeTruthy();
+    });
   });
 });

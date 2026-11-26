@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { addDays, type HabitState } from '@/domain/engine';
-import type { Habit } from '@/domain/types';
+import type { Decision, Habit, ISODate } from '@/domain/types';
 import { formatISO } from '@/features/home/homeModel';
 import { journeySummary } from '@/features/moments/momentsModel';
 import { formatAmount } from '@/lib/format';
@@ -12,8 +12,10 @@ export function journeyText(
   state: HabitState,
   currency: AppSettings['currency'],
   t: TFunction,
+  completedOn?: ISODate,
 ): string {
-  const j = journeySummary(habit, state);
+  const fmt = (value: number): string => formatAmount(value, state.measure, currency);
+  const j = journeySummary(habit, state, completedOn);
   const final = state.kind === 'fixed' ? (state.finalTotal ?? j.finalTarget) : j.finalTarget;
   const day = { month: 'short', day: 'numeric' } as const;
   return t('completed.journey', {
@@ -22,10 +24,15 @@ export function journeyText(
     final: fmt(final),
     from: formatISO(j.startedOn, day),
     to: formatISO(addDays(j.startedOn, j.days - 1), day),
-    days: j.days,
+    count: j.days,
   });
+}
 
-  function fmt(value: number): string {
-    return formatAmount(value, state.measure, currency);
-  }
+/** When the habit was last marked completed, if it was. */
+export function completedOnOf(decisions: Decision[]): ISODate | undefined {
+  return decisions
+    .filter((d) => d.type === 'completed')
+    .map((d) => d.at)
+    .sort()
+    .pop();
 }

@@ -1,4 +1,4 @@
-import { diffDays, roundForMeasure, type HabitState } from '@/domain/engine';
+import { compareISO, diffDays, roundForMeasure, type HabitState } from '@/domain/engine';
 import type { Habit, ISODate } from '@/domain/types';
 import type { Acknowledgement } from '@/state/acknowledgements';
 
@@ -22,11 +22,15 @@ export interface JourneySummary {
   days: number;
 }
 
-/** Where the person started, where they got to, and how many days it took. */
-export function journeySummary(_h: Habit, s: HabitState): JourneySummary {
+/**
+ * Where the person started, where they got to, and how many days it took.
+ * `endCap` (the completion date) keeps a period that was cut short from ending in the future.
+ */
+export function journeySummary(_h: Habit, s: HabitState, endCap?: ISODate): JourneySummary {
   const finishPeriod = s.periods.find((p) => p.event === 'finish');
   const last = s.periods[s.periods.length - 1];
-  const end = (finishPeriod ?? last)?.range.end ?? s.startedOn;
+  const periodEnd = (finishPeriod ?? last)?.range.end ?? s.startedOn;
+  const end = endCap && compareISO(endCap, periodEnd) < 0 ? endCap : periodEnd;
   return {
     startTarget: s.startTarget,
     finalTarget: s.ladder[s.ladder.length - 1] ?? s.currentTarget,

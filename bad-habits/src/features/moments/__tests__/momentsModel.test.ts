@@ -48,6 +48,23 @@ describe('journeySummary and suggestedNextGoal', () => {
     expect(summary.startedOn).toBe('2026-11-05');
     expect(summary.days).toBe(84);
   });
+  it('stops at the completion date when a weekly habit never finished', () => {
+    const weekly = makeHabit({
+      id: 'w',
+      period: 'week',
+      measure: 'count',
+      createdOn: '2026-11-02',
+    });
+    const state = evaluate({
+      habit: weekly,
+      revisions: [makeRevision({ habitId: 'w', finalGoal: 5, effectiveFrom: '2026-11-02' })],
+      logs: [],
+      decisions: [],
+      today: '2026-12-10',
+    });
+    expect(journeySummary(weekly, state, '2026-11-26').days).toBe(25);
+    expect(journeySummary(weekly, state).days).toBeGreaterThan(25);
+  });
   it('suggests double the final goal', () => {
     expect(suggestedNextGoal(done)).toBe(60);
   });

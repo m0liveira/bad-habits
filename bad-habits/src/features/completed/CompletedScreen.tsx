@@ -11,7 +11,7 @@ import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
-import { journeyText } from './completedModel';
+import { completedOnOf, journeyText } from './completedModel';
 
 type Kind = 'finished' | 'archived';
 interface Section {
@@ -26,6 +26,7 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
   const router = useRouter();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
+  const decisions = useAppStore((s) => s.bundles[p.habitId]?.decisions);
   const currency = useAppStore((s) => s.settings.currency);
   const restore = useAppStore((s) => s.restore);
   if (!habit || !state) return null;
@@ -45,7 +46,7 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
           </Text>
           {finished ? (
             <Text variant="caption" color="inkMuted" numeric>
-              {journeyText(habit, state, currency, t)}
+              {journeyText(habit, state, currency, t, completedOnOf(decisions ?? []))}
             </Text>
           ) : null}
           {finished && habit.why ? <Text variant="why">{habit.why}</Text> : null}
