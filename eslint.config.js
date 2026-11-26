@@ -9,20 +9,31 @@ module.exports = defineConfig([
     ignores: ['dist/*', '.expo/*', 'node_modules/*', '.superpowers/*', 'drizzle/*'],
   },
   {
-    files: ['src/domain/**/*.ts'],
+    files: ['src/domain/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             'react',
+            'react/*',
             'react-native',
+            'react-native-*',
             'expo-*',
+            '@expo/*',
             'drizzle-orm*',
+            '@/data',
             '@/data/*',
+            '@/state',
             '@/state/*',
+            '@/ui',
             '@/ui/*',
+            '@/features',
             '@/features/*',
+            '**/data/**',
+            '**/state/**',
+            '**/ui/**',
+            '**/features/**',
           ],
         },
       ],
