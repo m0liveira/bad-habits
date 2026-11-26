@@ -103,6 +103,19 @@ describe('DetailScreen', () => {
     expect(screen.queryByText('1 miss allowed')).toBeNull();
   });
 
+  it('names the lower target after a level drop instead of streak wording', async () => {
+    const store = storeWith(
+      { createdOn: '2026-11-05' },
+      {},
+      dailyLogs('2026-11-05', '2026-11-22', 30),
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(
+      screen.getByText('Stepping back to 6 min for now. Small steps still count.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Missed yesterday. Today keeps your streak alive.')).toBeNull();
+  });
+
   it('moves the calendar with the month arrows', async () => {
     const store = storeWith({}, {});
     await renderWithProviders(<DetailScreen habitId="read" />, { store });

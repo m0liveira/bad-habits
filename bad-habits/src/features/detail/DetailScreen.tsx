@@ -18,6 +18,7 @@ import { Touchable } from '@/ui/Touchable';
 import { Calendar } from './Calendar';
 import { DaySheet } from './DaySheet';
 import { Journey } from './Journey';
+import { missNote } from './missNote';
 import { NextLevelMeter } from './NextLevelMeter';
 import { PeriodBox } from './PeriodBox';
 import { StreakRow } from './StreakRow';
@@ -68,12 +69,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
     );
   }
 
-  const note =
-    state.consecutiveMisses === 2
-      ? t('moments.counterReset')
-      : state.lastClosedResult === 'miss'
-        ? t('moments.afterMiss')
-        : null;
+  const note = missNote(state, today, t, currency);
 
   return (
     <Screen>
