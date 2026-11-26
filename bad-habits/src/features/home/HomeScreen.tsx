@@ -7,6 +7,7 @@ import type { HabitState } from '@/domain/engine';
 import type { Period } from '@/domain/types';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { AmountSheet } from '@/features/logging/AmountSheet';
+import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -66,6 +67,7 @@ export function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ids, bundles, today, store, t],
   );
+  const levelUpId = usePendingLevelUpId(useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]));
   const amountMeasure = amountFor ? bundles[amountFor]?.habit.measure : undefined;
   const addHabit = () => router.push('/habit/new');
 
@@ -128,6 +130,7 @@ export function HomeScreen() {
         }}
         onClose={() => setAmountFor(null)}
       />
+      <LevelUpSheet habitId={levelUpId} />
       <Snackbar
         key={notice?.id}
         message={notice?.message ?? ''}

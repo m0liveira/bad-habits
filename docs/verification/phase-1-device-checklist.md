@@ -80,3 +80,15 @@ Check Read (build up), Gym (weekly) and Drinks (cut down).
 - [ ] The sheet can be dragged to close; the keyboard pushes the sheet so the focused field stays visible — pending author
 - [ ] Entry delete buttons are 48dp thumb targets; TalkBack reads "Delete entry 6 min" — pending author
 - [ ] Calendar cells read "today" and "not counted" in TalkBack — pending author
+
+## Task 19: Moments (Pixel, light and dark; screenshots to `docs/screenshots/moments-*.png`)
+
+Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish habits" to create a just-leveled and a just-finished habit.
+
+- [ ] The level-up sheet appears once on Home and on the habit's detail, and not again after closing and reopening the app — pending author
+- [ ] The finish screen animation is 1s or less and restrained: one subtle fade and the staircase filling step by step, nothing looping — pending author
+- [ ] With Remove animations on, only a short crossfade shows — pending author
+- [ ] Success haptics fire when the level-up sheet and the finish screen open — pending author
+- [ ] "Level up" is prefilled with double the final goal and refuses a goal that is not higher; after it you land on the habit's detail — pending author
+- [ ] After "Mark as completed" the habit is gone from Home and appears in Completed — pending author
+- [ ] A cut-down habit shows "Keep guarding" instead of "Level up" — pending author

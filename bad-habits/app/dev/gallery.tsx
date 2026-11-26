@@ -3,7 +3,9 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Redirect } from 'expo-router';
+import { seedMoments } from '@/dev/seedMoments';
 import { initI18n } from '@/i18n';
+import { useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Field } from '@/ui/Field';
@@ -27,9 +29,10 @@ const periods: { value: Period; label: string }[] = [
   { value: 'month', label: 'Month' },
 ];
 
-/** Dev-only catalogue of every primitive in its states. Local state only, no data writes. */
+/** Dev-only catalogue of every primitive in its states. Local state only, apart from the seed button. */
 function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
   const { space } = useTheme();
+  const store = useStoreApi();
   const [period, setPeriod] = useState<Period>('week');
   const [done, setDone] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -43,6 +46,12 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
           label={`Scheme: ${p.scheme} (tap to switch)`}
           tone="secondary"
           onPress={p.onToggle}
+        />
+
+        <Button
+          label="Seed level-up and finish habits (writes data)"
+          tone="secondary"
+          onPress={() => seedMoments(store)}
         />
 
         <SectionHeader title="Buttons" trailing="ends Sun" />

@@ -1,0 +1,52 @@
+import { evaluate } from '@/domain/engine';
+import { noAcknowledgement } from '@/state/acknowledgements';
+import { dailyLogs, makeHabit, makeRevision } from '../../../../test/factories';
+import { journeySummary, pendingMoment, suggestedNextGoal } from '../momentsModel';
+
+const habit = makeHabit({ id: 'read', createdOn: '2026-11-05' });
+const revision = makeRevision({ habitId: 'read', effectiveFrom: '2026-11-05', finalGoal: 30 });
+
+function stateOn(today: string, through: string) {
+  return evaluate({
+    habit,
+    revisions: [revision],
+    logs: dailyLogs('2026-11-05', through, 30, 'read'),
+    decisions: [],
+    today,
+  });
+}
+
+describe('pendingMoment', () => {
+  const leveled = stateOn('2026-11-20', '2026-11-19');
+  it('offers the level-up the person has not seen', () => {
+    expect(leveled.levelUpCount).toBe(1);
+    expect(pendingMoment(leveled, noAcknowledgement)).toEqual({
+      type: 'levelUp',
+      level: leveled.levelIndex + 1,
+      target: leveled.currentTarget,
+    });
+  });
+  it('returns null once seen', () => {
+    expect(pendingMoment(leveled, { levelUpsSeen: 1, finishSeen: false })).toBeNull();
+  });
+  it('lets the finish win over a level-up', () => {
+    const done = stateOn('2027-02-15', '2027-02-14');
+    expect(done.finishReached).toBe(true);
+    expect(pendingMoment(done, { levelUpsSeen: 0, finishSeen: false })).toEqual({ type: 'finish' });
+    expect(pendingMoment(done, { levelUpsSeen: done.levelUpCount, finishSeen: true })).toBeNull();
+  });
+});
+
+describe('journeySummary and suggestedNextGoal', () => {
+  const done = stateOn('2027-02-15', '2027-02-14');
+  it('counts the days to the finish period end', () => {
+    const summary = journeySummary(habit, done);
+    expect(summary.startTarget).toBe(6);
+    expect(summary.finalTarget).toBe(30);
+    expect(summary.startedOn).toBe('2026-11-05');
+    expect(summary.days).toBe(84);
+  });
+  it('suggests double the final goal', () => {
+    expect(suggestedNextGoal(done)).toBe(60);
+  });
+});

@@ -1,0 +1,146 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useRouter } from 'expo-router';
+import { Staircase } from '@/features/detail/Staircase';
+import { formatISO } from '@/features/home/homeModel';
+import { formatAmount, parseAmountInput } from '@/lib/format';
+import { hapticSuccess } from '@/lib/feedback';
+import { getAck } from '@/state/acknowledgements';
+import { selectHabitState } from '@/state/selectors';
+import { useAppStore, useStoreApi } from '@/state/store';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Button } from '@/ui/Button';
+import { useMotion } from '@/ui/motion';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { amountToText, currentFinalGoal, journeySummary, suggestedNextGoal } from './momentsModel';
+
+/** "You did it": the journey in one line, the why, and what to do next. */
+export function FinishScreen(p: { habitId: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const store = useStoreApi();
+  const motion = useMotion();
+  const { space } = useTheme();
+  const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
+  const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
+  const currency = useAppStore((s) => s.settings.currency);
+  const waiting = !!habit && habit.status === 'active' && !!state?.awaitingFinishChoice;
+  // Set by the first choice so later presses and the status change do nothing more.
+  const chosen = useRef(false);
+  const [goalText, setGoalText] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!waiting) {
+      if (habit && !chosen.current) router.replace(`/habit/${p.habitId}`);
+      return;
+    }
+    hapticSuccess();
+    const s = store.getState();
+    s.acknowledge(p.habitId, { ...getAck(s, p.habitId), finishSeen: true });
+    // Runs when the choice first becomes available, not on every state change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
+
+  const summary = useMemo(
+    () => (habit && state ? journeySummary(habit, state) : null),
+    [habit, state],
+  );
+  if (!habit || !state || !summary) {
+    return (
+      <Screen>
+        <Text style={{ paddingTop: space.lg }}>{t('detail.notFound')}</Text>
+      </Screen>
+    );
+  }
+  if (!waiting) return null;
+
+  const fmt = (n: number) => formatAmount(n, state.measure, currency);
+  const current = currentFinalGoal(state);
+  const canLevelUp =
+    state.kind === 'build_up' || (state.kind === 'fixed' && state.finalTotal !== null);
+  const text = goalText ?? amountToText(suggestedNextGoal(state), state.measure);
+
+  const once = (go: () => void) => () => {
+    if (chosen.current) return;
+    chosen.current = true;
+    go();
+  };
+  const levelUp = () => {
+    const value = parseAmountInput(text, state.measure);
+    if (value === null || value <= current) {
+      setError(t('finish.nextGoalError', { current: fmt(current) }));
+      return;
+    }
+    once(() => {
+      store.getState().chooseLevelUp(p.habitId, value);
+      router.replace(`/habit/${p.habitId}`);
+    })();
+  };
+  const keepGuarding = once(() => {
+    store.getState().keepGuarding(p.habitId);
+    router.back();
+  });
+  const complete = once(() => {
+    store.getState().complete(p.habitId);
+    router.replace('/completed');
+  });
+
+  return (
+    <Screen>
+      <ScrollView
+        contentContainerStyle={{ gap: space.xl, paddingTop: space.xl, paddingBottom: space['2xl'] }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View entering={FadeIn.duration(motion.enter)} style={{ gap: space.lg }}>
+          <Text variant="display" accessibilityRole="header">
+            {t('moments.finishTitle')}
+          </Text>
+          <Text>
+            {t('moments.journey', {
+              start: fmt(summary.startTarget),
+              date: formatISO(summary.startedOn, { month: 'short', day: 'numeric' }),
+              days: summary.days,
+              final: fmt(summary.finalTarget),
+              context: state.period,
+            })}
+          </Text>
+          {habit.why ? <Text variant="why">{habit.why}</Text> : null}
+          {state.kind === 'fixed' ? null : <Staircase state={state} currency={currency} animate />}
+        </Animated.View>
+        <View style={{ gap: space.md }}>
+          {canLevelUp ? (
+            <>
+              <TextField
+                label={t('finish.nextGoal')}
+                value={text}
+                onChangeText={(v) => {
+                  setGoalText(v);
+                  setError(null);
+                }}
+                keyboardType="decimal-pad"
+                error={error ?? undefined}
+                helper={t('finish.nextGoalHelper', { current: fmt(current) })}
+              />
+              <Button label={t('finish.levelUp')} onPress={levelUp} />
+            </>
+          ) : null}
+          {state.kind === 'cut_down' ? (
+            <>
+              <Text variant="caption" color="inkMuted">
+                {t('finish.keepGuardingHelper')}
+              </Text>
+              <Button label={t('finish.keepGuarding')} onPress={keepGuarding} />
+            </>
+          ) : null}
+          <Button label={t('finish.complete')} tone="secondary" onPress={complete} />
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}

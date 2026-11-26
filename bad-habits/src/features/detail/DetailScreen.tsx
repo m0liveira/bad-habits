@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import type { ISODate, LogEntry } from '@/domain/types';
 import { useLogAction } from '@/features/logging/useLogAction';
+import { LevelUpSheet } from '@/features/moments/LevelUpSheet';
 import { toCardModel } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi } from '@/state/store';
@@ -137,6 +138,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
       {p.readOnly ? null : (
         <>
           {sheet}
+          <LevelUpSheet habitId={p.habitId} />
           <DaySheet
             habitId={p.habitId}
             date={selectedDay}

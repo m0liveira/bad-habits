@@ -185,6 +185,13 @@ export const en = {
   },
   finish: {
     title: 'Finish habit',
+    levelUp: 'Level up',
+    nextGoal: 'Next goal',
+    nextGoalHelper: 'Aim a little higher than {{current}}.',
+    nextGoalError: 'Pick a goal above {{current}}.',
+    keepGuarding: 'Keep guarding',
+    keepGuardingHelper: 'Stay at your limit and keep the streak going.',
+    complete: 'Mark as completed',
   },
   moments: {
     afterMiss: 'Missed yesterday. Today keeps your streak alive.',
@@ -192,6 +199,13 @@ export const en = {
     levelDrop: 'Stepping back to {{target}} for now. Small steps still count.',
     slip: 'Logged. A slip is just information, not a failure.',
     finishTitle: 'You did it!',
+    journey:
+      'You started at {{start}} on {{date}}. {{days}} days later you reached {{final}} a day.',
+    journey_week:
+      'You started at {{start}} on {{date}}. {{days}} days later you reached {{final}} a week.',
+    journey_month:
+      'You started at {{start}} on {{date}}. {{days}} days later you reached {{final}} a month.',
+    keepGoing: 'Keep going',
     levelUpTitle: 'Level {{level}}: {{target}} a day',
     levelUpTitle_week: 'Level {{level}}: {{target}} a week',
     levelUpTitle_month: 'Level {{level}}: {{target}} a month',

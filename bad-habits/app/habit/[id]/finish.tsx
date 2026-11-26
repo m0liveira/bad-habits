@@ -1,12 +1,7 @@
-import { useTranslation } from 'react-i18next';
-import { Screen } from '@/ui/Screen';
-import { Text } from '@/ui/Text';
+import { useLocalSearchParams } from 'expo-router';
+import { FinishScreen } from '@/features/moments/FinishScreen';
 
 export default function FinishHabitScreen() {
-  const { t } = useTranslation();
-  return (
-    <Screen>
-      <Text variant="display">{t('finish.title')}</Text>
-    </Screen>
-  );
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <FinishScreen habitId={id} />;
 }
