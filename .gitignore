@@ -1,20 +1,8 @@
+# Repo-level ignores. App-specific ignores live in bad-habits/.gitignore.
+
+# Brainstorm mockups and plan-execution workspace
 .superpowers/
 
-# Node / Expo
-node_modules/
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-npm-debug.*
-*.tsbuildinfo
+# OS files
 .DS_Store
-.env*.local
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-.metro-health-check*
-/ios
-/android
+Thumbs.db
