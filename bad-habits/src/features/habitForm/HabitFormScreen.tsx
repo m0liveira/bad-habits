@@ -55,7 +55,7 @@ export function HabitFormScreen(props: HabitFormProps) {
 
 function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const { t } = useTranslation();
-  const { space } = useTheme();
+  const { size, space } = useTheme();
   const router = useRouter();
   const store = useStoreApi();
   const currency = useAppStore((s) => s.settings.currency);
@@ -66,6 +66,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
 
   const errorText = useErrorText();
   const saved = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const save = () => {
     if (saved.current) return;
@@ -75,8 +76,16 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
     }
     saved.current = true;
     const actions = store.getState();
-    if (habitId) actions.updateHabit(habitId, draft);
-    else actions.createHabit(draft);
+    try {
+      if (habitId) actions.updateHabit(habitId, draft);
+      else actions.createHabit(draft);
+    } catch {
+      // Nothing was kept (the store only updates after the write), so Save can be tried again.
+      saved.current = false;
+      setSaveFailed(true);
+      AccessibilityInfo.announceForAccessibility(t('form.saveFailed'));
+      return;
+    }
     router.back();
   };
   const leaveToHome = () => router.replace('/');
@@ -111,8 +120,13 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: space.xl, paddingBottom: space['4xl'] }}
         >
+          {saveFailed ? (
+            <Text color="behindText" accessibilityLiveRegion="polite">
+              {t('form.saveFailed')}
+            </Text>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: space.md }}>
-            <View style={{ width: 88 }}>
+            <View style={{ width: size.touchMin + 2 * space.xl }}>
               <TextField
                 label={t('form.emoji')}
                 value={draft.emoji}

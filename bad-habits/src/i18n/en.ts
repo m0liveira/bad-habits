@@ -123,6 +123,7 @@ export const en = {
     emoji: 'Emoji',
     why: 'Why',
     fixErrors: 'A few fields need a look.',
+    saveFailed: "Couldn't save just now. Please try again.",
     whyHelper: 'Why does this matter to you?',
     kind: 'Kind',
     kindBuildUp: 'Build up',

@@ -200,6 +200,23 @@ describe('HabitFormScreen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a kind message and lets Save retry when saving fails', async () => {
+    const store = emptyStore();
+    const failing = jest.fn(() => {
+      throw new Error('disk full');
+    });
+    store.setState({ createHabit: failing });
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store });
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
+    await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await fireEvent.press(save);
+    expect(screen.getByText("Couldn't save just now. Please try again.")).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(save);
+    expect(failing).toHaveBeenCalledTimes(2);
+  });
+
   it('opens a prefilled restart from the restartFrom route param', async () => {
     mockParams = { restartFrom: 'read' };
     const store = seededStore();
