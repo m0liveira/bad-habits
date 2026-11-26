@@ -26,7 +26,7 @@ let deleteSeq = 0;
 
 /**
  * The habit's story: why, journey, next level, this period, calendar and streaks.
- * `openAmount` starts with the amount entry open (a tap on a money reminder).
+ * `openAmount` starts with the amount entry open (a tap on a reminder without a one-tap action).
  */
 export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmount?: boolean }) {
   const { t } = useTranslation();

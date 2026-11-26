@@ -8,9 +8,9 @@ export const NOTIFICATION_TASK = 'bad-habits-notification-action';
 
 /**
  * Logs what a notification's action button stands for: `done` logs the current target
- * (minutes) or 1 (check), `plus-one` logs 1 (count). Writes nothing and returns 'ignored' when
+ * (daily minutes) or 1 (check), `plus-one` logs 1 (count). Writes nothing and returns 'ignored' when
  * the habit is gone, not active, not started yet on `today`, the action does not belong to the
- * habit, or a `done` habit already met today's target.
+ * habit (weekly and monthly minutes have no action), or a `done` habit already met today's target.
  */
 export function handleNotificationAction(a: {
   actionId: string;

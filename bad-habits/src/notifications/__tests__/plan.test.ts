@@ -140,6 +140,20 @@ describe('planNotifications', () => {
     });
   });
 
+  it.each(['week', 'month'] as const)(
+    'opens the amount entry for a %s minutes reminder instead of one-tap done',
+    (period) => {
+      const read = bundle(
+        { id: 'read', name: 'Read', measure: 'minutes', period },
+        { revision: { finalGoal: 300 }, reminder: { enabled: true, daysMask: 1 } },
+      );
+      expect(reminders(plan([read], noEvening))[0]).toMatchObject({
+        categoryId: null,
+        url: '/habit/read?log=1',
+      });
+    },
+  );
+
   it('uses +1 for a count reminder', () => {
     const pushups = bundle(
       { id: 'push', name: 'Push-ups', measure: 'count' },

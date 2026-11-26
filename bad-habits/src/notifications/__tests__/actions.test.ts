@@ -121,4 +121,12 @@ describe('handleNotificationAction', () => {
       handleNotificationAction({ actionId: 'done', habitId: 'phone', repo: phone, today }),
     ).toBe('ignored');
   });
+
+  it.each(['week', 'month'] as const)('ignores done on a %s minutes habit', (period) => {
+    const repo = seed({ id: 'read', period }, { finalGoal: 300 });
+    expect(handleNotificationAction({ actionId: 'done', habitId: 'read', repo, today })).toBe(
+      'ignored',
+    );
+    expect(logsOf(repo, 'read')).toEqual([]);
+  });
 });

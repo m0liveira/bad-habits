@@ -38,14 +38,22 @@ export type PlannedNotification =
 const EVENING_DAYS = 7;
 const EVERY_DAY = 0b1111111;
 
-/** The one-tap log action a habit's notification offers; money and cut-down habits have none. */
+/**
+ * The one-tap log action a habit's notification offers. Money, cut-down and weekly or monthly
+ * minutes habits have none: one tap must never log a whole week's or month's target.
+ */
 export function categoryFor(habit: Habit): CategoryId | null {
   if (habit.kind === 'cut_down') return null;
   if (habit.measure === 'check') return 'log-check';
-  if (habit.measure === 'minutes') return 'log-minutes';
+  if (habit.measure === 'minutes') return habit.period === 'day' ? 'log-minutes' : null;
   if (habit.measure === 'count') return 'log-count';
   return null;
 }
+
+/** Habits whose reminder tap opens the amount entry, because they have no one-tap action. */
+const opensAmountEntry = (habit: Habit): boolean =>
+  habit.measure === 'money' ||
+  (habit.measure === 'minutes' && habit.kind !== 'cut_down' && habit.period !== 'day');
 
 export const ACTION_FOR: Record<CategoryId, ActionId> = {
   'log-check': 'done',
@@ -80,7 +88,7 @@ function reminderEntries(b: HabitBundle, t: TFunction): PlannedNotification[] {
     title: t('notifications.reminderTitle', { emoji: habit.emoji, name: habit.name }),
     body,
     categoryId: categoryFor(habit),
-    url: habit.measure === 'money' ? `/habit/${habit.id}?log=1` : null,
+    url: opensAmountEntry(habit) ? `/habit/${habit.id}?log=1` : null,
   };
   if ((reminder.daysMask & EVERY_DAY) === EVERY_DAY) {
     return [{ ...shared, id: `reminder:${habit.id}:daily`, weekday: null }];
