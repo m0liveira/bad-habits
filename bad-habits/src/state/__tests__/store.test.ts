@@ -1,0 +1,210 @@
+import { createFakeRepository } from '../../../test/fakeRepository';
+import type { Clock } from '@/lib/clock';
+import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
+import { createAppStore } from '../store';
+import {
+  selectArchived,
+  selectCompleted,
+  selectHabitState,
+  selectHomeSections,
+} from '../selectors';
+import { getAck } from '../acknowledgements';
+
+function makeClock(iso: string): Clock & { set(iso: string): void } {
+  let current = new Date(iso);
+  return {
+    now: () => current,
+    set(next: string) {
+      current = new Date(next);
+    },
+  };
+}
+
+const read30: HabitDraft = {
+  ...emptyDraft,
+  name: ' Read ',
+  emoji: '📚',
+  why: '  ',
+  measure: 'minutes',
+  finalGoal: 30,
+};
+
+function setup(iso = '2026-11-26T09:00:00') {
+  const repo = createFakeRepository();
+  const clock = makeClock(iso);
+  const store = createAppStore(repo, clock);
+  store.getState().init();
+  return { repo, clock, store };
+}
+
+describe('app store', () => {
+  it('creates a habit that shows in the day section with the current weekStart', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    expect(selectHomeSections(store.getState()).day).toContain(id);
+    const { habit } = store.getState().bundles[id];
+    expect(habit.weekStart).toBe(1);
+    expect(habit.name).toBe('Read');
+    expect(habit.why).toBeNull();
+
+    store.getState().setSetting('weekStart', 0);
+    expect(store.getState().bundles[id].habit.weekStart).toBe(1);
+    const second = store.getState().createHabit({ ...read30, name: 'Walk' });
+    expect(store.getState().bundles[second].habit.weekStart).toBe(0);
+    expect(store.getState().bundles[second].habit.sortOrder).toBe(1);
+  });
+
+  it('logs, deletes and restores an entry', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    const entry = store.getState().logEntry(id, 6);
+    expect(selectHabitState(store.getState(), id).current?.total).toBe(6);
+    const removed = store.getState().deleteLog(id, entry.id);
+    expect(removed).toEqual(entry);
+    expect(selectHabitState(store.getState(), id).current?.total).toBe(0);
+    store.getState().restoreLog(removed);
+    expect(selectHabitState(store.getState(), id).current?.total).toBe(6);
+    store.getState().editLog(id, entry.id, 4);
+    expect(selectHabitState(store.getState(), id).current?.total).toBe(4);
+  });
+
+  it('rejects log dates before creation or after today', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    expect(() => store.getState().logEntry(id, 6, '2026-10-01')).toThrow(RangeError);
+    expect(() => store.getState().logEntry(id, 6, '2026-11-27')).toThrow(RangeError);
+    expect(() => store.getState().logEntry('missing', 6)).toThrow(RangeError);
+  });
+
+  it('rolls over at midnight: new day starts empty and the old day is judged', () => {
+    const { store, clock } = setup('2026-11-26T23:59:00');
+    const id = store.getState().createHabit(read30);
+    store.getState().logEntry(id, 6);
+    clock.set('2026-11-27T00:01:00');
+    store.getState().refreshToday();
+    expect(store.getState().today).toBe('2026-11-27');
+    const state = selectHabitState(store.getState(), id);
+    expect(state.current?.total).toBe(0);
+    expect(state.periods.find((p) => p.range.start === '2026-11-26')?.result).toBe('good');
+  });
+
+  it('memoizes habit state until the bundle changes', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    const a = selectHabitState(store.getState(), id);
+    expect(selectHabitState(store.getState(), id)).toBe(a);
+    store.getState().logEntry(id, 6);
+    expect(selectHabitState(store.getState(), id)).not.toBe(a);
+  });
+
+  it('keeps list selectors stable between writes', () => {
+    const { store } = setup();
+    store.getState().createHabit(read30);
+    expect(selectHomeSections(store.getState())).toBe(selectHomeSections(store.getState()));
+  });
+
+  it('chooseLevelUp starts a new journey from the finished goal', () => {
+    const { store, clock } = setup('2026-10-01T09:00:00');
+    const id = store.getState().createHabit({ ...read30, finalGoal: 30 });
+    // 4 level-ups of 14 good days, then 28 at the final level: log 30 every day to finish.
+    for (let i = 0; i < 84; i++) {
+      const d = new Date(2026, 9, 1 + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      clock.set(`${iso}T09:00:00`);
+      store.getState().refreshToday();
+      store.getState().logEntry(id, 30);
+    }
+    clock.set('2026-12-24T09:00:00');
+    store.getState().refreshToday();
+    expect(selectHabitState(store.getState(), id).awaitingFinishChoice).toBe(true);
+    store.getState().chooseLevelUp(id, 60);
+    const state = selectHabitState(store.getState(), id);
+    expect(state.ladder[0]).toBe(30);
+    expect(state.ladder[state.ladder.length - 1]).toBe(60);
+    expect(state.awaitingFinishChoice).toBe(false);
+    expect(store.getState().bundles[id].decisions.at(-1)?.payload).toEqual({ newFinalGoal: 60 });
+  });
+
+  it('chooseLevelUp throws for cut_down habits', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit({
+      ...emptyDraft,
+      name: 'Phone',
+      kind: 'cut_down',
+      measure: 'minutes',
+      baseline: 120,
+      limit: 30,
+    });
+    expect(() => store.getState().chooseLevelUp(id, 10)).toThrow();
+  });
+
+  it('archives and restores', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    store.getState().archive(id);
+    expect(selectHomeSections(store.getState()).day).not.toContain(id);
+    expect(selectArchived(store.getState())).toContain(id);
+    store.getState().restore(id);
+    expect(selectHomeSections(store.getState()).day).toContain(id);
+    expect(selectArchived(store.getState())).not.toContain(id);
+  });
+
+  it('completes a habit and deletes one', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    store.getState().complete(id);
+    expect(selectCompleted(store.getState())).toContain(id);
+    store.getState().deleteHabit(id);
+    expect(store.getState().bundles[id]).toBeUndefined();
+  });
+
+  it('updateHabit adds a revision from the current period start and keeps startTarget', () => {
+    const { store, clock } = setup();
+    const weekly = { ...read30, period: 'week' as const };
+    const id = store.getState().createHabit(weekly);
+    // Same week as creation: the period start is clamped to the creation day and replaces it.
+    store.getState().updateHabit(id, { ...weekly, name: 'Reading', finalGoal: 40 });
+    let bundle = store.getState().bundles[id];
+    expect(bundle.habit.name).toBe('Reading');
+    expect(bundle.revisions).toHaveLength(1);
+    expect(bundle.revisions[0].finalGoal).toBe(40);
+
+    clock.set('2026-12-02T09:00:00');
+    store.getState().refreshToday();
+    store.getState().updateHabit(id, { ...weekly, finalGoal: 50 });
+    bundle = store.getState().bundles[id];
+    expect(bundle.revisions.map((r) => r.effectiveFrom)).toEqual(['2026-11-26', '2026-11-30']);
+    expect(bundle.revisions[1].finalGoal).toBe(50);
+  });
+
+  it('restartDraft rebuilds the original draft', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit({
+      ...read30,
+      reminder: { enabled: true, time: '07:30', daysMask: 0b0111110, whenWhere: 'desk' },
+    });
+    const draft = store.getState().restartDraft(id);
+    expect(draft).toMatchObject({
+      name: 'Read',
+      kind: 'build_up',
+      measure: 'minutes',
+      finalGoal: 30,
+      startPercent: 20,
+      reminder: { enabled: true, time: '07:30', whenWhere: 'desk' },
+    });
+  });
+
+  it('persists settings and acknowledgements across init', () => {
+    const { store, repo, clock } = setup();
+    const id = store.getState().createHabit(read30);
+    store.getState().setSetting('currency', 'BRL');
+    store.getState().acknowledge(id, { levelUpsSeen: 2, finishSeen: true });
+    const next = createAppStore(repo, clock);
+    expect(next.getState().ready).toBe(false);
+    next.getState().init();
+    expect(next.getState().ready).toBe(true);
+    expect(next.getState().settings.currency).toBe('BRL');
+    expect(getAck(next.getState(), id)).toEqual({ levelUpsSeen: 2, finishSeen: true });
+    expect(Object.keys(next.getState().bundles)).toEqual([id]);
+  });
+});

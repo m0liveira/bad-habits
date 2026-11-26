@@ -1,0 +1,378 @@
+import { createContext, createElement, useContext, type ReactElement, type ReactNode } from 'react';
+import { useStore } from 'zustand';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import { DEFAULT_START_PERCENT } from '@/domain/constants';
+import { periodRangeFor } from '@/domain/engine';
+import { draftToRevisionFields, emptyDraft, type HabitDraft } from '@/domain/habitForm';
+import type {
+  Decision,
+  DecisionPayload,
+  DecisionType,
+  Habit,
+  HabitStatus,
+  ISODate,
+  LogEntry,
+  Reminder,
+  Revision,
+  Weekday,
+} from '@/domain/types';
+import type { HabitBundle, Repository } from '@/data/repository';
+import { todayISO, type Clock } from '@/lib/clock';
+import { uuid } from '@/lib/uuid';
+import { ackKey, type Acknowledgement } from './acknowledgements';
+import { selectHabitState } from './selectors';
+
+export interface AppSettings {
+  currency: 'EUR' | 'USD' | 'GBP' | 'BRL';
+  weekStart: Weekday;
+  theme: 'system' | 'light' | 'dark';
+  eveningCheck: { enabled: boolean; time: string };
+}
+
+export const defaultSettings: AppSettings = {
+  currency: 'EUR',
+  weekStart: 1,
+  theme: 'system',
+  eveningCheck: { enabled: true, time: '21:30' },
+};
+
+export interface AppState {
+  ready: boolean;
+  today: ISODate;
+  bundles: Record<string, HabitBundle>;
+  settings: AppSettings;
+  /** What has already been shown per habit, keyed by habit id. */
+  acks: Record<string, Acknowledgement>;
+  init(): void;
+  refreshToday(): void;
+  createHabit(draft: HabitDraft): string;
+  updateHabit(id: string, draft: HabitDraft): void;
+  logEntry(habitId: string, value: number, date?: ISODate): LogEntry;
+  editLog(habitId: string, logId: string, value: number): void;
+  deleteLog(habitId: string, logId: string): LogEntry;
+  restoreLog(entry: LogEntry): void;
+  chooseLevelUp(habitId: string, newFinalGoalOrTotal: number): void;
+  keepGuarding(habitId: string): void;
+  complete(habitId: string): void;
+  archive(habitId: string): void;
+  restore(habitId: string): void;
+  deleteHabit(habitId: string): void;
+  restartDraft(habitId: string): HabitDraft;
+  setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void;
+  acknowledge(habitId: string, ack: Acknowledgement): void;
+}
+
+const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
+
+const byDate = (a: LogEntry, b: LogEntry): number =>
+  a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
+
+export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppState> {
+  return createStore<AppState>()((set, get) => {
+    const bundleOf = (habitId: string): HabitBundle => {
+      const bundle = get().bundles[habitId];
+      if (!bundle) throw new Error(`Unknown habit: ${habitId}`);
+      return bundle;
+    };
+
+    /** Replaces one bundle with a new object so memoized selectors recompute. */
+    const putBundle = (bundle: HabitBundle): void =>
+      set((s) => ({ bundles: { ...s.bundles, [bundle.habit.id]: bundle } }));
+
+    /** The revision in effect today (the newest one that has started). */
+    const revisionInEffect = (bundle: HabitBundle): Revision => {
+      const today = get().today;
+      const started = bundle.revisions.filter((r) => r.effectiveFrom <= today);
+      return (started.length > 0 ? started : bundle.revisions).reduce((a, b) =>
+        b.effectiveFrom >= a.effectiveFrom ? b : a,
+      );
+    };
+
+    const withRevision = (revisions: Revision[], revision: Revision): Revision[] =>
+      [...revisions.filter((r) => r.effectiveFrom !== revision.effectiveFrom), revision].sort(
+        (a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom),
+      );
+
+    /** Start of today's period, never earlier than the day the habit began. */
+    const currentPeriodStart = (habit: Habit): ISODate => {
+      const start = periodRangeFor(get().today, habit.period, habit.weekStart).start;
+      return start < habit.createdOn ? habit.createdOn : start;
+    };
+
+    const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
+      habitId,
+      enabled: draft.reminder.enabled,
+      time: draft.reminder.time,
+      daysMask: draft.reminder.daysMask,
+      whenWhere: draft.reminder.whenWhere.trim() || null,
+    });
+
+    const decisionOf = (
+      habitId: string,
+      type: DecisionType,
+      payload: DecisionPayload = null,
+    ): Decision => ({ id: uuid(), habitId, type, at: get().today, payload });
+
+    const setStatus = (habitId: string, status: HabitStatus, type: DecisionType): void => {
+      const bundle = bundleOf(habitId);
+      const decision = decisionOf(habitId, type);
+      repo.transaction(() => {
+        repo.addDecision(decision);
+        repo.updateHabitMeta(habitId, { status });
+      });
+      putBundle({
+        ...bundle,
+        habit: { ...bundle.habit, status },
+        decisions: [...bundle.decisions, decision],
+      });
+    };
+
+    return {
+      ready: false,
+      today: todayISO(clock.now()),
+      bundles: {},
+      settings: defaultSettings,
+      acks: {},
+
+      init() {
+        const bundles: Record<string, HabitBundle> = {};
+        const acks: Record<string, Acknowledgement> = {};
+        for (const bundle of repo.loadAll()) {
+          bundles[bundle.habit.id] = bundle;
+          const ack = repo.getSetting<Acknowledgement>(ackKey(bundle.habit.id));
+          if (ack) acks[bundle.habit.id] = ack;
+        }
+        const settings: AppSettings = { ...defaultSettings };
+        for (const key of SETTING_KEYS) {
+          const stored = repo.getSetting<AppSettings[typeof key]>(`settings.${key}`);
+          if (stored !== undefined) (settings as unknown as Record<string, unknown>)[key] = stored;
+        }
+        set({ bundles, acks, settings, today: todayISO(clock.now()), ready: true });
+      },
+
+      refreshToday() {
+        const today = todayISO(clock.now());
+        if (today !== get().today) set({ today });
+      },
+
+      createHabit(draft) {
+        const { today, settings, bundles } = get();
+        const id = uuid();
+        const sortOrder =
+          Object.values(bundles).reduce((max, b) => Math.max(max, b.habit.sortOrder), -1) + 1;
+        const habit: Habit = {
+          id,
+          name: draft.name.trim(),
+          emoji: draft.emoji,
+          kind: draft.kind,
+          measure: draft.measure,
+          period: draft.period,
+          weekStart: settings.weekStart,
+          why: draft.why.trim() || null,
+          identity: draft.identity.trim() || null,
+          createdOn: today,
+          status: 'active',
+          sortOrder,
+        };
+        const revision: Revision = {
+          id: uuid(),
+          habitId: id,
+          effectiveFrom: today,
+          startTarget: null,
+          ...draftToRevisionFields(draft),
+        };
+        const reminder = reminderFromDraft(id, draft);
+        repo.createHabit(habit, revision, reminder);
+        putBundle({ habit, revisions: [revision], logs: [], decisions: [], reminder });
+        return id;
+      },
+
+      updateHabit(id, draft) {
+        const bundle = bundleOf(id);
+        const patch = {
+          name: draft.name.trim(),
+          emoji: draft.emoji,
+          why: draft.why.trim() || null,
+          identity: draft.identity.trim() || null,
+        };
+        const revision: Revision = {
+          id: uuid(),
+          habitId: id,
+          effectiveFrom: currentPeriodStart(bundle.habit),
+          startTarget: revisionInEffect(bundle).startTarget,
+          ...draftToRevisionFields(draft),
+        };
+        const reminder = reminderFromDraft(id, draft);
+        repo.transaction(() => {
+          repo.updateHabitMeta(id, patch);
+          repo.addRevision(revision);
+          repo.upsertReminder(reminder);
+        });
+        putBundle({
+          ...bundle,
+          habit: { ...bundle.habit, ...patch },
+          revisions: withRevision(bundle.revisions, revision),
+          reminder,
+        });
+      },
+
+      logEntry(habitId, value, date) {
+        const bundle = get().bundles[habitId];
+        if (!bundle) throw new RangeError(`Unknown habit: ${habitId}`);
+        const on = date ?? get().today;
+        if (on < bundle.habit.createdOn || on > get().today) {
+          throw new RangeError(`Cannot log on ${on}`);
+        }
+        const entry: LogEntry = {
+          id: uuid(),
+          habitId,
+          date: on,
+          value,
+          createdAt: clock.now().toISOString(),
+        };
+        repo.addLog(entry);
+        putBundle({ ...bundle, logs: [...bundle.logs, entry].sort(byDate) });
+        return entry;
+      },
+
+      editLog(habitId, logId, value) {
+        const bundle = bundleOf(habitId);
+        repo.updateLog(logId, value);
+        putBundle({
+          ...bundle,
+          logs: bundle.logs.map((l) => (l.id === logId ? { ...l, value } : l)),
+        });
+      },
+
+      deleteLog(habitId, logId) {
+        const bundle = bundleOf(habitId);
+        const entry = bundle.logs.find((l) => l.id === logId);
+        if (!entry) throw new Error(`Unknown log: ${logId}`);
+        repo.deleteLog(logId);
+        putBundle({ ...bundle, logs: bundle.logs.filter((l) => l.id !== logId) });
+        return entry;
+      },
+
+      restoreLog(entry) {
+        const bundle = bundleOf(entry.habitId);
+        repo.addLog(entry);
+        putBundle({ ...bundle, logs: [...bundle.logs, entry].sort(byDate) });
+      },
+
+      chooseLevelUp(habitId, value) {
+        const bundle = bundleOf(habitId);
+        const { habit } = bundle;
+        if (habit.kind === 'cut_down') throw new Error('Cut-down habits have no level-up goal');
+        const inEffect = revisionInEffect(bundle);
+        const fixed = habit.kind === 'fixed';
+        const revision: Revision = fixed
+          ? {
+              ...inEffect,
+              id: uuid(),
+              effectiveFrom: currentPeriodStart(habit),
+              finalTotal: value,
+              endless: false,
+            }
+          : {
+              ...inEffect,
+              id: uuid(),
+              effectiveFrom: currentPeriodStart(habit),
+              finalGoal: value,
+              startTarget: selectHabitState(get(), habitId).currentTarget,
+            };
+        const decision = decisionOf(
+          habitId,
+          'level_up_goal',
+          fixed ? { newFinalTotal: value } : { newFinalGoal: value },
+        );
+        repo.transaction(() => {
+          repo.addDecision(decision);
+          repo.addRevision(revision);
+        });
+        putBundle({
+          ...bundle,
+          revisions: withRevision(bundle.revisions, revision),
+          decisions: [...bundle.decisions, decision],
+        });
+      },
+
+      keepGuarding(habitId) {
+        const bundle = bundleOf(habitId);
+        const decision = decisionOf(habitId, 'keep_guarding');
+        repo.addDecision(decision);
+        putBundle({ ...bundle, decisions: [...bundle.decisions, decision] });
+      },
+
+      complete: (habitId) => setStatus(habitId, 'completed', 'completed'),
+      archive: (habitId) => setStatus(habitId, 'archived', 'archived'),
+      restore: (habitId) => setStatus(habitId, 'active', 'restored'),
+
+      deleteHabit(habitId) {
+        repo.deleteHabit(habitId);
+        set((s) => {
+          const bundles = { ...s.bundles };
+          delete bundles[habitId];
+          return { bundles };
+        });
+      },
+
+      restartDraft(habitId) {
+        const { habit, revisions, reminder } = bundleOf(habitId);
+        const first = revisions[0];
+        return {
+          name: habit.name,
+          emoji: habit.emoji,
+          why: habit.why ?? '',
+          identity: habit.identity ?? '',
+          kind: habit.kind,
+          measure: habit.measure,
+          period: habit.period,
+          finalGoal: first.finalGoal ?? undefined,
+          startPercent: first.startPercent ?? DEFAULT_START_PERCENT,
+          baseline: first.baseline ?? undefined,
+          limit: first.limit ?? undefined,
+          target: first.target ?? undefined,
+          endless: first.endless,
+          finalTotal: first.finalTotal ?? undefined,
+          reminder: reminder
+            ? {
+                enabled: reminder.enabled,
+                time: reminder.time,
+                daysMask: reminder.daysMask,
+                whenWhere: reminder.whenWhere ?? '',
+              }
+            : emptyDraft.reminder,
+        };
+      },
+
+      setSetting(key, value) {
+        repo.setSetting(`settings.${key}`, value);
+        set((s) => ({ settings: { ...s.settings, [key]: value } }));
+      },
+
+      acknowledge(habitId, ack) {
+        repo.setSetting(ackKey(habitId), ack);
+        set((s) => ({ acks: { ...s.acks, [habitId]: ack } }));
+      },
+    };
+  });
+}
+
+const StoreContext = createContext<StoreApi<AppState> | null>(null);
+
+export function StoreProvider(props: {
+  store: StoreApi<AppState>;
+  children: ReactNode;
+}): ReactElement {
+  return createElement(StoreContext.Provider, { value: props.store }, props.children);
+}
+
+export function useStoreApi(): StoreApi<AppState> {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('useAppStore must be used inside a StoreProvider');
+  return store;
+}
+
+export function useAppStore<T>(selector: (s: AppState) => T): T {
+  return useStore(useStoreApi(), selector);
+}
