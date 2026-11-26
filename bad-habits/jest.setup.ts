@@ -1,4 +1,5 @@
 // Gesture Handler installs native UI-runtime bindings on import, which do not exist in jest.
+// Extend this stand-in when code starts using Gesture or GestureDetector.
 jest.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: jest.requireActual<typeof import('react-native')>('react-native').View,
 }));
@@ -27,10 +28,13 @@ jest.mock('expo-crypto', () => ({
 }));
 
 // @gorhom/bottom-sheet cannot render under jest. This stand-in mounts the sheet
-// content only between present() and dismiss(), like the real modal.
+// content only between present() and dismiss(), and like the real modal it calls
+// onDismiss after any dismissal. The 'sheet-user-dismiss' button simulates a drag
+// or scrim dismissal.
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { View, Pressable, TextInput, ScrollView } =
+    jest.requireActual<typeof import('react-native')>('react-native');
   const Passthrough = ({ children }: { children?: React.ReactNode }) =>
     React.createElement(View, null, children);
   const BottomSheetModal = React.forwardRef(function BottomSheetModal(
@@ -38,16 +42,40 @@ jest.mock('@gorhom/bottom-sheet', () => {
     ref: React.Ref<{ present(): void; dismiss(): void }>,
   ) {
     const [open, setOpen] = React.useState(false);
+    const openRef = React.useRef(false);
+    const onDismiss = React.useRef(props.onDismiss);
+    React.useEffect(() => {
+      onDismiss.current = props.onDismiss;
+    });
+    const close = () => {
+      if (!openRef.current) return;
+      openRef.current = false;
+      setOpen(false);
+      onDismiss.current?.();
+    };
     React.useImperativeHandle(ref, () => ({
-      present: () => setOpen(true),
-      dismiss: () => setOpen(false),
+      present: () => {
+        openRef.current = true;
+        setOpen(true);
+      },
+      dismiss: close,
     }));
-    return open ? React.createElement(View, { testID: 'sheet' }, props.children) : null;
+    return open
+      ? React.createElement(
+          View,
+          { testID: 'sheet' },
+          React.createElement(Pressable, { testID: 'sheet-user-dismiss', onPress: close }),
+          props.children,
+        )
+      : null;
   });
   return {
     BottomSheetModal,
     BottomSheetModalProvider: ({ children }: { children?: React.ReactNode }) => children,
     BottomSheetView: Passthrough,
+    BottomSheetScrollView: ScrollView,
+    BottomSheetTextInput: TextInput,
     BottomSheetBackdrop: () => null,
+    useBottomSheetTimingConfigs: (config: object) => config,
   };
 });

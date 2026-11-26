@@ -4,10 +4,12 @@ import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetView,
+  useBottomSheetTimingConfigs,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMotion } from './motion';
 import { Text } from './Text';
 
 /** Modal bottom sheet: `open` presents it, closing by drag or scrim calls `onClose`. */
@@ -16,7 +18,14 @@ export function Sheet(p: { open: boolean; onClose(): void; title?: string; child
   const insets = useSafeAreaInsets();
   const ref = useRef<BottomSheetModal>(null);
 
+  // True while the parent wants the sheet open; a dismissal that arrives while
+  // it is true came from the user (drag, scrim, back), not from `open` going false.
+  const wantsOpen = useRef(p.open);
+  const motion = useMotion();
+  const animationConfigs = useBottomSheetTimingConfigs({ duration: motion.enter });
+
   useEffect(() => {
+    wantsOpen.current = p.open;
     if (p.open) ref.current?.present();
     else ref.current?.dismiss();
   }, [p.open]);
@@ -38,7 +47,10 @@ export function Sheet(p: { open: boolean; onClose(): void; title?: string; child
     <BottomSheetModal
       ref={ref}
       enableDynamicSizing
-      onDismiss={p.onClose}
+      animationConfigs={animationConfigs}
+      onDismiss={() => {
+        if (wantsOpen.current) p.onClose();
+      }}
       backdropComponent={backdrop}
       backgroundStyle={{
         backgroundColor: colors.surface,

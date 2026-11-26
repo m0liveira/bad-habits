@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { palettes } from '@/theme/tokens';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { Text } from '../Text';
 
@@ -11,6 +12,6 @@ describe('Text', () => {
       </ThemeProvider>,
     );
     const style = StyleSheet.flatten(screen.getByText('12').props.style);
-    expect(style).toMatchObject({ color: '#EDE7DA', fontVariant: ['tabular-nums'] });
+    expect(style).toMatchObject({ color: palettes.dark.ink, fontVariant: ['tabular-nums'] });
   });
 });

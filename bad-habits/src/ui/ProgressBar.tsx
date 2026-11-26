@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -20,13 +21,15 @@ export function ProgressBar(p: {
   testID?: string;
 }) {
   const { colors, radius, size } = useTheme();
+  const { t } = useTranslation();
   const motion = useMotion();
   const [width, setWidth] = useState(0);
   const ratio = p.max > 0 ? clamp01(p.value / p.max) : 0;
   const progress = useSharedValue(ratio);
   useEffect(() => {
-    progress.set(withTiming(ratio, { duration: motion.log }));
-  }, [ratio, motion.log, progress]);
+    // Reduced motion jumps straight to the final state.
+    progress.set(motion.reduced ? ratio : withTiming(ratio, { duration: motion.log }));
+  }, [ratio, motion.log, motion.reduced, progress]);
   const fillStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: (-width * (1 - progress.value)) / 2 },
@@ -35,13 +38,24 @@ export function ProgressBar(p: {
   }));
   const fillColor = { onPace: colors.primary, behind: colors.behind, over: colors.miss }[p.tone];
   const paceLeft =
-    p.pace !== undefined && p.max > 0 ? clamp01(p.pace / p.max) * width - size.paceTickW / 2 : 0;
+    p.pace !== undefined && p.max > 0
+      ? Math.min(
+          Math.max(clamp01(p.pace / p.max) * width - size.paceTickW / 2, 0),
+          Math.max(width - size.paceTickW, 0),
+        )
+      : 0;
+  const text =
+    p.tone === 'behind'
+      ? t('a11y.behindPace')
+      : p.tone === 'over'
+        ? t('a11y.overLimit')
+        : undefined;
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={p.accessibilityLabel}
-      accessibilityValue={{ min: 0, max: p.max, now: p.value }}
+      accessibilityValue={{ min: 0, max: p.max, now: Math.min(Math.max(p.value, 0), p.max), text }}
       testID={p.testID}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ height: size.paceTickH, justifyContent: 'center' }}

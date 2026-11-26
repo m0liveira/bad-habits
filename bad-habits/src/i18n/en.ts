@@ -11,6 +11,10 @@ export const en = {
     emptyBody: 'Start with one small habit. You can grow it gradually.',
     addHabit: 'Add a habit',
   },
+  a11y: {
+    behindPace: 'behind pace',
+    overLimit: 'over the limit',
+  },
   card: {
     done: 'Done',
     logToday: 'Log today',

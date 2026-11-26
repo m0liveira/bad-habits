@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { Check, Plus } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { hapticLight } from '@/lib/feedback';
 import { defaultSettings, useOptionalStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useMotion } from './motion';
 import { Text } from './Text';
 import { Touchable } from './Touchable';
 
@@ -15,8 +16,10 @@ function useCurrencySymbol(): string {
   const currency = useSyncExternalStore(store ? store.subscribe : noopSubscribe, () =>
     store ? store.getState().settings.currency : defaultSettings.currency,
   );
-  const parts = new Intl.NumberFormat('en', { style: 'currency', currency }).formatToParts(0);
-  return parts.find((part) => part.type === 'currency')?.value ?? currency;
+  return useMemo(() => {
+    const parts = new Intl.NumberFormat('en', { style: 'currency', currency }).formatToParts(0);
+    return parts.find((part) => part.type === 'currency')?.value ?? currency;
+  }, [currency]);
 }
 
 /** The 48dp circular log button. Springs from 0.92 to 1 on press and gives a light haptic. */
@@ -29,6 +32,7 @@ export function QuickLogButton(p: {
 }) {
   const { colors, radius, size } = useTheme();
   const symbol = useCurrencySymbol();
+  const { reduced } = useMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const fg = p.done ? 'onPrimary' : 'primary';
@@ -58,10 +62,10 @@ export function QuickLogButton(p: {
         accessibilityState={{ selected: p.done }}
         testID={p.testID}
         onPressIn={() => {
-          scale.set(0.92);
+          if (!reduced) scale.set(0.92);
         }}
         onPressOut={() => {
-          scale.set(withSpring(1));
+          if (!reduced) scale.set(withSpring(1));
         }}
         onPress={() => {
           hapticLight();

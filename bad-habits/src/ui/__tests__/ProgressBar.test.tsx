@@ -31,4 +31,16 @@ describe('ProgressBar', () => {
     await view.rerender(<ProgressBar value={1} max={3} tone="onPace" accessibilityLabel="Gym" />);
     expect(screen.queryByTestId('pace-tick')).toBeNull();
   });
+
+  it('clamps now and describes the tone in words', async () => {
+    await renderWithProviders(
+      <ProgressBar value={5} max={3} tone="over" accessibilityLabel="Gym" />,
+    );
+    expect(screen.getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 3,
+      now: 3,
+      text: 'over the limit',
+    });
+  });
 });
