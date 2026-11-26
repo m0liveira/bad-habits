@@ -141,6 +141,7 @@ export const en = {
     startAt: 'Start at',
     startAtValue: '{{percent}}% → {{amount}}',
     startAtPercent: '{{percent}}%',
+    continuesFromLevel: 'Continues from your current level.',
     baseline: 'Current amount',
     limit: 'Limit',
     target: 'Target',

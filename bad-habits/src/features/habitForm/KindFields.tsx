@@ -7,6 +7,7 @@ import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from '@/ui/Field';
 import { SegmentedControl } from '@/ui/SegmentedControl';
+import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { useErrorText } from './errorText';
 import { useAmountPerPeriod } from './PreviewBox';
@@ -35,6 +36,18 @@ export function KindFields(p: Props) {
       error={errorText(errors[field])}
     />
   );
+
+  if (draft.kind === 'build_up' && draft.startTarget !== undefined) {
+    // After a level up the ladder starts where the habit is now, so there is no start to pick.
+    return (
+      <View style={{ gap: space.lg }}>
+        {amount('finalGoal', t('form.finalGoal'))}
+        <Text variant="caption" color="inkMuted">
+          {t('form.continuesFromLevel')}
+        </Text>
+      </View>
+    );
+  }
 
   if (draft.kind === 'build_up') {
     const percent = draft.startPercent ?? START_PERCENT_MIN;

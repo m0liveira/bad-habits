@@ -20,6 +20,8 @@ export interface HabitDraft {
   period: Period;
   finalGoal?: number; // build_up
   startPercent?: number; // build_up
+  /** build_up: the first level carried over from a level up; when set, startPercent is unused. */
+  startTarget?: number;
   baseline?: number; // cut_down
   limit?: number; // cut_down
   target?: number; // fixed
@@ -167,7 +169,7 @@ export function previewFor(
     id: '',
     habitId: '',
     effectiveFrom: '',
-    startTarget: null,
+    startTarget: d.kind === 'build_up' ? (d.startTarget ?? null) : null,
   };
   const ladder = ladderFor(d.kind, d.measure, revision);
   const periods = (ladder.length - 1) * LEVEL_UP_THRESHOLD[d.period] + FINISH_THRESHOLD[d.period];

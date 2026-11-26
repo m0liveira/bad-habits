@@ -197,6 +197,26 @@ describe('HabitFormScreen', () => {
     expect(screen.getByLabelText('Final goal').props.value).toBe('30');
   });
 
+  it('continues the preview from the current level after a level up', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ id: 'read', name: 'Read', createdOn: '2026-11-20' }),
+      makeRevision({
+        habitId: 'read',
+        effectiveFrom: '2026-11-20',
+        finalGoal: 60,
+        startTarget: 30,
+      }),
+      null,
+    );
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+    expect(screen.getByText('30 → 42 → 54 → 60 min/day')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Start at')).toBeNull();
+    expect(screen.getByText('Continues from your current level.')).toBeOnTheScreen();
+  });
+
   it('shows a friendly message for a missing habit', async () => {
     await renderWithProviders(<HabitFormScreen mode="edit" habitId="nope" />, {
       store: emptyStore(),

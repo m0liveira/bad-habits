@@ -10,6 +10,7 @@ function currentDraft(restart: HabitDraft, revisions: Revision[], today: string)
     ...restart,
     finalGoal: inEffect.finalGoal ?? undefined,
     startPercent: inEffect.startPercent ?? restart.startPercent,
+    startTarget: inEffect.startTarget ?? undefined,
     baseline: inEffect.baseline ?? undefined,
     limit: inEffect.limit ?? undefined,
     target: inEffect.target ?? undefined,

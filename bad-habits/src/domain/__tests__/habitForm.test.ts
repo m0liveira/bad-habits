@@ -21,6 +21,12 @@ describe('previewFor', () => {
     });
   });
 
+  it('starts the ladder from a carried-over startTarget after a level up', () => {
+    expect(previewFor({ ...read30, finalGoal: 60, startTarget: 30 })?.ladder).toEqual([
+      30, 42, 54, 60,
+    ]);
+  });
+
   it('returns null while the draft has no final goal', () => {
     expect(previewFor(emptyDraft)).toBeNull();
   });
