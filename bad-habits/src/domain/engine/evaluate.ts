@@ -1,12 +1,6 @@
 import { ladderFor } from './ladder';
-import { compareISO, daysInRange, diffDays, enumeratePeriods } from './periods';
-import {
-  classifyPeriod,
-  judgePeriod,
-  statusWindows,
-  sumLogs,
-  type PeriodResult,
-} from './periodResults';
+import { addDays, compareISO, daysInRange, diffDays, enumeratePeriods } from './periods';
+import { classifyPeriod, judgePeriod, statusWindows, type PeriodResult } from './periodResults';
 import {
   counterGoal,
   initialProgress,
@@ -83,6 +77,21 @@ export interface EvaluateInput {
 
 const minISO = (a: ISODate, b: ISODate): ISODate => (compareISO(a, b) <= 0 ? a : b);
 
+/** Sums log values per date once, so each period total costs only its own days. */
+function totalsByDate(logs: LogEntry[]): Map<ISODate, number> {
+  const totals = new Map<ISODate, number>();
+  for (const l of logs) totals.set(l.date, (totals.get(l.date) ?? 0) + l.value);
+  return totals;
+}
+
+function periodTotal(totals: Map<ISODate, number>, range: PeriodRange): number {
+  let total = 0;
+  for (let d = range.start; compareISO(d, range.end) <= 0; d = addDays(d, 1)) {
+    total += totals.get(d) ?? 0;
+  }
+  return total;
+}
+
 /** The latest revision effective on or before `date`, else the earliest one. */
 function revisionFor(sorted: Revision[], date: ISODate): Revision {
   let found = sorted[0];
@@ -139,7 +148,7 @@ function awaitingChoice(decisions: Decision[], finishStart: ISODate | null): boo
 
 /**
  * Replays the habit's history period by period and derives its state. Only closed
- * periods (ended before today, and not after the completion date) feed progression
+ * periods (ended before today and before the completion date) feed progression
  * and the streak; the open period is judged for display only.
  */
 export function evaluate(input: EvaluateInput): HabitState {
@@ -152,7 +161,10 @@ export function evaluate(input: EvaluateInput): HabitState {
   const windows = statusWindows(decisions);
   const { completedOn } = windows;
   const evalEnd = completedOn === null ? today : minISO(today, completedOn);
-  const logs = input.logs.filter((l) => compareISO(l.date, evalEnd) <= 0);
+  const logs = input.logs.filter(
+    (l) => compareISO(l.date, habit.createdOn) >= 0 && compareISO(l.date, evalEnd) <= 0,
+  );
+  const totals = totalsByDate(logs);
 
   let revision = revisions[0];
   let ladder = ladderFor(kind, habit.measure, revision);
@@ -186,10 +198,10 @@ export function evaluate(input: EvaluateInput): HabitState {
 
     const levelIndex = progress.levelIndex;
     const target = ladder[levelIndex];
-    const total = sumLogs(logs, range);
+    const total = periodTotal(totals, range);
     const closed =
       compareISO(range.end, today) < 0 &&
-      (completedOn === null || compareISO(range.end, completedOn) <= 0);
+      (completedOn === null || compareISO(range.end, completedOn) < 0);
     const kindOfPeriod = classifyPeriod({ range, habit, windows, today });
     const result: PeriodResult =
       kindOfPeriod === 'normal' ? judgePeriod({ kind, total, target, closed }) : kindOfPeriod;

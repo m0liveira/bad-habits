@@ -312,6 +312,25 @@ describe('evaluate: revisions', () => {
     });
   });
 
+  it('starts a new journey at the last level when a revision after finish lowers the final goal', () => {
+    const s = evaluate(
+      input({
+        logs: journeyLogs(84),
+        revisions: [
+          makeRevision(),
+          makeRevision({ id: 'rev-2', effectiveFrom: '2027-01-24', finalGoal: 20 }),
+        ],
+        today: '2027-01-24',
+      }),
+    );
+    expect(s.ladder).toEqual([4, 8, 12, 16, 20]);
+    expect(s.levelIndex).toBe(s.ladder.length - 1);
+    expect(s.counter).toBe(0);
+    expect(s.counterGoal).toBe(28);
+    expect(s.finishReached).toBe(false);
+    expect(s.awaitingFinishChoice).toBe(false);
+  });
+
   it('keeps the counter on an ordinary mid-journey goal edit', () => {
     const logs = [
       ...dailyLogs('2026-11-01', '2026-11-14', 6),
@@ -364,6 +383,23 @@ describe('evaluate: archive and completion', () => {
     expect(s.consecutiveMisses).toBe(before.consecutiveMisses);
   });
 
+  it('leaves an unlogged completion day open, so it does not break the streak', () => {
+    const s = evaluate(
+      input({
+        habit: makeHabit({ status: 'completed' }),
+        logs,
+        decisions: [makeDecision('completed', '2026-11-11')],
+        today: '2026-11-20',
+      }),
+    );
+    expect(s.periods).toHaveLength(11);
+    expect(s.periods[10]).toMatchObject({ range: { start: '2026-11-11' }, result: 'in_progress' });
+    expect(s.streak).toEqual({ current: 10, best: 10 });
+    expect(s.lastClosedResult).toBe('good');
+    expect(s.counter).toBe(10);
+    expect(s.consecutiveMisses).toBe(0);
+  });
+
   it('freezes at the completion date', () => {
     const s = evaluate(
       input({
@@ -391,6 +427,22 @@ describe('evaluate: archive and completion', () => {
     );
     expect(s.periods.map((p) => p.result)).toEqual(['good', 'in_progress']);
     expect(s.current).toBeNull();
+  });
+});
+
+describe('evaluate: logs outside the habit lifetime', () => {
+  it('ignores logs dated before creation in both period and cumulative totals', () => {
+    const s = evaluate(
+      input({
+        habit: fixedWeeklyMoney(),
+        revisions: [fixedRevision({ endless: false, finalTotal: 20000 })],
+        logs: [makeLog('2026-11-01', 15000), makeLog('2026-11-03', 10000)],
+        today: '2026-11-05',
+      }),
+    );
+    expect(s.cumulativeTotal).toBe(10000);
+    expect(s.periods[0].total).toBe(10000);
+    expect(s.finishReached).toBe(false);
   });
 });
 
