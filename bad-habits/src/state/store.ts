@@ -373,6 +373,11 @@ export function useStoreApi(): StoreApi<AppState> {
   return store;
 }
 
+/** Like useStoreApi, but returns null outside a StoreProvider. */
+export function useOptionalStoreApi(): StoreApi<AppState> | null {
+  return useContext(StoreContext);
+}
+
 export function useAppStore<T>(selector: (s: AppState) => T): T {
   return useStore(useStoreApi(), selector);
 }
