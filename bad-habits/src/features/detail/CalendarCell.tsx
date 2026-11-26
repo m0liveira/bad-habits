@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ChevronsUp } from 'lucide-react-native';
@@ -18,7 +19,7 @@ const STATE_TEXT = {
  * One day. Hit is a soft filled cell with a dot, miss a hollow `miss` ring (no cross, no red),
  * level-up a hit with chevrons, today a 2dp `ink` outline. Muted and future days fade.
  */
-export function CalendarCell(p: {
+export const CalendarCell = memo(function CalendarCell(p: {
   cell: DayCell;
   selected: boolean;
   onPress(date: ISODate): void;
@@ -32,7 +33,9 @@ export function CalendarCell(p: {
   const ring = cell.isToday ? colors.ink : state === 'miss' ? colors.miss : 'transparent';
   const parts = [
     formatISO(date, { month: 'long', day: 'numeric' }),
+    cell.isToday ? t('detail.dayToday') : null,
     state in STATE_TEXT ? t(STATE_TEXT[state as keyof typeof STATE_TEXT]) : null,
+    state === 'muted' ? t('detail.dayNotCounted') : null,
     cell.hasLogs ? t('detail.dayLogged') : null,
   ];
   return (
@@ -96,4 +99,4 @@ export function CalendarCell(p: {
       </View>
     </Touchable>
   );
-}
+});

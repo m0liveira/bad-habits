@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -50,11 +50,14 @@ export function Calendar(p: {
   const initial = parseISO(p.today);
   const [shown, setShown] = useState({ year: initial.y, month: initial.m });
   const { year, month } = shown;
-  const move = (delta: number) =>
-    setShown((s) => {
-      const index = s.year * 12 + (s.month - 1) + delta;
-      return { year: Math.floor(index / 12), month: (index % 12) + 1 };
-    });
+  const move = useCallback(
+    (delta: number) =>
+      setShown((s) => {
+        const index = s.year * 12 + (s.month - 1) + delta;
+        return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+      }),
+    [],
+  );
   const model = useMemo(
     () =>
       buildCalendarMonth({
@@ -68,14 +71,18 @@ export function Calendar(p: {
       }),
     [year, month, p.habit, p.state, p.logs, p.today],
   );
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    .activeOffsetX([-24, 24])
-    .failOffsetY([-16, 16])
-    .onEnd((e) => {
-      if (e.translationX <= -SWIPE_DISTANCE) move(1);
-      else if (e.translationX >= SWIPE_DISTANCE) move(-1);
-    });
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .activeOffsetX([-24, 24])
+        .failOffsetY([-16, 16])
+        .onEnd((e) => {
+          if (e.translationX <= -SWIPE_DISTANCE) move(1);
+          else if (e.translationX >= SWIPE_DISTANCE) move(-1);
+        }),
+    [move],
+  );
   const title = formatISO(`${year}-${String(month).padStart(2, '0')}-01`, {
     month: 'long',
     year: 'numeric',

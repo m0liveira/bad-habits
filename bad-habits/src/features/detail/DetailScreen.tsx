@@ -3,21 +3,25 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
-import type { ISODate } from '@/domain/types';
+import type { ISODate, LogEntry } from '@/domain/types';
 import { useLogAction } from '@/features/logging/useLogAction';
 import { toCardModel } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
-import { useAppStore } from '@/state/store';
+import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { Calendar } from './Calendar';
+import { DaySheet } from './DaySheet';
 import { Journey } from './Journey';
 import { NextLevelMeter } from './NextLevelMeter';
 import { PeriodBox } from './PeriodBox';
 import { StreakRow } from './StreakRow';
+
+let deleteSeq = 0;
 
 /** The habit's story: why, journey, next level, this period, calendar and streaks. */
 export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
@@ -30,7 +34,10 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
   const { quickLog, sheet } = useLogAction(p.habitId);
+  const store = useStoreApi();
   const [selectedDay, setSelectedDay] = useState<ISODate | null>(null);
+  // Lives here, not in the sheet, so Undo survives the sheet closing.
+  const [deleted, setDeleted] = useState<{ id: number; entries: LogEntry[] } | null>(null);
   const model = useMemo(
     () => (habit && state?.current ? toCardModel(habit, state, t, currency) : null),
     [habit, state, t, currency],
@@ -127,7 +134,28 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
         </View>
         <StreakRow period={state.period} current={state.streak.current} best={state.streak.best} />
       </ScrollView>
-      {p.readOnly ? null : sheet}
+      {p.readOnly ? null : (
+        <>
+          {sheet}
+          <DaySheet
+            habitId={p.habitId}
+            date={selectedDay}
+            onClose={() => setSelectedDay(null)}
+            onDeleted={(entries) => setDeleted({ id: ++deleteSeq, entries })}
+          />
+          <Snackbar
+            key={deleted?.id}
+            message={t('day.entryDeleted')}
+            actionLabel={t('day.undo')}
+            visible={deleted !== null}
+            onAction={() => {
+              deleted?.entries.forEach((e) => store.getState().restoreLog(e));
+              setDeleted(null);
+            }}
+            onHide={() => setDeleted(null)}
+          />
+        </>
+      )}
     </Screen>
   );
 }

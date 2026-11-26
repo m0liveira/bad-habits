@@ -129,6 +129,44 @@ describe('DetailScreen', () => {
     });
   });
 
+  it('labels day cells with their state, today and not-counted', async () => {
+    const store = storeWith({ createdOn: '2026-11-05' }, {}, [
+      ...dailyLogs('2026-11-05', '2026-11-07', 30),
+      ...dailyLogs('2026-11-09', '2026-11-25', 30),
+    ]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByTestId('day-2026-11-08').props.accessibilityLabel).toBe(
+      'November 8, missed',
+    );
+    expect(screen.getByTestId('day-2026-11-26').props.accessibilityLabel).toContain('today');
+    expect(screen.getByTestId('day-2026-11-02').props.accessibilityLabel).toBe(
+      'November 2, not counted',
+    );
+  });
+
+  it('marks a closed week on a weekly habit', async () => {
+    const weekly = storeWith(
+      { period: 'week', createdOn: '2026-11-02', measure: 'count' },
+      { finalGoal: 4 },
+      [makeLog('2026-11-03', 3), makeLog('2026-11-04', 3)],
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store: weekly });
+    expect(screen.getAllByTestId('result-row-good').length).toBeGreaterThan(0);
+  });
+
+  it('marks a closed month on a monthly habit', async () => {
+    const monthly = storeWith(
+      { period: 'month', createdOn: '2026-09-01', measure: 'count' },
+      { finalGoal: 4 },
+      [makeLog('2026-10-03', 4)],
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store: monthly });
+    await fireEvent.press(screen.getByLabelText('Previous month'));
+    expect(screen.getByTestId('result-month-good')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Previous month'));
+    expect(screen.getByTestId('result-month-miss')).toBeTruthy();
+  });
+
   it('hides Edit and the log button when read only', async () => {
     const store = storeWith({}, {});
     await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store });

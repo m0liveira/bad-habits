@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from './Field';
@@ -8,12 +9,19 @@ export function TextField({
   error,
   helper,
   style,
+  input: Input = TextInput,
   ...rest
-}: TextInputProps & { label: string; error?: string; helper?: string }) {
+}: TextInputProps & {
+  label: string;
+  error?: string;
+  helper?: string;
+  /** Swap the input, e.g. a sheet-aware one so the keyboard pushes the sheet. */
+  input?: ComponentType<TextInputProps>;
+}) {
   const { colors, radius, size, space, typography } = useTheme();
   return (
     <Field label={label} error={error} helper={helper}>
-      <TextInput
+      <Input
         accessibilityLabel={label}
         allowFontScaling
         placeholderTextColor={colors.inkMuted}

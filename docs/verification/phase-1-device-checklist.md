@@ -72,3 +72,11 @@ Check Read (build up), Gym (weekly) and Drinks (cut down).
 - [ ] Swiping the calendar left and right changes the month without fighting the page scroll — pending author
 - [ ] Gym shows dotted days and a result mark at the end of each week row — pending author
 - [ ] The next-level meter reads "4 of 14 good days toward the next level" in TalkBack — pending author
+
+## Task 18: Day sheet (Pixel, light and dark; screenshots to `docs/screenshots/day-sheet-*.png`)
+
+- [ ] Backfilling yesterday on a habit with a miss turns the miss ring into a hit and the level meter updates immediately — pending author
+- [ ] The Undo snackbar sits above the tab bar and gesture area, and stays after the sheet closes — pending author
+- [ ] The sheet can be dragged to close; the keyboard pushes the sheet so the focused field stays visible — pending author
+- [ ] Entry delete buttons are 48dp thumb targets; TalkBack reads "Delete entry 6 min" — pending author
+- [ ] Calendar cells read "today" and "not counted" in TalkBack — pending author
