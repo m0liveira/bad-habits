@@ -147,6 +147,15 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - [ ] (d) Evening check: one notification arrives at the set time only while a daily habit is unmet; logging everything before then means no notification that evening — pending author
 - [ ] (e) Deny the notification permission when turning a reminder on: the toggle stays on, a helper text explains how to turn notifications on in the phone's settings, and nothing crashes (same for turning the evening check on in Settings) — pending author
 
+### Final review fixes (Pixel, light and dark)
+
+- [ ] Edit a habit's goal, and choose Level up on a finished habit: both save without an error (no "cannot start a transaction within a transaction") — pending author
+- [ ] A weekly or monthly minutes reminder has no "Done" button; tapping it opens the habit with the amount entry open — pending author
+- [ ] Reminder day toggles: all seven fit on one row at the Pixel's display size set to largest (about 320dp wide), and each is easy to tap without hitting its neighbour — pending author
+- [ ] Quick-log button: with Remove animations on, a press still shows a visible ripple — pending author
+- [ ] TalkBack on a form field with an error reads the error together with the field — pending author
+- [ ] Edit a habit after a Level up: the preview starts from the current level and the Start at slider is replaced by "Continues from your current level." — pending author
+
 ### iOS smoke (Expo Go)
 
 - [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) — pending author
@@ -156,4 +165,8 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - (b) Killed-app notification action: record the result above. If it fails, flip the fallback flag `ANDROID_ACTIONS_OPEN_APP = true` in `bad-habits/src/notifications/categories.ts` and note it in the README.
 - Should a second "+1" tap on the same delivered notification count? Today it is de-duplicated (dropped). Check on the device whether Android keeps the notification after an action, then decide.
 - Money input "1.234" currently parses as 1.23 (a single "." is a decimal separator); euro or pt-BR users may mean 1234. Decide whether to change it.
+- Amounts without a leading digit (",50", ".5") are rejected as invalid instead of read as 0.50. Decide whether to accept them.
+- For minutes and counts, "1.000" is read as 1 (the "." is a decimal point and the value is whole), not 1000. Decide whether a grouping separator should be allowed there.
+- There is no upper bound on a logged amount or a goal (e.g. 99999 minutes in one log is accepted). Decide whether to cap it.
+- Hermes: check that a money amount shows as "€14.29" (symbol, two decimals, no stray narrow space) on Home, Detail and the day sheet, since Intl output differs between Hermes and Node.
 - The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch.
