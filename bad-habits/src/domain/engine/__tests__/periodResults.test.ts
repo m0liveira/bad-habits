@@ -1,22 +1,6 @@
-import { makeHabit } from '../../../../test/factories';
-import type { Decision, DecisionType, LogEntry } from '../../types';
+import { makeDecision as dec, makeHabit, makeLog as log } from '../../../../test/factories';
 import { periodRangeFor } from '../periods';
 import { classifyPeriod, judgePeriod, statusWindows, sumLogs } from '../periodResults';
-
-const log = (date: string, value: number): LogEntry => ({
-  id: `l-${date}`,
-  habitId: 'habit-1',
-  date,
-  value,
-  createdAt: `${date}T00:00:00Z`,
-});
-const dec = (type: DecisionType, at: string): Decision => ({
-  id: `d-${type}-${at}`,
-  habitId: 'habit-1',
-  type,
-  at,
-  payload: null,
-});
 
 describe('sumLogs', () => {
   it('sums only logs within the inclusive range', () => {
