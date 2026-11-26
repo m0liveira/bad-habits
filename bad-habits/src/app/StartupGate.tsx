@@ -49,7 +49,6 @@ export function StartupGate({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setInitialized(true);
     } catch (e) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInitError(e instanceof Error ? e : new Error(String(e)));
     }
   }, [migrations.success, store]);
