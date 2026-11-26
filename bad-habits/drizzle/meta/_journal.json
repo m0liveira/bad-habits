@@ -8,6 +8,20 @@
       "when": 1795704436642,
       "tag": "0000_organic_taskmaster",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795726108068,
+      "tag": "0001_decision_seq",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795726118553,
+      "tag": "0002_backfill_decision_seq",
+      "breakpoints": true
     }
   ]
 }

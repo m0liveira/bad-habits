@@ -111,7 +111,14 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       habitId: string,
       type: DecisionType,
       payload: DecisionPayload = null,
-    ): Decision => ({ id: uuid(), habitId, type, at: get().today, payload });
+    ): Decision => ({
+      id: uuid(),
+      habitId,
+      type,
+      at: get().today,
+      payload,
+      seq: bundleOf(habitId).decisions.reduce((max, d) => Math.max(max, d.seq), 0) + 1,
+    });
 
     const setStatus = (habitId: string, status: HabitStatus, type: DecisionType): void => {
       const bundle = bundleOf(habitId);

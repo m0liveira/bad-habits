@@ -35,9 +35,10 @@ export interface StatusWindows {
 }
 
 export function statusWindows(decisions: Decision[]): StatusWindows {
+  // Same-day decisions replay in insertion order; equal seqs fall back to archive first.
   const typeOrder = (d: Decision): number => (d.type === 'archived' ? 0 : 1);
   const sorted = [...decisions].sort(
-    (a, b) => compareISO(a.at, b.at) || typeOrder(a) - typeOrder(b),
+    (a, b) => compareISO(a.at, b.at) || a.seq - b.seq || typeOrder(a) - typeOrder(b),
   );
   const archived: StatusWindows['archived'] = [];
   const restoredOn: ISODate[] = [];

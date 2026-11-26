@@ -255,4 +255,23 @@ describe('app store', () => {
     );
     expect(store.getState().bundles[id]).toBe(bundle);
   });
+
+  it('keeps a same-day re-archive after a restore', () => {
+    const { store, clock } = setup('2026-11-16T09:00:00');
+    const id = store.getState().createHabit(read30);
+    const goTo = (iso: string) => {
+      clock.set(iso);
+      store.getState().refreshToday();
+    };
+    store.getState().archive(id);
+    goTo('2026-11-17T09:00:00');
+    store.getState().restore(id);
+    store.getState().archive(id);
+    goTo('2026-11-20T09:00:00');
+    store.getState().restore(id);
+    goTo('2026-11-21T09:00:00');
+    expect(store.getState().bundles[id].decisions.map((d) => d.seq)).toEqual([1, 2, 3, 4]);
+    const results = selectHabitState(store.getState(), id).periods.map((p) => p.result);
+    expect(results.slice(2, 4)).toEqual(['skipped', 'skipped']);
+  });
 });

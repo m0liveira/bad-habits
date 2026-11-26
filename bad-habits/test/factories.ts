@@ -62,7 +62,8 @@ export function makeDecision(
   at: ISODate,
   payload: DecisionPayload = null,
 ): Decision {
-  return { id: nextId(`decision-${type}`), habitId: makeHabit().id, type, at, payload };
+  const id = nextId(`decision-${type}`);
+  return { id, habitId: makeHabit().id, type, at, payload, seq: counter };
 }
 
 export function dailyLogs(

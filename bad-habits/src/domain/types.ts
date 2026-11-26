@@ -55,6 +55,8 @@ export interface Decision {
   type: DecisionType;
   at: ISODate;
   payload: DecisionPayload;
+  /** Insertion order within the habit, so same-day decisions replay in the order they were made. */
+  seq: number;
 }
 
 export interface Reminder {

@@ -79,6 +79,7 @@ export const decisionFromRow = (r: DecisionRow): Decision => ({
   type: r.type as DecisionType,
   at: r.at,
   payload: r.payload === null ? null : (JSON.parse(r.payload) as DecisionPayload),
+  seq: r.seq,
 });
 
 export const decisionToRow = (d: Decision): DecisionRow => ({
@@ -87,4 +88,5 @@ export const decisionToRow = (d: Decision): DecisionRow => ({
   type: d.type,
   at: d.at,
   payload: d.payload === null ? null : JSON.stringify(d.payload),
+  seq: d.seq,
 });

@@ -63,6 +63,7 @@ export const decisions = sqliteTable('decisions', {
   type: text('type').notNull(),
   at: text('at').notNull(),
   payload: text('payload'),
+  seq: integer('seq').notNull().default(0),
 });
 
 export const settings = sqliteTable('settings', {

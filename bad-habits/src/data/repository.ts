@@ -102,7 +102,11 @@ export function createRepository(db: Db): Repository {
         .orderBy(asc(habitRevisions.effectiveFrom))
         .all();
       const logRows = db.select().from(logs).orderBy(asc(logs.date), asc(logs.createdAt)).all();
-      const decisionRows = db.select().from(decisions).orderBy(asc(decisions.at)).all();
+      const decisionRows = db
+        .select()
+        .from(decisions)
+        .orderBy(asc(decisions.at), asc(decisions.seq))
+        .all();
       const reminderRows = db.select().from(reminders).all();
       return habitRows.map((row) => {
         const reminder = reminderRows.find((r) => r.habitId === row.id);

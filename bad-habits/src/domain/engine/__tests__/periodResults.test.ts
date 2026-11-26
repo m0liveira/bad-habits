@@ -106,6 +106,37 @@ describe('classifyPeriod', () => {
 });
 
 describe('statusWindows', () => {
+  it('keeps a re-archive made on the same day as a restore, in insertion order', () => {
+    // Archive Mon, restore Tue, archive again Tue, restore Fri.
+    const windows = statusWindows([
+      dec('archived', '2026-11-16'),
+      dec('restored', '2026-11-17'),
+      dec('archived', '2026-11-17'),
+      dec('restored', '2026-11-20'),
+    ]);
+    expect(windows.archived).toEqual([
+      { from: '2026-11-16', to: '2026-11-17' },
+      { from: '2026-11-17', to: '2026-11-20' },
+    ]);
+    const kindOn = (date: string) =>
+      classifyPeriod({
+        range: periodRangeFor(date, 'day', 1),
+        habit: makeHabit(),
+        windows,
+        today: '2026-12-31',
+      });
+    expect(kindOn('2026-11-18')).toBe('skipped');
+    expect(kindOn('2026-11-19')).toBe('skipped');
+    expect(kindOn('2026-11-20')).toBe('warmup');
+  });
+  it('falls back to archived before restored when same-day decisions share a seq', () => {
+    const windows = statusWindows([
+      { ...dec('restored', '2026-11-12'), seq: 1 },
+      { ...dec('archived', '2026-11-12'), seq: 1 },
+    ]);
+    expect(windows.archived).toEqual([]);
+    expect(windows.restoredOn).toEqual(['2026-11-12']);
+  });
   it('reads completedOn and open archive windows', () => {
     expect(statusWindows([dec('completed', '2026-12-01')]).completedOn).toBe('2026-12-01');
     expect(statusWindows([dec('archived', '2026-11-10')]).archived).toEqual([

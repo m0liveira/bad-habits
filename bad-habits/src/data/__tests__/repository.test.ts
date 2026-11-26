@@ -1,4 +1,7 @@
 /** @jest-environment node */
+import fs from 'node:fs';
+import path from 'node:path';
+import Database from 'better-sqlite3';
 import { createRepository, type Repository } from '../repository';
 import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { createExpoLikeTestDb, createTestDb } from '../../../test/testDb';
@@ -179,5 +182,44 @@ describe('repository on expo-like (non-nesting) transactions', () => {
     r.createHabit(makeHabit(), makeRevision(), null);
     r.addRevision(makeRevision({ id: 'rev-2', effectiveFrom: '2026-11-08' }));
     expect(expo.calls()).toBe(2);
+  });
+});
+
+describe('migrations', () => {
+  const folder = path.join(__dirname, '../../../drizzle');
+  const run = (sqlite: Database.Database, file: string) => {
+    const sql = fs.readFileSync(path.join(folder, file), 'utf8');
+    for (const statement of sql.split('--> statement-breakpoint')) sqlite.exec(statement);
+  };
+
+  it('backfills decision seq in per-habit insertion order', () => {
+    const sqlite = new Database(':memory:');
+    run(sqlite, '0000_organic_taskmaster.sql');
+    sqlite.exec(`
+      INSERT INTO habits VALUES ('a', 'A', 'x', 'build_up', 'check', 'day', 1, NULL, NULL, '2026-11-01', 'active', 0);
+      INSERT INTO habits VALUES ('b', 'B', 'x', 'build_up', 'check', 'day', 1, NULL, NULL, '2026-11-01', 'active', 1);
+      INSERT INTO decisions VALUES ('d1', 'a', 'archived', '2026-11-16', NULL);
+      INSERT INTO decisions VALUES ('d2', 'b', 'archived', '2026-11-16', NULL);
+      INSERT INTO decisions VALUES ('d3', 'a', 'restored', '2026-11-17', NULL);
+      INSERT INTO decisions VALUES ('d4', 'a', 'archived', '2026-11-17', NULL);
+    `);
+    run(sqlite, '0001_decision_seq.sql');
+    run(sqlite, '0002_backfill_decision_seq.sql');
+    expect(sqlite.prepare('SELECT id, seq FROM decisions ORDER BY id').all()).toEqual([
+      { id: 'd1', seq: 1 },
+      { id: 'd2', seq: 1 },
+      { id: 'd3', seq: 2 },
+      { id: 'd4', seq: 3 },
+    ]);
+  });
+
+  it('round-trips decision seq and loads same-day decisions in seq order', () => {
+    const r = createRepository(createTestDb());
+    r.createHabit(makeHabit(), makeRevision(), null);
+    const later = { ...makeDecision('archived', '2026-11-17'), seq: 3 };
+    const earlier = { ...makeDecision('restored', '2026-11-17'), seq: 2 };
+    r.addDecision(later);
+    r.addDecision(earlier);
+    expect(r.loadAll()[0].decisions).toEqual([earlier, later]);
   });
 });
