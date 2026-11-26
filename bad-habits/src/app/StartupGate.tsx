@@ -1,0 +1,68 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import { useTranslation } from 'react-i18next';
+import type { StoreApi } from 'zustand';
+import type { AppState } from '@/state/store';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+
+function StartupError({ error }: { error: Error }) {
+  const { t } = useTranslation();
+  return (
+    <Screen>
+      <Text variant="title">{t('errors.startupTitle')}</Text>
+      <Text variant="body" color="inkMuted">
+        {t('errors.startupBody')}
+      </Text>
+      <Text variant="caption" color="inkMuted">
+        {error.message}
+      </Text>
+    </Screen>
+  );
+}
+
+/**
+ * Holds the splash until the schema exists and the store has loaded, then renders `children`.
+ * A migration or store-load failure shows an error screen instead; a font failure is not
+ * fatal (the app runs on system fonts). Never renders a blank screen once the splash is gone.
+ * Must render inside the theme and store providers.
+ */
+export function StartupGate({
+  store,
+  migrations,
+  fonts,
+  children,
+}: {
+  store: StoreApi<AppState>;
+  migrations: { success: boolean; error?: Error };
+  fonts: { loaded: boolean; error: Error | null };
+  children: ReactNode;
+}) {
+  const [initialized, setInitialized] = useState(false);
+  const [initError, setInitError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    if (!migrations.success) return;
+    try {
+      store.getState().init();
+      setInitialized(true);
+    } catch (e) {
+      setInitError(e instanceof Error ? e : new Error(String(e)));
+    }
+  }, [migrations.success, store]);
+
+  useEffect(() => {
+    if (fonts.error) console.warn('Fonts failed to load; using system fonts.', fonts.error);
+  }, [fonts.error]);
+
+  const error = migrations.error ?? initError;
+  const fontsSettled = fonts.loaded || fonts.error !== null;
+  const ready = !error && initialized && fontsSettled;
+
+  useEffect(() => {
+    if (ready || error) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready, error]);
+
+  if (error) return <StartupError error={error} />;
+  return ready ? <>{children}</> : null;
+}

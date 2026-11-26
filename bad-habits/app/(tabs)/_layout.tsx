@@ -8,13 +8,14 @@ const STROKE = 1.75;
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const { colors, size } = useTheme();
+  const { colors, size, typography } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.inkMuted,
+        tabBarLabelStyle: typography.label,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,

@@ -5,7 +5,7 @@ export const en = {
     settings: 'Settings',
   },
   home: {
-    title: 'Today',
+    title: 'My habits',
     finishBanner: "Goal reached. Choose what's next.",
     emptyTitle: 'No habits yet',
     emptyBody: 'Start with one small habit. You can grow it gradually.',
@@ -66,6 +66,7 @@ export const en = {
   },
   errors: {
     startupTitle: 'Something went wrong starting the app',
+    startupBody: 'Your habits are safe. Please restart the app.',
     nameRequired: 'Give your habit a name.',
     nameTooLong: 'Try a shorter name.',
     comboNotAllowed: 'That combination is not available. Try a different mix.',
