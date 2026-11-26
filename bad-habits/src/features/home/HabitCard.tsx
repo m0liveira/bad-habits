@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useLogAction } from '@/features/logging/useLogAction';
+import { useLogAction, type LogHost } from '@/features/logging/useLogAction';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -16,19 +16,21 @@ import { toCardModel } from './homeModel';
 /**
  * One habit on the home list. The title row and the body both open the habit
  * (or its finish choice); the quick-log button is a separate target.
+ * Renders nothing if the habit was just deleted.
  */
-export const HabitCard = memo(function HabitCard(p: {
-  habitId: string;
-  onNotice(message: string): void;
-}) {
+export const HabitCard = memo(function HabitCard(p: { habitId: string; host: LogHost }) {
   const { t } = useTranslation();
   const { space } = useTheme();
   const router = useRouter();
-  const habit = useAppStore((s) => s.bundles[p.habitId].habit);
-  const state = useAppStore((s) => selectHabitState(s, p.habitId));
+  const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
+  const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
   const currency = useAppStore((s) => s.settings.currency);
-  const { quickLog, sheet } = useLogAction(p.habitId, { onNotice: p.onNotice });
-  const m = useMemo(() => toCardModel(habit, state, t, currency), [habit, state, t, currency]);
+  const { quickLog } = useLogAction(p.habitId, p.host);
+  const m = useMemo(
+    () => (habit && state ? toCardModel(habit, state, t, currency) : null),
+    [habit, state, t, currency],
+  );
+  if (!m) return null;
 
   const open = () => router.push(m.finishBanner ? `/habit/${m.id}/finish` : `/habit/${m.id}`);
 
@@ -78,7 +80,6 @@ export const HabitCard = memo(function HabitCard(p: {
           ) : null}
         </Touchable>
       </View>
-      {sheet}
     </Card>
   );
 });

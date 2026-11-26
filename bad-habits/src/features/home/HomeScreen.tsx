@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionList, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -6,7 +6,9 @@ import { Plus } from 'lucide-react-native';
 import type { HabitState } from '@/domain/engine';
 import type { Period } from '@/domain/types';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
-import { useAppStore } from '@/state/store';
+import { AmountSheet } from '@/features/logging/AmountSheet';
+import { recordLog, type LogHost } from '@/features/logging/useLogAction';
+import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
@@ -34,20 +36,37 @@ interface Section {
 export function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const store = useStoreApi();
   const { colors, size, space, radius } = useTheme();
-  const app = useAppStore((s) => s);
-  const ids = selectHomeSections(app);
-  const [notice, setNotice] = useState<string | null>(null);
-  const onNotice = useCallback((message: string) => setNotice(message), []);
+  const ids = useAppStore(selectHomeSections);
+  const bundles = useAppStore((s) => s.bundles);
+  const today = useAppStore((s) => s.today);
+  const currency = useAppStore((s) => s.settings.currency);
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const [amountFor, setAmountFor] = useState<string | null>(null);
+  const noticeSeq = useRef(0);
+
+  const showNotice = useCallback((message: string) => {
+    setNotice({ id: ++noticeSeq.current, message });
+  }, []);
+  const host = useMemo<LogHost>(
+    () => ({ onNotice: showNotice, openAmount: setAmountFor }),
+    [showNotice],
+  );
 
   const sections = useMemo<Section[]>(
     () =>
       PERIODS.filter((period) => ids[period].length > 0).map((period) => {
-        const states: HabitState[] = ids[period].map((id) => selectHabitState(app, id));
+        const states: HabitState[] = ids[period].map((id) =>
+          selectHabitState(store.getState(), id),
+        );
         return { period, trailing: sectionTrailing(period, states, t), data: ids[period] };
       }),
-    [ids, app, t],
+    // `bundles` and `today` are the inputs of every habit state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ids, bundles, today, store, t],
   );
+  const amountMeasure = amountFor ? bundles[amountFor]?.habit.measure : undefined;
   const addHabit = () => router.push('/habit/new');
 
   return (
@@ -59,7 +78,7 @@ export function HomeScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="display">{t('home.title')}</Text>
           <Text variant="caption" color="inkMuted">
-            {formatISO(app.today, { weekday: 'long', month: 'short', day: 'numeric' })}
+            {formatISO(today, { weekday: 'long', month: 'short', day: 'numeric' })}
           </Text>
         </View>
         <Touchable
@@ -89,14 +108,32 @@ export function HomeScreen() {
           renderSectionHeader={({ section }) => (
             <SectionHeader title={t(TITLE_KEYS[section.period])} trailing={section.trailing} />
           )}
-          renderItem={({ item }) => <HabitCard habitId={item} onNotice={onNotice} />}
+          renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
           ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
           stickySectionHeadersEnabled={false}
           contentContainerStyle={{ paddingBottom: space['2xl'] }}
           showsVerticalScrollIndicator={false}
         />
       )}
-      <Snackbar message={notice ?? ''} visible={notice !== null} onHide={() => setNotice(null)} />
+      <AmountSheet
+        open={amountFor !== null && amountMeasure !== undefined}
+        measure={amountMeasure ?? 'count'}
+        currency={currency}
+        onSubmit={(value) => {
+          if (amountFor) {
+            const message = recordLog(store, amountFor, value, t);
+            if (message) showNotice(message);
+          }
+          setAmountFor(null);
+        }}
+        onClose={() => setAmountFor(null)}
+      />
+      <Snackbar
+        key={notice?.id}
+        message={notice?.message ?? ''}
+        visible={notice !== null}
+        onHide={() => setNotice(null)}
+      />
     </Screen>
   );
 }

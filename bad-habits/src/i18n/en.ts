@@ -41,7 +41,6 @@ export const en = {
     money: 'Amount ({{currency}})',
     minutes: 'Minutes',
     count: 'Count',
-    check: 'Count',
     add: 'Add',
   },
   a11y: {

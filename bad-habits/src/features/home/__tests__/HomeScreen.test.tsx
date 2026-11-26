@@ -1,5 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
+import type { Habit, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -54,6 +55,18 @@ function seededStore(opts: { finalTotal?: number } = {}): StoreApi<AppState> {
     null,
   );
   repo.addLog(makeLog('2026-11-02', 5000, 'save'));
+  const store = createAppStore(repo, clock);
+  store.getState().init();
+  return store;
+}
+
+function singleHabitStore(habit: Partial<Habit>, revision: Partial<Revision>): StoreApi<AppState> {
+  const repo = createFakeRepository();
+  repo.createHabit(
+    makeHabit({ createdOn: '2026-11-26', ...habit }),
+    makeRevision({ habitId: habit.id, ...revision }),
+    null,
+  );
   const store = createAppStore(repo, clock);
   store.getState().init();
   return store;
@@ -155,5 +168,54 @@ describe('HomeScreen', () => {
       screen.getByText('Logged. A slip is just information, not a failure. More energy'),
     ).toBeTruthy();
     expect(screen.getByText('1 / max 4 · 3 left')).toBeTruthy();
+  });
+  it('survives a habit being deleted while Home is mounted', async () => {
+    const store = seededStore();
+    await renderWithProviders(<HomeScreen />, { store });
+    await act(async () => {
+      store.getState().deleteHabit('gym');
+    });
+    expect(screen.queryByText('Gym')).toBeNull();
+    expect(screen.getByText('Read')).toBeTruthy();
+  });
+
+  it('logs a daily check habit once even when pressed twice', async () => {
+    const store = singleHabitStore(
+      { id: 'floss', name: 'Floss', kind: 'fixed', measure: 'check' },
+      { finalGoal: null, startPercent: null, target: 1, endless: true },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByTestId('quick-log-floss'));
+    await fireEvent.press(screen.getByTestId('quick-log-floss'));
+    expect(store.getState().bundles.floss.logs.map((l) => l.value)).toEqual([1]);
+  });
+
+  it('logs a daily minutes habit once even when pressed twice', async () => {
+    const store = singleHabitStore({ id: 'read', name: 'Read' }, {});
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByTestId('quick-log-read'));
+    await fireEvent.press(screen.getByTestId('quick-log-read'));
+    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([6]);
+  });
+
+  it('opens the amount sheet for cut-down minutes and does not log the target', async () => {
+    const store = singleHabitStore(
+      { id: 'scroll', name: 'Scrolling', kind: 'cut_down', measure: 'minutes' },
+      { finalGoal: null, startPercent: null, baseline: 60, limit: 0 },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByTestId('quick-log-scroll'));
+    expect(store.getState().bundles.scroll.logs).toHaveLength(0);
+    expect(screen.getByLabelText('Minutes')).toBeTruthy();
+  });
+
+  it('hides a cut-down-only day section count and never shows the why on cards', async () => {
+    const store = singleHabitStore(
+      { id: 'drinks', name: 'Drinks', kind: 'cut_down', measure: 'count', why: 'More energy' },
+      { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    expect(screen.queryByText(/done$/)).toBeNull();
+    expect(screen.queryByText('More energy')).toBeNull();
   });
 });

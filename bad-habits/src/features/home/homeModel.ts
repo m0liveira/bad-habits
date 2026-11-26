@@ -32,7 +32,8 @@ export function formatISO(date: ISODate, options: Intl.DateTimeFormatOptions): s
 function glyphFor(h: Habit): CardModel['glyph'] {
   const daily = h.period === 'day';
   if (h.measure === 'money') return 'plusAmount';
-  if (h.measure === 'minutes') return daily ? 'check' : 'plusAmount';
+  // A cut-down minutes log is an amount of the thing being cut, never a fixed "Done".
+  if (h.measure === 'minutes') return daily && h.kind !== 'cut_down' ? 'check' : 'plusAmount';
   if (h.measure === 'check') return daily ? 'check' : 'plusOne';
   return 'plusOne';
 }
@@ -129,7 +130,8 @@ export function toCardModel(h: Habit, s: HabitState, t: TFunction, currency: Cur
   let tone: CardModel['bar']['tone'] = 'onPace';
   if (s.kind === 'cut_down') {
     if (cur && cur.total > cur.target) tone = 'over';
-  } else if (cur && !cur.onPace) {
+  } else if (cur && !cur.onPace && !(s.period === 'day' && cur.result === 'in_progress')) {
+    // A daily habit whose day is still in progress is not "behind" yet.
     tone = 'behind';
   }
   return {
@@ -158,7 +160,10 @@ export function sectionTrailing(
   t: TFunction,
 ): string | undefined {
   if (period === 'day') {
-    return t('home.doneCount', { done: states.filter(isDone).length, total: states.length });
+    // Cut-down habits have no "done", so they stay out of the count.
+    const counted = states.filter((s) => s.kind !== 'cut_down');
+    if (counted.length === 0) return undefined;
+    return t('home.doneCount', { done: counted.filter(isDone).length, total: counted.length });
   }
   const end = states.find((s) => s.current)?.current?.range.end;
   if (!end) return undefined;

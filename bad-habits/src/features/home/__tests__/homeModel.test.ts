@@ -153,3 +153,57 @@ describe('sectionTrailing', () => {
     );
   });
 });
+
+describe('logging rules by habit type', () => {
+  const cutMinutes = () =>
+    stateOf(makeHabit({ id: 'scroll', kind: 'cut_down', measure: 'minutes', createdOn: TODAY }), {
+      finalGoal: null,
+      startPercent: null,
+      baseline: 60,
+      limit: 0,
+    });
+  const weeklyMinutes = () =>
+    stateOf(makeHabit({ id: 'walk', period: 'week', createdOn: '2026-11-23' }), {
+      finalGoal: 100,
+      startPercent: 100,
+    });
+  const dailyCheck = () =>
+    stateOf(makeHabit({ id: 'floss', kind: 'fixed', measure: 'check', createdOn: TODAY }), {
+      finalGoal: null,
+      startPercent: null,
+      target: 1,
+      endless: true,
+    });
+
+  it('asks for an amount for cut-down minutes instead of logging the target', () => {
+    const x = cutMinutes();
+    expect(model(x).glyph).toBe('plusAmount');
+    expect(model(x).a11yLogLabel).toMatch(/^Log an amount for/);
+    expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'amount' });
+  });
+
+  it('asks for an amount for minutes outside daily habits', () => {
+    const x = weeklyMinutes();
+    expect(model(x).glyph).toBe('plusAmount');
+    expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'amount' });
+  });
+
+  it('logs 1 for a daily check habit', () => {
+    const x = dailyCheck();
+    expect(model(x).glyph).toBe('check');
+    expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'log', value: 1 });
+  });
+
+  it('keeps a daily habit on pace while its day is in progress', () => {
+    const x = stateOf(makeHabit({ id: 'read', createdOn: TODAY }), {});
+    expect(model(x).bar.tone).toBe('onPace');
+  });
+});
+
+describe('sectionTrailing for the day section', () => {
+  it('leaves out cut-down habits, and shows nothing when only they remain', () => {
+    const cut = drinks(1).state;
+    expect(sectionTrailing('day', [cut], t)).toBeUndefined();
+    expect(sectionTrailing('day', [read().state, cut], t)).toBe('1/1 done');
+  });
+});

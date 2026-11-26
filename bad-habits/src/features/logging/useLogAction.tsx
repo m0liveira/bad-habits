@@ -1,41 +1,69 @@
 import { useCallback, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import type { StoreApi } from 'zustand';
 import { quickLogPlan } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
-import { useAppStore, useStoreApi } from '@/state/store';
+import { useAppStore, useStoreApi, type AppState } from '@/state/store';
 import { Snackbar } from '@/ui/Snackbar';
 import { AmountSheet } from './AmountSheet';
 
+/** Where a list screen shows the amount sheet and notices, so cards don't each mount their own. */
+export interface LogHost {
+  onNotice(message: string): void;
+  openAmount(habitId: string): void;
+}
+
 /**
- * Logging for one habit: `quickLog` applies the habit's one-tap rule, `openAmount` asks for an
- * amount. `sheet` must be rendered by the caller. A cut-down log shows a gentle note with the
- * habit's why; pass `onNotice` to show it elsewhere (e.g. one snackbar for a whole list).
+ * Writes a log. For a cut-down habit it returns a gentle note (the slip copy plus the habit's
+ * why); otherwise null.
+ */
+export function recordLog(
+  store: StoreApi<AppState>,
+  habitId: string,
+  value: number,
+  t: TFunction,
+): string | null {
+  const { bundles, logEntry } = store.getState();
+  const habit = bundles[habitId]?.habit;
+  if (!habit) return null;
+  logEntry(habitId, value);
+  if (habit.kind !== 'cut_down') return null;
+  return [t('moments.slip'), habit.why].filter(Boolean).join(' ');
+}
+
+let noticeSeq = 0;
+
+/**
+ * Logging for one habit: `quickLog` applies the habit's one-tap rule and `openAmount` asks for an
+ * amount. With a `host` (a list screen) the sheet and notices live there and `sheet` is null.
+ * Without one (e.g. a detail screen) the hook owns them and the caller renders `sheet`.
  */
 export function useLogAction(
   habitId: string,
-  opts: { onNotice?(message: string): void } = {},
+  host?: LogHost,
 ): { quickLog(): void; openAmount(): void; sheet: ReactNode } {
   const { t } = useTranslation();
   const store = useStoreApi();
   const currency = useAppStore((s) => s.settings.currency);
   const measure = useAppStore((s) => s.bundles[habitId]?.habit.measure ?? 'count');
   const [amountOpen, setAmountOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const { onNotice } = opts;
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
 
   const record = useCallback(
     (value: number) => {
-      const { bundles, logEntry } = store.getState();
-      const habit = bundles[habitId]?.habit;
-      if (!habit) return;
-      logEntry(habitId, value);
-      if (habit.kind !== 'cut_down') return;
-      const message = [t('moments.slip'), habit.why].filter(Boolean).join(' ');
-      if (onNotice) onNotice(message);
-      else setNotice(message);
+      const message = recordLog(store, habitId, value, t);
+      if (message === null) return;
+      if (host) host.onNotice(message);
+      else setNotice({ id: ++noticeSeq, message });
     },
-    [store, habitId, t, onNotice],
+    [store, habitId, t, host],
   );
+
+  const openAmount = useCallback(() => {
+    if (host) host.openAmount(habitId);
+    else setAmountOpen(true);
+  }, [host, habitId]);
 
   const quickLog = useCallback(() => {
     const state = store.getState();
@@ -43,12 +71,10 @@ export function useLogAction(
     if (!habit) return;
     const plan = quickLogPlan(habit, selectHabitState(state, habitId));
     if (plan.kind === 'log') record(plan.value);
-    else if (plan.kind === 'amount') setAmountOpen(true);
-  }, [store, habitId, record]);
+    else if (plan.kind === 'amount') openAmount();
+  }, [store, habitId, record, openAmount]);
 
-  const openAmount = useCallback(() => setAmountOpen(true), []);
-
-  const sheet = (
+  const sheet = host ? null : (
     <>
       <AmountSheet
         open={amountOpen}
@@ -60,7 +86,12 @@ export function useLogAction(
         }}
         onClose={() => setAmountOpen(false)}
       />
-      <Snackbar message={notice ?? ''} visible={notice !== null} onHide={() => setNotice(null)} />
+      <Snackbar
+        key={notice?.id}
+        message={notice?.message ?? ''}
+        visible={notice !== null}
+        onHide={() => setNotice(null)}
+      />
     </>
   );
 
