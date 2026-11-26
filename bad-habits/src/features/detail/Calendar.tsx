@@ -5,7 +5,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Check, ChevronLeft, ChevronRight, Circle } from 'lucide-react-native';
 import { parseISO, type HabitState } from '@/domain/engine';
 import type { Habit, ISODate, LogEntry } from '@/domain/types';
-import { formatISO } from '@/features/home/homeModel';
+import { formatISODate } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -83,7 +83,7 @@ export function Calendar(p: {
         }),
     [move],
   );
-  const title = formatISO(`${year}-${String(month).padStart(2, '0')}-01`, {
+  const title = formatISODate(`${year}-${String(month).padStart(2, '0')}-01`, {
     month: 'long',
     year: 'numeric',
   });

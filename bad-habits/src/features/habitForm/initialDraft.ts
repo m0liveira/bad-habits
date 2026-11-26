@@ -1,3 +1,4 @@
+import { revisionInEffect } from '@/domain/engine';
 import type { HabitDraft } from '@/domain/habitForm';
 import { emptyDraft } from '@/domain/habitForm';
 import type { Revision } from '@/domain/types';
@@ -5,7 +6,7 @@ import type { AppState } from '@/state/store';
 
 /** The draft an edit starts from: the habit as it is now, using the revision in effect today. */
 function currentDraft(restart: HabitDraft, revisions: Revision[], today: string): HabitDraft {
-  const inEffect = [...revisions].reverse().find((r) => r.effectiveFrom <= today) ?? revisions[0];
+  const inEffect = revisionInEffect(revisions, today);
   return {
     ...restart,
     finalGoal: inEffect.finalGoal ?? undefined,

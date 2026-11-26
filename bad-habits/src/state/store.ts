@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ReactElement, type React
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_START_PERCENT } from '@/domain/constants';
-import { periodRangeFor } from '@/domain/engine';
+import { periodRangeFor, revisionInEffect } from '@/domain/engine';
 import { draftToRevisionFields, emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import type {
   Decision,
@@ -79,14 +79,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
     const putBundle = (bundle: HabitBundle): void =>
       set((s) => ({ bundles: { ...s.bundles, [bundle.habit.id]: bundle } }));
 
-    /** The revision in effect today (the newest one that has started). */
-    const revisionInEffect = (bundle: HabitBundle): Revision => {
-      const today = get().today;
-      const started = bundle.revisions.filter((r) => r.effectiveFrom <= today);
-      return (started.length > 0 ? started : bundle.revisions).reduce((a, b) =>
-        b.effectiveFrom >= a.effectiveFrom ? b : a,
-      );
-    };
+    const revisionToday = (bundle: HabitBundle): Revision =>
+      revisionInEffect(bundle.revisions, get().today);
 
     const withRevision = (revisions: Revision[], revision: Revision): Revision[] =>
       [...revisions.filter((r) => r.effectiveFrom !== revision.effectiveFrom), revision].sort(
@@ -206,7 +200,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           id: uuid(),
           habitId: id,
           effectiveFrom: currentPeriodStart(bundle.habit),
-          startTarget: revisionInEffect(bundle).startTarget,
+          startTarget: revisionToday(bundle).startTarget,
           ...draftToRevisionFields(draft),
         };
         const reminder = reminderFromDraft(id, draft);
@@ -276,7 +270,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         if (!selectHabitState(get(), habitId).awaitingFinishChoice) {
           throw new Error('Level up is only offered once a habit has finished');
         }
-        const inEffect = revisionInEffect(bundle);
+        const inEffect = revisionToday(bundle);
         const fixed = habit.kind === 'fixed';
         const revision: Revision = fixed
           ? {

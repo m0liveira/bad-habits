@@ -1,4 +1,14 @@
-import { formatAmount, parseAmountInput } from '../format';
+import { t } from 'i18next';
+import { initI18n } from '@/i18n';
+import {
+  amountLabel,
+  amountToEditText,
+  formatAmount,
+  formatISODate,
+  parseAmountInput,
+} from '../format';
+
+initI18n();
 
 describe('formatAmount', () => {
   it('formats money cents, dropping decimals when whole', () => {
@@ -39,5 +49,35 @@ describe('parseAmountInput', () => {
     expect(parseAmountInput('7.5', 'minutes')).toBeNull();
     expect(parseAmountInput('3', 'count')).toBe(3);
     expect(parseAmountInput('20', 'minutes')).toBe(20);
+  });
+});
+
+describe('amountToEditText', () => {
+  it('shows money cents in currency units, dropping decimals when whole', () => {
+    expect(amountToEditText(1429, 'money')).toBe('14.29');
+    expect(amountToEditText(1450, 'money')).toBe('14.50');
+    expect(amountToEditText(10000, 'money')).toBe('100');
+  });
+
+  it('keeps other measures as they are', () => {
+    expect(amountToEditText(30, 'minutes')).toBe('30');
+    expect(amountToEditText(3, 'count')).toBe('3');
+  });
+});
+
+describe('amountLabel', () => {
+  it('names the currency for money and the unit otherwise', () => {
+    expect(amountLabel('money', 'BRL', t)).toBe('Amount (BRL)');
+    expect(amountLabel('minutes', 'EUR', t)).toBe('Minutes');
+    expect(amountLabel('count', 'EUR', t)).toBe('Count');
+    expect(amountLabel('check', 'EUR', t)).toBe('Count');
+  });
+});
+
+describe('formatISODate', () => {
+  it('formats dates without depending on the device timezone', () => {
+    expect(formatISODate('2026-11-26', { weekday: 'long', month: 'short', day: 'numeric' })).toBe(
+      'Thursday, Nov 26',
+    );
   });
 });

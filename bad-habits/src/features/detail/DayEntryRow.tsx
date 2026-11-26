@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Trash2 } from 'lucide-react-native';
 import type { LogEntry, Measure } from '@/domain/types';
-import { formatAmount, parseAmountInput } from '@/lib/format';
+import { amountToEditText, formatAmount, parseAmountInput } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
@@ -12,12 +12,6 @@ import { TextField } from '@/ui/TextField';
 import { Touchable } from '@/ui/Touchable';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-/** The editable text for a stored value: cents become units, whole amounts drop the decimals. */
-export function editText(value: number, measure: Measure): string {
-  if (measure !== 'money') return String(value);
-  return value % 100 === 0 ? String(value / 100) : (value / 100).toFixed(2);
-}
 
 /** One logged entry: its time and value, an inline edit field and a delete button. */
 export function DayEntryRow(p: {
@@ -30,7 +24,7 @@ export function DayEntryRow(p: {
 }) {
   const { t } = useTranslation();
   const { colors, size, space } = useTheme();
-  const [text, setText] = useState(editText(p.entry.value, p.measure));
+  const [text, setText] = useState(amountToEditText(p.entry.value, p.measure));
   const [error, setError] = useState<string | undefined>();
   const created = new Date(p.entry.createdAt);
   const shown = formatAmount(p.entry.value, p.measure, p.currency);
@@ -43,7 +37,7 @@ export function DayEntryRow(p: {
       return;
     }
     setError(undefined);
-    setText(editText(value, p.measure));
+    setText(amountToEditText(value, p.measure));
     if (value !== p.entry.value) p.onEdit(value);
   };
 

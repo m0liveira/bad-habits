@@ -4,7 +4,7 @@ import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 import { TextField } from '@/ui/TextField';
 import type { Measure } from '@/domain/types';
-import { parseAmountInput } from '@/lib/format';
+import { amountLabel, parseAmountInput } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 /** Asks for an amount (minutes, a count or money) and reports it in storage units. */
@@ -34,12 +34,7 @@ export function AmountSheet(p: {
     p.onSubmit(value);
   };
 
-  const label =
-    p.measure === 'money'
-      ? t('amount.money', { currency: p.currency })
-      : p.measure === 'minutes'
-        ? t('amount.minutes')
-        : t('amount.count');
+  const label = amountLabel(p.measure, p.currency, t);
 
   return (
     <Sheet

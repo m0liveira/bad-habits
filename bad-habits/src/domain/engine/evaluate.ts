@@ -9,6 +9,7 @@ import {
   type LevelEvent,
   type ProgressState,
 } from './progression';
+import { revisionInEffect } from './revisions';
 import { cumulativeTotal, initialStreak, stepStreak, type StreakState } from './streak';
 import type {
   Decision,
@@ -93,14 +94,6 @@ function periodTotal(totals: Map<ISODate, number>, range: PeriodRange): number {
 }
 
 /** The latest revision effective on or before `date`, else the earliest one. */
-function revisionFor(sorted: Revision[], date: ISODate): Revision {
-  let found = sorted[0];
-  for (const r of sorted) {
-    if (compareISO(r.effectiveFrom, date) <= 0) found = r;
-  }
-  return found;
-}
-
 function currentPeriod(kind: Kind, summary: PeriodSummary, today: ISODate): CurrentPeriod {
   const { range, total, target, result } = summary;
   const dayOfPeriod = diffDays(range.start, today) + 1;
@@ -177,7 +170,7 @@ export function evaluate(input: EvaluateInput): HabitState {
   const periods: PeriodSummary[] = [];
 
   for (const range of enumeratePeriods(habit.createdOn, evalEnd, period, habit.weekStart)) {
-    const next = revisionFor(revisions, range.start);
+    const next = revisionInEffect(revisions, range.start);
     if (next !== revision) {
       const newLadder = ladderFor(kind, habit.measure, next);
       const levelIndex = mapLevelOnRevision(ladder[progress.levelIndex], newLadder, kind);

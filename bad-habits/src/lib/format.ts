@@ -1,5 +1,6 @@
+import type { TFunction } from 'i18next';
 import type { AppSettings } from '../state/store';
-import type { Measure } from '../domain/types';
+import type { ISODate, Measure } from '../domain/types';
 
 // Intl may emit non-breaking or narrow spaces; normalize to a plain space.
 const normalizeSpaces = (s: string): string => s.replace(/[  ]/g, ' ');
@@ -66,4 +67,28 @@ export function parseAmountInput(text: string, measure: Measure): number | null 
     return result > 0 ? result : null;
   }
   return Number.isInteger(n) ? n : null;
+}
+
+/** The text a stored value is edited as: cents become currency units, whole amounts drop decimals. */
+export function amountToEditText(value: number, measure: Measure): string {
+  if (measure !== 'money') return String(value);
+  return value % 100 === 0 ? String(value / 100) : (value / 100).toFixed(2);
+}
+
+/** The label of an amount input: the currency for money, else the unit. */
+export function amountLabel(
+  measure: Measure,
+  currency: AppSettings['currency'],
+  t: TFunction,
+): string {
+  if (measure === 'money') return t('amount.money', { currency });
+  return measure === 'minutes' ? t('amount.minutes') : t('amount.count');
+}
+
+/** Formats a calendar date in English, independent of the device timezone. */
+export function formatISODate(date: ISODate, options: Intl.DateTimeFormatOptions): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }

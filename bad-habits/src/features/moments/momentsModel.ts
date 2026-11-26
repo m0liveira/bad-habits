@@ -44,12 +44,6 @@ export function suggestedNextGoal(s: HabitState): number {
   return roundForMeasure(currentFinalGoal(s) * 2, s.measure);
 }
 
-/** The goal as the person edits it: money is held in cents, shown in whole currency units. */
-export function amountToText(value: number, measure: HabitState['measure']): string {
-  if (measure !== 'money') return String(value);
-  return value % 100 === 0 ? String(value / 100) : (value / 100).toFixed(2);
-}
-
 /** The goal a level-up has to beat: the last ladder step, or the final total of a fixed habit. */
 export function currentFinalGoal(s: HabitState): number {
   return s.kind === 'fixed' ? (s.finalTotal ?? s.currentTarget) : s.ladder[s.ladder.length - 1];

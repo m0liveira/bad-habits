@@ -4,8 +4,7 @@ import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { Staircase } from '@/features/detail/Staircase';
-import { formatISO } from '@/features/home/homeModel';
-import { formatAmount, parseAmountInput } from '@/lib/format';
+import { amountToEditText, formatAmount, formatISODate, parseAmountInput } from '@/lib/format';
 import { hapticSuccess } from '@/lib/feedback';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi } from '@/state/store';
@@ -15,7 +14,7 @@ import { useMotion } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
-import { amountToText, currentFinalGoal, journeySummary, suggestedNextGoal } from './momentsModel';
+import { currentFinalGoal, journeySummary, suggestedNextGoal } from './momentsModel';
 
 /** "You did it": the journey in one line, the why, and what to do next. */
 export function FinishScreen(p: { habitId: string }) {
@@ -64,7 +63,7 @@ export function FinishScreen(p: { habitId: string }) {
   const current = currentFinalGoal(state);
   const canLevelUp =
     state.kind === 'build_up' || (state.kind === 'fixed' && state.finalTotal !== null);
-  const text = goalText ?? amountToText(suggestedNextGoal(state), state.measure);
+  const text = goalText ?? amountToEditText(suggestedNextGoal(state), state.measure);
 
   const once = (go: () => void) => () => {
     if (chosen.current) return;
@@ -105,7 +104,7 @@ export function FinishScreen(p: { habitId: string }) {
           <Text>
             {t('moments.journey', {
               start: fmt(summary.startTarget),
-              date: formatISO(summary.startedOn, { month: 'short', day: 'numeric' }),
+              date: formatISODate(summary.startedOn, { month: 'short', day: 'numeric' }),
               days: summary.days,
               final: fmt(summary.finalTarget),
               context: state.period,

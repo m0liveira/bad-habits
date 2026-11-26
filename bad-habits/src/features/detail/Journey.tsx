@@ -2,8 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { periodsLeft, type HabitState } from '@/domain/engine';
 import type { Habit } from '@/domain/types';
-import { formatISO } from '@/features/home/homeModel';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatISODate } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -26,7 +25,7 @@ export function Journey(p: { habit: Habit; state: HabitState; currency: AppSetti
   const { space } = useTheme();
   const streakText = useStreakText(p.state.period);
   const { state, currency } = p;
-  const started = formatISO(state.startedOn, { month: 'short', day: 'numeric' });
+  const started = formatISODate(state.startedOn, { month: 'short', day: 'numeric' });
   if (state.kind !== 'fixed') {
     return (
       <View style={{ gap: space.md }}>

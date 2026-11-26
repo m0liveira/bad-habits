@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ChevronsUp } from 'lucide-react-native';
 import type { ISODate } from '@/domain/types';
-import { formatISO } from '@/features/home/homeModel';
+import { formatISODate } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -32,7 +32,7 @@ export const CalendarCell = memo(function CalendarCell(p: {
   const filled = state === 'hit' || state === 'levelUp';
   const ring = cell.isToday ? colors.ink : state === 'miss' ? colors.miss : 'transparent';
   const parts = [
-    formatISO(date, { month: 'long', day: 'numeric' }),
+    formatISODate(date, { month: 'long', day: 'numeric' }),
     cell.isToday ? t('detail.dayToday') : null,
     state in STATE_TEXT ? t(STATE_TEXT[state as keyof typeof STATE_TEXT]) : null,
     state === 'muted' ? t('detail.dayNotCounted') : null,

@@ -3,7 +3,7 @@ import { evaluate } from '@/domain/engine';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import { initI18n } from '@/i18n';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
-import { formatISO, quickLogPlan, sectionTrailing, toCardModel } from '../homeModel';
+import { quickLogPlan, sectionTrailing, toCardModel } from '../homeModel';
 
 beforeAll(() => initI18n());
 
@@ -145,12 +145,6 @@ describe('sectionTrailing', () => {
     expect(sectionTrailing('day', [read().state], t)).toBe('1/1 done');
     expect(sectionTrailing('week', [gym().state], t)).toBe('ends Sun');
     expect(sectionTrailing('month', [save().state], t)).toBe('ends Nov 30');
-  });
-
-  it('formats dates without depending on the device timezone', () => {
-    expect(formatISO(TODAY, { weekday: 'long', month: 'short', day: 'numeric' })).toBe(
-      'Thursday, Nov 26',
-    );
   });
 });
 

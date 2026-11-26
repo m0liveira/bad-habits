@@ -6,7 +6,7 @@ import {
   type DraftErrors,
   type HabitDraft,
 } from '@/domain/habitForm';
-import { parseAmountInput } from '@/lib/format';
+import { amountToEditText, parseAmountInput } from '@/lib/format';
 
 export type AmountField = 'finalGoal' | 'baseline' | 'limit' | 'target' | 'finalTotal';
 export type AmountTexts = Partial<Record<AmountField, string>>;
@@ -14,9 +14,7 @@ const AMOUNT_FIELDS: AmountField[] = ['finalGoal', 'baseline', 'limit', 'target'
 
 /** The text a stored number is edited as (money is held in cents). */
 function toText(value: number | undefined, measure: HabitDraft['measure']): string {
-  if (value === undefined) return '';
-  if (measure !== 'money') return String(value);
-  return value % 100 === 0 ? String(value / 100) : (value / 100).toFixed(2);
+  return value === undefined ? '' : amountToEditText(value, measure);
 }
 
 /** Parses typed text; a limit may be zero, every other amount must be above zero. */

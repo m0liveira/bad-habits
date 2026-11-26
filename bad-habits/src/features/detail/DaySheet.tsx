@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import type { ISODate, LogEntry } from '@/domain/types';
-import { formatISO } from '@/features/home/homeModel';
-import { parseAmountInput } from '@/lib/format';
+import { amountLabel, formatISODate, parseAmountInput } from '@/lib/format';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
@@ -61,18 +60,15 @@ export function DaySheet(p: {
     if (value === null) setError(t('errors.amountInvalid'));
     else add(value);
   };
-  const label =
-    measure === 'money'
-      ? t('amount.money', { currency })
-      : measure === 'minutes'
-        ? t('amount.minutes')
-        : t('amount.count');
+  const label = amountLabel(measure, currency, t);
 
   return (
     <Sheet
       open={date !== null}
       title={
-        shownDate ? formatISO(shownDate, { weekday: 'long', month: 'long', day: 'numeric' }) : ''
+        shownDate
+          ? formatISODate(shownDate, { weekday: 'long', month: 'long', day: 'numeric' })
+          : ''
       }
       onClose={close}
     >

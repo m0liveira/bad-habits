@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
-import type { Habit, ISODate, Period } from '@/domain/types';
-import { formatAmount } from '@/lib/format';
+import type { Habit, Period } from '@/domain/types';
+import { formatAmount, formatISODate } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 type Currency = AppSettings['currency'];
@@ -20,14 +20,6 @@ export interface CardModel {
 }
 
 export type QuickLogPlan = { kind: 'log'; value: number } | { kind: 'amount' } | { kind: 'none' };
-
-/** Formats a calendar date in English, independent of the device timezone. */
-export function formatISO(date: ISODate, options: Intl.DateTimeFormatOptions): string {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' }).format(
-    new Date(Date.UTC(y, m - 1, d)),
-  );
-}
 
 function glyphFor(h: Habit): CardModel['glyph'] {
   const daily = h.period === 'day';
@@ -169,7 +161,7 @@ export function sectionTrailing(
   if (!end) return undefined;
   const when =
     period === 'week'
-      ? formatISO(end, { weekday: 'short' })
-      : formatISO(end, { month: 'short', day: 'numeric' });
+      ? formatISODate(end, { weekday: 'short' })
+      : formatISODate(end, { month: 'short', day: 'numeric' });
   return t('home.ends', { when });
 }

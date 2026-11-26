@@ -9,6 +9,7 @@ import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { AmountSheet } from '@/features/logging/AmountSheet';
 import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
+import { formatISODate } from '@/lib/format';
 import { useScreenFocused } from '@/lib/useScreenFocused';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -19,7 +20,7 @@ import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { HabitCard } from './HabitCard';
-import { formatISO, sectionTrailing } from './homeModel';
+import { sectionTrailing } from './homeModel';
 
 const PERIODS: Period[] = ['day', 'week', 'month'];
 const TITLE_KEYS = {
@@ -89,7 +90,7 @@ export function HomeScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="display">{t('home.title')}</Text>
           <Text variant="caption" color="inkMuted">
-            {formatISO(today, { weekday: 'long', month: 'short', day: 'numeric' })}
+            {formatISODate(today, { weekday: 'long', month: 'short', day: 'numeric' })}
           </Text>
         </View>
         <Touchable
