@@ -35,7 +35,7 @@ npm run format / format:check  # prettier
 npm test                       # jest (jest-expo preset)
 npm test -- --coverage         # CI also expects src/domain/engine >= 95% lines
 npx jest src/domain/engine/__tests__/periods.test.ts   # one file
-npx jest path -t "name of test"                        # one test by name
+npx jest <path> -t "<name of test>"                      # one test by name
 npx cross-env TZ=Europe/Lisbon npx jest src/domain     # timezone run, as in CI (also America/Sao_Paulo)
 npm run db:generate            # drizzle-kit generate (migrations; never hand-edit drizzle/)
 npx expo export --platform android   # checks the bundle compiles; may rewrite tsconfig.json, revert that

@@ -24,7 +24,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test -- --ci
+      - run: npm test -- --ci --coverage
       - run: TZ=Europe/Lisbon npm test -- --ci src/domain
       - run: TZ=America/Sao_Paulo npm test -- --ci src/domain
       - name: Design token contrast check
