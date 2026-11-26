@@ -31,3 +31,17 @@ Take screenshots into `docs/screenshots/m3-gallery-light.png` and `m3-gallery-da
 - [ ] Tab bar (Habits, Completed, Settings) sits above the gesture bar — pending author
 - [ ] Switching system dark mode recolors the tab bar and screens immediately — pending author
 - [ ] Migrations apply on first launch (fresh install opens without an error screen) — pending author
+
+## Task 15: Home screen (Pixel, light and dark; screenshots to `docs/screenshots/home-light.png` and `home-dark.png`)
+
+Seed four habits (Read, Gym, Drinks, Save) via the app.
+
+- [ ] Compare with the spec 8.1 sketch: sections with end labels (1/1 done, ends Sun, ends Nov 30) — pending author
+- [ ] Bar is green on pace and amber behind, with the pace tick visible on weekly and monthly cards — pending author
+- [ ] Level tag sits on the right in `inkMuted`; the why is not shown on cards — pending author
+- [ ] Quick log animates, the haptic fires, and the numbers update with no width jitter — pending author
+- [ ] TalkBack reads "Log 1 for Gym. 1 of 3 this week." and can focus the log button separately from the card — pending author
+- [ ] Targets are at least 48dp, checked by thumb — pending author
+- [ ] Font scale 1.3x does not clip card text — pending author
+- [ ] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" — pending author
+- [ ] Cut-down +1 shows the kind note followed by the why, above the tab bar — pending author

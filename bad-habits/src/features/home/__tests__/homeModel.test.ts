@@ -1,0 +1,155 @@
+import { t } from 'i18next';
+import { evaluate } from '@/domain/engine';
+import type { Habit, LogEntry, Revision } from '@/domain/types';
+import { initI18n } from '@/i18n';
+import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { formatISO, quickLogPlan, sectionTrailing, toCardModel } from '../homeModel';
+
+beforeAll(() => initI18n());
+
+const TODAY = '2026-11-26'; // a Thursday
+
+function stateOf(habit: Habit, revision: Partial<Revision>, logs: LogEntry[] = []) {
+  const state = evaluate({
+    habit,
+    revisions: [makeRevision({ habitId: habit.id, ...revision })],
+    logs,
+    decisions: [],
+    today: TODAY,
+  });
+  return { habit, state };
+}
+
+const model = (x: ReturnType<typeof stateOf>) => toCardModel(x.habit, x.state, t, 'EUR');
+
+const read = () =>
+  stateOf(makeHabit({ id: 'read', name: 'Read', createdOn: TODAY }), {}, [
+    makeLog(TODAY, 6, 'read'),
+  ]);
+
+const gym = (logged = 1) =>
+  stateOf(
+    makeHabit({
+      id: 'gym',
+      name: 'Gym',
+      measure: 'count',
+      period: 'week',
+      createdOn: '2026-11-23',
+    }),
+    { finalGoal: 3, startPercent: 100 },
+    logged > 0 ? [makeLog('2026-11-24', logged, 'gym')] : [],
+  );
+
+const drinks = (logged: number) =>
+  stateOf(
+    makeHabit({
+      id: 'drinks',
+      name: 'Drinks',
+      kind: 'cut_down',
+      measure: 'count',
+      createdOn: TODAY,
+    }),
+    { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+    [makeLog(TODAY, logged, 'drinks')],
+  );
+
+const save = (
+  extra: Partial<Revision> = {},
+  logs: LogEntry[] = [makeLog('2026-11-02', 5000, 'save')],
+) =>
+  stateOf(
+    makeHabit({
+      id: 'save',
+      name: 'Save',
+      kind: 'fixed',
+      measure: 'money',
+      period: 'month',
+      createdOn: '2026-11-01',
+    }),
+    { finalGoal: null, startPercent: null, target: 20000, endless: true, ...extra },
+    logs,
+  );
+
+describe('toCardModel', () => {
+  it('shows a met daily minutes habit with its level tag and no pace', () => {
+    const m = model(read());
+    expect(m).toMatchObject({
+      title: 'Read',
+      glyph: 'check',
+      done: true,
+      statusText: '6 / 6 min',
+      levelTag: '20% of 30 min',
+      finishBanner: false,
+    });
+    expect(m.bar.pace).toBeUndefined();
+  });
+
+  it('shows weekly count progress against pace', () => {
+    const m = model(gym());
+    expect(m.statusText).toBe('1 / 3 · on pace 2');
+    expect(m.bar.tone).toBe('behind');
+    expect(m.bar.pace).toBeCloseTo(1.71, 2);
+    expect(m.glyph).toBe('plusOne');
+    expect(m.a11yLogLabel).toBe('Log 1 for Gym. 1 of 3 this week.');
+    expect(m.levelTag).toBe('3 of 3 / wk');
+  });
+
+  it('shows cut-down room left, and over when the limit is passed', () => {
+    const under = model(drinks(1));
+    expect(under.statusText).toBe('1 / max 4 · 3 left');
+    expect(under.bar.tone).toBe('onPace');
+    expect(under.levelTag).toBe('4 → 0');
+    expect(under.bar.pace).toBeUndefined();
+    const over = model(drinks(5));
+    expect(over.bar.tone).toBe('over');
+    expect(over.statusText).toBe('5 / max 4 · 1 over');
+  });
+
+  it('shows money with a rounded pace and opens the amount sheet', () => {
+    const m = model(save());
+    expect(m.statusText).toBe('€50 / €200 · on pace €173');
+    expect(m.glyph).toBe('plusAmount');
+    expect(m.levelTag).toBe('streak 0');
+  });
+
+  it('shows the running total for a fixed habit with a final total', () => {
+    const m = model(
+      save({ endless: false, finalTotal: 200000 }, [makeLog('2026-11-02', 64000, 'save')]),
+    );
+    expect(m.levelTag).toBe('€640 of €2,000');
+  });
+
+  it('flags a finished habit', () => {
+    const m = model(
+      save({ endless: false, finalTotal: 20000 }, [makeLog('2026-11-02', 20000, 'save')]),
+    );
+    expect(m.finishBanner).toBe(true);
+  });
+});
+
+describe('quickLogPlan', () => {
+  it('logs 1 for count, the target for daily minutes, and asks for an amount otherwise', () => {
+    expect(quickLogPlan(gym().habit, gym().state)).toEqual({ kind: 'log', value: 1 });
+    const unread = stateOf(makeHabit({ id: 'read', createdOn: TODAY }), {});
+    expect(quickLogPlan(unread.habit, unread.state)).toEqual({ kind: 'log', value: 6 });
+    expect(quickLogPlan(save().habit, save().state)).toEqual({ kind: 'amount' });
+  });
+
+  it('does nothing for a daily habit that is already met', () => {
+    expect(quickLogPlan(read().habit, read().state)).toEqual({ kind: 'none' });
+  });
+});
+
+describe('sectionTrailing', () => {
+  it('summarizes each section', () => {
+    expect(sectionTrailing('day', [read().state], t)).toBe('1/1 done');
+    expect(sectionTrailing('week', [gym().state], t)).toBe('ends Sun');
+    expect(sectionTrailing('month', [save().state], t)).toBe('ends Nov 30');
+  });
+
+  it('formats dates without depending on the device timezone', () => {
+    expect(formatISO(TODAY, { weekday: 'long', month: 'short', day: 'numeric' })).toBe(
+      'Thursday, Nov 26',
+    );
+  });
+});
