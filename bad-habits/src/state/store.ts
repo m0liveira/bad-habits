@@ -217,6 +217,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       logEntry(habitId, value, date) {
+        // A resumed app may still hold yesterday; log on the real today.
+        get().refreshToday();
         const bundle = get().bundles[habitId];
         if (!bundle) throw new RangeError(`Unknown habit: ${habitId}`);
         const on = date ?? get().today;
@@ -237,6 +239,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
 
       editLog(habitId, logId, value) {
         const bundle = bundleOf(habitId);
+        if (!bundle.logs.some((l) => l.id === logId)) throw new Error(`Unknown log: ${logId}`);
         repo.updateLog(logId, value);
         putBundle({
           ...bundle,
@@ -263,6 +266,9 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         const bundle = bundleOf(habitId);
         const { habit } = bundle;
         if (habit.kind === 'cut_down') throw new Error('Cut-down habits have no level-up goal');
+        if (!selectHabitState(get(), habitId).awaitingFinishChoice) {
+          throw new Error('Level up is only offered once a habit has finished');
+        }
         const inEffect = revisionInEffect(bundle);
         const fixed = habit.kind === 'fixed';
         const revision: Revision = fixed
@@ -312,7 +318,9 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         set((s) => {
           const bundles = { ...s.bundles };
           delete bundles[habitId];
-          return { bundles };
+          const acks = { ...s.acks };
+          delete acks[habitId];
+          return { bundles, acks };
         });
       },
 

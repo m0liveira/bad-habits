@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch, View } from 'react-native';
 import { isValidTime } from '@/domain/habitForm';
+import { usePermissionNotice } from '@/notifications/usePermissionNotice';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
@@ -13,6 +14,7 @@ export function EveningCheckRow() {
   const { colors, size, space } = useTheme();
   const eveningCheck = useAppStore((s) => s.settings.eveningCheck);
   const setSetting = useAppStore((s) => s.setSetting);
+  const permission = usePermissionNotice(eveningCheck.enabled);
   return (
     <View style={{ gap: space.md }}>
       <View
@@ -32,11 +34,19 @@ export function EveningCheckRow() {
         <Switch
           accessibilityLabel={t('settings.eveningCheck')}
           value={eveningCheck.enabled}
-          onValueChange={(enabled) => setSetting('eveningCheck', { ...eveningCheck, enabled })}
+          onValueChange={(enabled) => {
+            if (enabled) permission.request();
+            setSetting('eveningCheck', { ...eveningCheck, enabled });
+          }}
           trackColor={{ true: colors.primary, false: colors.track }}
           thumbColor={eveningCheck.enabled ? colors.surface : colors.inkMuted}
         />
       </View>
+      {permission.denied ? (
+        <Text variant="caption" color="inkMuted">
+          {t('notifications.permissionDenied')}
+        </Text>
+      ) : null}
       {eveningCheck.enabled ? <TimeField /> : null}
     </View>
   );

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { palettes } from '@/theme/tokens';
 import { createAppStore } from '@/state/store';
 import { makeHabit, makeRevision } from '../../../../test/factories';
@@ -50,6 +51,20 @@ describe('SettingsScreen', () => {
     await renderWithProviders(<SettingsScreen />, { store });
     await fireEvent.press(screen.getByRole('radio', { name: '$ USD' }));
     expect(store.getState().settings.currency).toBe('USD');
+  });
+
+  it('turning the evening check on asks for permission and explains a denial', async () => {
+    const store = storeWithHabit();
+    store.getState().setSetting('eveningCheck', { enabled: false, time: '21:30' });
+    const denied = { status: 'denied', granted: false, canAskAgain: false } as never;
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(denied);
+    await renderWithProviders(<SettingsScreen />, { store });
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', true);
+    expect(store.getState().settings.eveningCheck.enabled).toBe(true);
+    expect(await screen.findByText(/Notifications are off for Bad Habits/)).toBeTruthy();
+    jest
+      .mocked(Notifications.getPermissionsAsync)
+      .mockResolvedValue({ status: 'granted', granted: true } as never);
   });
 
   it('toggling the evening check off hides the time field', async () => {

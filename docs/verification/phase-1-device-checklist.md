@@ -106,3 +106,17 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - [ ] Switching theme recolors every tab instantly — pending author
 - [ ] Captions ("Applies to new habits.", "Only if something is still unlogged.") are readable in both themes — pending author
 - [ ] The evening check switch has a TalkBack label ("Evening check") — pending author
+
+## Task 22: Reminders, notification actions and the evening check (Pixel development build: `eas build --profile development --platform android`, then `npx expo start --dev-client`)
+
+- [ ] (a) Set a reminder 2 minutes ahead: it arrives with the intention text ("I will read at 21:00 after dinner, on the couch.") and a "Done" button (a count habit shows "+1") — pending author
+- [ ] (b) With the app **swiped away**, tap "Done" on a reminder, then reopen the app: today is logged once and no duplicate appears — pending author
+  - Result of (b), write it here: `________` (date, Pixel model, Android version, pass/fail)
+  - If (b) fails: in `bad-habits/src/notifications/categories.ts` set `ANDROID_ACTIONS_OPEN_APP = true` (one line; the "Done" button then opens the app and the foreground listener logs it), rebuild the dev client, re-run (b), record the new result above, and note the fallback in the README.
+- [ ] (c) Tap the body of a money habit's reminder: the app opens on that habit with the amount entry open (also from a swiped-away app) — pending author
+- [ ] (d) Evening check: one notification arrives at the set time only while a daily habit is unmet; logging everything before then means no notification that evening — pending author
+- [ ] (e) Deny the notification permission when turning a reminder on: the toggle stays on, a helper text explains how to turn notifications on in the phone's settings, and nothing crashes (same for turning the evening check on in Settings) — pending author
+
+### iOS smoke (Expo Go)
+
+- [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) — pending author

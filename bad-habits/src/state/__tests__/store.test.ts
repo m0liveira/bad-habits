@@ -207,4 +207,35 @@ describe('app store', () => {
     expect(getAck(next.getState(), id)).toEqual({ levelUpsSeen: 2, finishSeen: true });
     expect(Object.keys(next.getState().bundles)).toEqual([id]);
   });
+
+  it('logs on the real today when the app resumes on a later day', () => {
+    const { store, clock } = setup('2026-11-26T09:00:00');
+    const id = store.getState().createHabit(read30);
+    clock.set('2026-11-27T08:00:00');
+    const entry = store.getState().logEntry(id, 6);
+    expect(entry.date).toBe('2026-11-27');
+    expect(store.getState().today).toBe('2026-11-27');
+  });
+
+  it('chooseLevelUp throws unless the habit is waiting for a finish choice', () => {
+    const { store, repo } = setup();
+    const id = store.getState().createHabit(read30);
+    expect(() => store.getState().chooseLevelUp(id, 60)).toThrow();
+    expect(repo.loadAll()[0].revisions).toHaveLength(1);
+    expect(store.getState().bundles[id].decisions).toEqual([]);
+  });
+
+  it('editLog throws for an unknown log id', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    expect(() => store.getState().editLog(id, 'nope', 3)).toThrow();
+  });
+
+  it('deleteHabit forgets the habit acknowledgement', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: false });
+    store.getState().deleteHabit(id);
+    expect(store.getState().acks[id]).toBeUndefined();
+  });
 });

@@ -42,12 +42,13 @@ let noticeSeq = 0;
 export function useLogAction(
   habitId: string,
   host?: LogHost,
+  opts: { amountOpenInitially?: boolean } = {},
 ): { quickLog(): void; openAmount(): void; sheet: ReactNode } {
   const { t } = useTranslation();
   const store = useStoreApi();
   const currency = useAppStore((s) => s.settings.currency);
   const measure = useAppStore((s) => s.bundles[habitId]?.habit.measure ?? 'count');
-  const [amountOpen, setAmountOpen] = useState(false);
+  const [amountOpen, setAmountOpen] = useState(opts.amountOpenInitially ?? false);
   const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
 
   const record = useCallback(

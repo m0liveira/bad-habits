@@ -1,0 +1,142 @@
+import type { TFunction } from 'i18next';
+import { addDays, type HabitState } from '@/domain/engine';
+import { emptyDraft, implementationIntention } from '@/domain/habitForm';
+import type { Habit, ISODate, Weekday } from '@/domain/types';
+import type { HabitBundle } from '@/data/repository';
+import type { AppSettings } from '@/state/store';
+
+export type CategoryId = 'log-check' | 'log-count' | 'log-minutes';
+export type ActionId = 'done' | 'plus-one';
+
+export type PlannedNotification =
+  | {
+      kind: 'reminder';
+      id: `reminder:${string}:${number}`;
+      habitId: string;
+      weekday: Weekday;
+      hour: number;
+      minute: number;
+      title: string;
+      body: string;
+      categoryId: CategoryId | null;
+      /** Where a plain tap should land, when it is not just the app's home. */
+      url: string | null;
+    }
+  | {
+      kind: 'evening';
+      id: `evening:${ISODate}`;
+      date: ISODate;
+      hour: number;
+      minute: number;
+      count: number;
+      title: string;
+      body: string;
+    };
+
+/** How many days ahead the evening check is scheduled, today included. */
+const EVENING_DAYS = 7;
+
+/** The one-tap log action a habit's notification offers; money and cut-down habits have none. */
+export function categoryFor(habit: Habit): CategoryId | null {
+  if (habit.kind === 'cut_down') return null;
+  if (habit.measure === 'check') return 'log-check';
+  if (habit.measure === 'minutes') return 'log-minutes';
+  if (habit.measure === 'count') return 'log-count';
+  return null;
+}
+
+export const ACTION_FOR: Record<CategoryId, ActionId> = {
+  'log-check': 'done',
+  'log-minutes': 'done',
+  'log-count': 'plus-one',
+};
+
+const parseTime = (time: string): { hour: number; minute: number } => {
+  const [hour, minute] = time.split(':').map(Number);
+  return { hour, minute };
+};
+
+/** Daily habits the evening check counts: active build-up and fixed ones. */
+const countsForEvening = (b: HabitBundle): boolean =>
+  b.habit.status === 'active' && b.habit.period === 'day' && b.habit.kind !== 'cut_down';
+
+function reminderEntries(b: HabitBundle, t: TFunction): PlannedNotification[] {
+  const { habit, reminder } = b;
+  if (habit.status !== 'active' || !reminder?.enabled) return [];
+  const intention = implementationIntention({
+    ...emptyDraft,
+    name: habit.name,
+    reminder: { ...emptyDraft.reminder, ...reminder, whenWhere: reminder.whenWhere ?? '' },
+  });
+  const body = intention?.whenWhere
+    ? t('form.intention', { ...intention, whenWhere: ` ${intention.whenWhere}` })
+    : habit.name;
+  const { hour, minute } = parseTime(reminder.time);
+  const entries: PlannedNotification[] = [];
+  for (let weekday = 0 as Weekday; weekday <= 6; weekday = (weekday + 1) as Weekday) {
+    if ((reminder.daysMask & (1 << weekday)) === 0) continue;
+    entries.push({
+      kind: 'reminder',
+      id: `reminder:${habit.id}:${weekday}`,
+      habitId: habit.id,
+      weekday,
+      hour,
+      minute,
+      title: t('notifications.reminderTitle', { emoji: habit.emoji, name: habit.name }),
+      body,
+      categoryId: categoryFor(habit),
+      url: habit.measure === 'money' ? `/habit/${habit.id}?log=1` : null,
+    });
+  }
+  return entries;
+}
+
+function eveningEntries(a: {
+  bundles: HabitBundle[];
+  states: Record<string, HabitState>;
+  settings: AppSettings;
+  today: ISODate;
+  now: Date;
+  t: TFunction;
+}): PlannedNotification[] {
+  const { enabled, time } = a.settings.eveningCheck;
+  if (!enabled) return [];
+  const daily = a.bundles.filter(countsForEvening);
+  const { hour, minute } = parseTime(time);
+  const beforeTime = a.now.getHours() * 60 + a.now.getMinutes() < hour * 60 + minute;
+  const leftToday = daily.filter((b) => {
+    const current = a.states[b.habit.id]?.current;
+    return !current || current.total < current.target;
+  }).length;
+
+  const entries: PlannedNotification[] = [];
+  for (let i = 0; i < EVENING_DAYS; i++) {
+    const date = addDays(a.today, i);
+    // Later days have nothing logged yet, so every counted habit is still left.
+    const count = i === 0 ? (beforeTime ? leftToday : 0) : daily.length;
+    if (count === 0) continue;
+    entries.push({
+      kind: 'evening',
+      id: `evening:${date}`,
+      date,
+      hour,
+      minute,
+      count,
+      title: a.t('notifications.eveningCheckTitle'),
+      body: a.t('notifications.eveningCheck', { count }),
+    });
+  }
+  return entries;
+}
+
+/** Every notification the app should have scheduled right now, derived from state alone. */
+export function planNotifications(a: {
+  bundles: HabitBundle[];
+  states: Record<string, HabitState>;
+  settings: AppSettings;
+  today: ISODate;
+  now: Date;
+  t: TFunction;
+}): PlannedNotification[] {
+  return [...a.bundles.flatMap((b) => reminderEntries(b, a.t)), ...eveningEntries(a)];
+}

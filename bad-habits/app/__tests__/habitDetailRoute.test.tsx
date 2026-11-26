@@ -5,7 +5,7 @@ import { createFakeRepository } from '../../test/fakeRepository';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import HabitDetailScreen from '../habit/[id]/index';
 
-const mockParams = { id: 'read' };
+let mockParams: Record<string, string> = { id: 'read' };
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
@@ -32,5 +32,19 @@ describe('habit detail route', () => {
     await renderWithProviders(<HabitDetailScreen />, { store: storeWithStatus('active') });
     expect(screen.getByLabelText('Edit')).toBeTruthy();
     expect(screen.getByTestId('detail-log')).toBeTruthy();
+  });
+
+  it('opens the amount entry when the link asks to log', async () => {
+    mockParams = { id: 'read', log: '1' };
+    await renderWithProviders(<HabitDetailScreen />, { store: storeWithStatus('active') });
+    expect(screen.getByText('Add an amount')).toBeTruthy();
+    mockParams = { id: 'read' };
+  });
+
+  it('does not open the amount entry for a read-only habit', async () => {
+    mockParams = { id: 'read', log: '1' };
+    await renderWithProviders(<HabitDetailScreen />, { store: storeWithStatus('archived') });
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    mockParams = { id: 'read' };
   });
 });

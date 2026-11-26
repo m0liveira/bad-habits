@@ -1,5 +1,6 @@
 import { AccessibilityInfo, Alert } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeRevision } from '../../../../test/factories';
@@ -78,6 +79,36 @@ describe('HabitFormScreen', () => {
       'after dinner, on the couch',
     );
     expect(screen.getByText('I will read at 21:00 after dinner, on the couch.')).toBeOnTheScreen();
+  });
+
+  it('asks for notification permission when the reminder is turned on', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    const request = jest.mocked(Notifications.requestPermissionsAsync);
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({
+      status: 'undetermined',
+      granted: false,
+      canAskAgain: true,
+    } as never);
+    await fireEvent.press(screen.getByLabelText('Yes'));
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Notifications are off/)).toBeNull();
+  });
+
+  it('keeps the reminder on and explains how to allow notifications when denied', async () => {
+    const denied = { status: 'denied', granted: false, canAskAgain: false } as never;
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(denied);
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Yes'));
+    expect(
+      await screen.findByText(
+        "Notifications are off for Bad Habits. You can turn them on in your phone's settings, under Apps.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('At')).toBeOnTheScreen();
+    jest.mocked(Notifications.getPermissionsAsync).mockReset();
+    jest
+      .mocked(Notifications.getPermissionsAsync)
+      .mockResolvedValue({ status: 'granted', granted: true } as never);
   });
 
   it('creates the habit and goes back', async () => {

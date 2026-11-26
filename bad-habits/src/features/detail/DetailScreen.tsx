@@ -24,8 +24,11 @@ import { StreakRow } from './StreakRow';
 
 let deleteSeq = 0;
 
-/** The habit's story: why, journey, next level, this period, calendar and streaks. */
-export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
+/**
+ * The habit's story: why, journey, next level, this period, calendar and streaks.
+ * `openAmount` starts with the amount entry open (a tap on a money reminder).
+ */
+export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmount?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors, radius, size, space } = useTheme();
@@ -34,7 +37,9 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
-  const { quickLog, sheet } = useLogAction(p.habitId);
+  const { quickLog, sheet } = useLogAction(p.habitId, undefined, {
+    amountOpenInitially: p.openAmount === true && !p.readOnly,
+  });
   const store = useStoreApi();
   const [selectedDay, setSelectedDay] = useState<ISODate | null>(null);
   // Lives here, not in the sheet, so Undo survives the sheet closing.

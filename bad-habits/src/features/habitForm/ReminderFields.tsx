@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { implementationIntention, type DraftErrors, type HabitDraft } from '@/domain/habitForm';
+import { usePermissionNotice } from '@/notifications/usePermissionNotice';
 import { useErrorText } from './errorText';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from '@/ui/Field';
@@ -32,6 +33,7 @@ export function ReminderFields(p: {
   const intention = implementationIntention(p.draft);
   const errorText = useErrorText();
   const timeError = p.errors['reminder.time'];
+  const permission = usePermissionNotice(reminder.enabled);
 
   return (
     <View style={{ gap: space.lg }}>
@@ -43,9 +45,18 @@ export function ReminderFields(p: {
             { value: 'yes', label: t('form.yes') },
             { value: 'no', label: t('form.no') },
           ]}
-          onChange={(value) => p.onChange({ ...reminder, enabled: value === 'yes' })}
+          onChange={(value) => {
+            const enabled = value === 'yes';
+            if (enabled && !reminder.enabled) permission.request();
+            p.onChange({ ...reminder, enabled });
+          }}
         />
       </Field>
+      {permission.denied ? (
+        <Text variant="caption" color="inkMuted">
+          {t('notifications.permissionDenied')}
+        </Text>
+      ) : null}
       {reminder.enabled ? (
         <>
           <TextField

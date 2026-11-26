@@ -241,6 +241,13 @@ export const en = {
   notifications: {
     eveningCheck_one: '{{count}} habit left today.',
     eveningCheck_other: '{{count}} habits left today.',
+    eveningCheckTitle: 'Evening check',
+    reminderTitle: '{{emoji}} {{name}}',
+    channelName: 'Reminders',
+    done: 'Done',
+    plusOne: '+1',
+    permissionDenied:
+      "Notifications are off for Bad Habits. You can turn them on in your phone's settings, under Apps.",
   },
   common: {
     ok: 'OK',
