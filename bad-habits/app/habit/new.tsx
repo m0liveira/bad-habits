@@ -1,12 +1,12 @@
-import { useTranslation } from 'react-i18next';
-import { Screen } from '@/ui/Screen';
-import { Text } from '@/ui/Text';
+import { useLocalSearchParams } from 'expo-router';
+import { HabitFormScreen } from '@/features/habitForm/HabitFormScreen';
 
+/** Create a habit; `?from=<id>` pre-fills it from a finished habit (restart). */
 export default function CreateHabitScreen() {
-  const { t } = useTranslation();
-  return (
-    <Screen>
-      <Text variant="display">{t('form.createTitle')}</Text>
-    </Screen>
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  return from ? (
+    <HabitFormScreen mode="restart" fromHabitId={from} />
+  ) : (
+    <HabitFormScreen mode="create" />
   );
 }

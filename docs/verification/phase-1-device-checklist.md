@@ -45,3 +45,16 @@ Seed four habits (Read, Gym, Drinks, Save) via the app.
 - [ ] Font scale 1.3x does not clip card text — pending author
 - [ ] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" — pending author
 - [ ] Cut-down +1 shows the kind note followed by the why, above the tab bar — pending author
+
+## Task 16: Create / Edit form (Pixel, light and dark; screenshots to `docs/screenshots/form-*.png`)
+
+Create one habit of each kind (build up, cut down, fixed).
+
+- [ ] Labels are visible above every input (no placeholder-only) — pending author
+- [ ] Kind-specific fields swap without layout jumps — pending author
+- [ ] The preview updates live as you type and as the slider moves — pending author
+- [ ] Read-only fields in edit mode show the lock plus the caption, not grey controls — pending author
+- [ ] The keyboard does not cover the focused input (Final goal, When and where) — pending author
+- [ ] The Save bar sits above the gesture area — pending author
+- [ ] Delete is the only red element; the confirm dialog offers Cancel and Delete — pending author
+- [ ] Reminder days are 48dp thumb targets and the intention sentence reads correctly — pending author

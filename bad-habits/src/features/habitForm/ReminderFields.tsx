@@ -1,0 +1,107 @@
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { implementationIntention, type DraftErrors, type HabitDraft } from '@/domain/habitForm';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Field } from '@/ui/Field';
+import { SegmentedControl } from '@/ui/SegmentedControl';
+import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { Touchable } from '@/ui/Touchable';
+
+// Monday first; the days mask is bit 0 = Sunday.
+const DAYS = [
+  { key: 'mon', bit: 1 },
+  { key: 'tue', bit: 2 },
+  { key: 'wed', bit: 3 },
+  { key: 'thu', bit: 4 },
+  { key: 'fri', bit: 5 },
+  { key: 'sat', bit: 6 },
+  { key: 'sun', bit: 0 },
+] as const;
+
+export function ReminderFields(p: {
+  draft: HabitDraft;
+  errors: DraftErrors;
+  onChange(reminder: HabitDraft['reminder']): void;
+  onBlurTime(): void;
+}) {
+  const { t } = useTranslation();
+  const { colors, radius, space } = useTheme();
+  const { reminder } = p.draft;
+  const intention = implementationIntention(p.draft);
+  const timeError = p.errors['reminder.time'];
+
+  return (
+    <View style={{ gap: space.lg }}>
+      <Field label={t('form.reminder')}>
+        <SegmentedControl
+          accessibilityLabel={t('form.reminder')}
+          value={reminder.enabled ? 'yes' : 'no'}
+          options={[
+            { value: 'yes', label: t('form.yes') },
+            { value: 'no', label: t('form.no') },
+          ]}
+          onChange={(value) => p.onChange({ ...reminder, enabled: value === 'yes' })}
+        />
+      </Field>
+      {reminder.enabled ? (
+        <>
+          <TextField
+            label={t('form.time')}
+            value={reminder.time}
+            placeholder={t('form.timePlaceholder')}
+            keyboardType="numbers-and-punctuation"
+            maxLength={5}
+            onChangeText={(time) => p.onChange({ ...reminder, time })}
+            onBlur={p.onBlurTime}
+            error={timeError ? t(`errors.${timeError}`) : undefined}
+          />
+          <Field label={t('form.days')}>
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              {DAYS.map(({ key, bit }) => {
+                const on = (reminder.daysMask & (1 << bit)) !== 0;
+                return (
+                  <Touchable
+                    key={key}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={t(`form.dayNames.${key}`)}
+                    accessibilityState={{ checked: on }}
+                    onPress={() =>
+                      p.onChange({ ...reminder, daysMask: reminder.daysMask ^ (1 << bit) })
+                    }
+                    style={{
+                      flex: 1,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: radius.pill,
+                      backgroundColor: on ? colors.primary : colors.surfaceSunken,
+                    }}
+                  >
+                    <Text variant="label" color={on ? 'onPrimary' : 'inkMuted'}>
+                      {t(`form.dayInitials.${key}`)}
+                    </Text>
+                  </Touchable>
+                );
+              })}
+            </View>
+          </Field>
+          <TextField
+            label={t('form.whenWhere')}
+            value={reminder.whenWhere}
+            placeholder={t('form.whenWherePlaceholder')}
+            onChangeText={(whenWhere) => p.onChange({ ...reminder, whenWhere })}
+          />
+          {intention ? (
+            <Text variant="why" color="inkMuted">
+              {t('form.intention', {
+                action: intention.action,
+                time: intention.time,
+                whenWhere: intention.whenWhere ? ` ${intention.whenWhere}` : '',
+              })}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
