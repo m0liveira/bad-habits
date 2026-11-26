@@ -1,12 +1,3 @@
-import { useTranslation } from 'react-i18next';
-import { Screen } from '@/ui/Screen';
-import { Text } from '@/ui/Text';
+import { CompletedScreen } from '@/features/completed/CompletedScreen';
 
-export default function CompletedScreen() {
-  const { t } = useTranslation();
-  return (
-    <Screen>
-      <Text variant="display">{t('completed.title')}</Text>
-    </Screen>
-  );
-}
+export default CompletedScreen;

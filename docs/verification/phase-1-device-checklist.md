@@ -92,3 +92,11 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - [ ] "Level up" is prefilled with double the final goal and refuses a goal that is not higher; after it you land on the habit's detail — pending author
 - [ ] After "Mark as completed" the habit is gone from Home and appears in Completed — pending author
 - [ ] A cut-down habit shows "Keep guarding" instead of "Level up" — pending author
+
+## Task 20: Completed screen (Pixel, light and dark; screenshots to `docs/screenshots/completed-*.png`)
+
+- [ ] The screen reads as a quiet shelf with no badges or trophies — pending author
+- [ ] The why is readable in italics on each finished card — pending author
+- [ ] Restore puts the habit back on Home at the same level — pending author
+- [ ] The read-only detail has no Edit or log buttons — pending author
+- [ ] Restart opens a prefilled form; the Restart and Restore buttons are comfortable thumb targets — pending author

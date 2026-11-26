@@ -213,6 +213,11 @@ export const en = {
   completed: {
     title: 'Completed',
     empty: 'Finished habits will appear here.',
+    finished: 'FINISHED',
+    archived: 'ARCHIVED',
+    journey: '{{start}} → {{final}} · {{from}} – {{to}} · {{days}} days',
+    restart: 'Restart',
+    restore: 'Restore',
   },
   settings: {
     title: 'Settings',
