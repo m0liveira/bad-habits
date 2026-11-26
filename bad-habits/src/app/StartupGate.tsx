@@ -41,12 +41,15 @@ export function StartupGate({
   const [initialized, setInitialized] = useState(false);
   const [initError, setInitError] = useState<Error | null>(null);
 
+  // Loading the store is a one-off sync with an external system, so setting state here is intended.
   useEffect(() => {
     if (!migrations.success) return;
     try {
       store.getState().init();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInitialized(true);
     } catch (e) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInitError(e instanceof Error ? e : new Error(String(e)));
     }
   }, [migrations.success, store]);
