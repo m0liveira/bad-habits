@@ -5,15 +5,10 @@ import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 
 /**
- * Cancel / title / Save. Save looks and announces as disabled while the draft is
- * invalid, but still takes a press so the form can show what needs attention.
+ * Cancel / title / Save. Save is always enabled: pressing it with an invalid draft
+ * shows what needs attention instead of saving.
  */
-export function FormHeader(p: {
-  title: string;
-  saveDisabled: boolean;
-  onCancel(): void;
-  onSave(): void;
-}) {
+export function FormHeader(p: { title: string; onCancel(): void; onSave(): void }) {
   const { t } = useTranslation();
   const { space } = useTheme();
   return (
@@ -37,13 +32,8 @@ export function FormHeader(p: {
       <Touchable
         accessibilityRole="button"
         accessibilityLabel={t('form.save')}
-        accessibilityState={{ disabled: p.saveDisabled }}
         onPress={p.onSave}
-        style={{
-          alignItems: 'flex-end',
-          justifyContent: 'center',
-          opacity: p.saveDisabled ? 0.5 : 1,
-        }}
+        style={{ alignItems: 'flex-end', justifyContent: 'center' }}
       >
         <Text color="primary" variant="label">
           {t('form.save')}

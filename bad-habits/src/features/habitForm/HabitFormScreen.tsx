@@ -1,23 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import {
-  allowedMeasures,
-  allowedPeriods,
-  NAME_MAX_LENGTH,
-  type HabitDraft,
-} from '@/domain/habitForm';
+  AccessibilityInfo,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { NAME_MAX_LENGTH, type HabitDraft } from '@/domain/habitForm';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
-import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
-import { SegmentedControl } from '@/ui/SegmentedControl';
+import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { useErrorText } from './errorText';
 import { FormHeader } from './FormHeader';
 import { initialDraft } from './initialDraft';
 import { KindFields } from './KindFields';
+import { KindMeasurePeriod } from './KindMeasurePeriod';
 import { PreviewBox } from './PreviewBox';
 import { ReminderFields } from './ReminderFields';
 import { useHabitForm } from './useHabitForm';
@@ -25,27 +28,28 @@ import { useHabitForm } from './useHabitForm';
 export type HabitFormProps =
   { mode: 'create' } | { mode: 'edit'; habitId: string } | { mode: 'restart'; fromHabitId: string };
 
-const KIND_KEYS = {
-  build_up: 'form.kindBuildUp',
-  cut_down: 'form.kindCutDown',
-  fixed: 'form.kindFixed',
-} as const;
-const MEASURE_KEYS = {
-  check: 'form.measureCheck',
-  count: 'form.measureCount',
-  minutes: 'form.measureMinutes',
-  money: 'form.measureMoney',
-} as const;
-const PERIOD_KEYS = {
-  day: 'form.periodDay',
-  week: 'form.periodWeek',
-  month: 'form.periodMonth',
-} as const;
+/** The first `max` user-perceived characters, so a joined emoji is not cut in half. */
+function firstGraphemes(text: string, max: number): string {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return Array.from(segmenter.segment(text), (part) => part.segment)
+      .slice(0, max)
+      .join('');
+  }
+  return Array.from(text).slice(0, max).join('');
+}
 
 export function HabitFormScreen(props: HabitFormProps) {
   const store = useStoreApi();
   const [initial] = useState<HabitDraft | null>(() => initialDraft(store.getState(), props));
-  if (!initial) return null;
+  const { t } = useTranslation();
+  if (!initial) {
+    return (
+      <Screen>
+        <Text>{t('detail.notFound')}</Text>
+      </Screen>
+    );
+  }
   return <HabitFormBody {...props} initial={initial} />;
 }
 
@@ -60,17 +64,22 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const editing = props.mode === 'edit';
   const habitId = props.mode === 'edit' ? props.habitId : null;
 
-  const error = (key: keyof typeof errors) =>
-    errors[key] ? t(`errors.${errors[key]}`) : undefined;
+  const errorText = useErrorText();
+  const saved = useRef(false);
 
   const save = () => {
-    if (!form.submitAttempt()) return;
+    if (saved.current) return;
+    if (!form.submitAttempt()) {
+      AccessibilityInfo.announceForAccessibility(t('form.fixErrors'));
+      return;
+    }
+    saved.current = true;
     const actions = store.getState();
     if (habitId) actions.updateHabit(habitId, draft);
     else actions.createHabit(draft);
     router.back();
   };
-  const leaveToHome = () => router.dismissAll();
+  const leaveToHome = () => router.replace('/');
 
   const confirmDelete = () => {
     if (!habitId) return;
@@ -91,7 +100,6 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
     <Screen>
       <FormHeader
         title={t(editing ? 'form.editTitle' : 'form.createTitle')}
-        saveDisabled={!form.valid}
         onCancel={() => router.back()}
         onSave={save}
       />
@@ -108,7 +116,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
               <TextField
                 label={t('form.emoji')}
                 value={draft.emoji}
-                onChangeText={(text) => form.set('emoji', Array.from(text).slice(0, 2).join(''))}
+                onChangeText={(text) => form.set('emoji', firstGraphemes(text, 2))}
                 style={{ textAlign: 'center' }}
               />
             </View>
@@ -119,7 +127,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
                 onChangeText={(name) => form.set('name', name)}
                 onBlur={() => form.blur('name')}
                 maxLength={NAME_MAX_LENGTH + 10}
-                error={error('name')}
+                error={errorText(errors.name)}
               />
             </View>
           </View>
@@ -130,42 +138,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
             onChangeText={(why) => form.set('why', why)}
             multiline
           />
-          <Field label={t('form.kind')}>
-            <SegmentedControl
-              accessibilityLabel={t('form.kind')}
-              readOnly={editing}
-              value={draft.kind}
-              options={(['build_up', 'cut_down', 'fixed'] as const).map((value) => ({
-                value,
-                label: t(KIND_KEYS[value]),
-              }))}
-              onChange={(kind) => form.set('kind', kind)}
-            />
-          </Field>
-          <Field label={t('form.measure')}>
-            <SegmentedControl
-              accessibilityLabel={t('form.measure')}
-              readOnly={editing}
-              value={draft.measure}
-              options={allowedMeasures(draft.kind).map((value) => ({
-                value,
-                label: t(MEASURE_KEYS[value]),
-              }))}
-              onChange={(measure) => form.set('measure', measure)}
-            />
-          </Field>
-          <Field label={t('form.period')}>
-            <SegmentedControl
-              accessibilityLabel={t('form.period')}
-              readOnly={editing}
-              value={draft.period}
-              options={allowedPeriods(draft.kind, draft.measure).map((value) => ({
-                value,
-                label: t(PERIOD_KEYS[value]),
-              }))}
-              onChange={(period) => form.set('period', period)}
-            />
-          </Field>
+          <KindMeasurePeriod draft={draft} readOnly={editing} set={form.set} />
           <KindFields
             draft={draft}
             texts={form.texts}

@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from '@/ui/Field';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 import { TextField } from '@/ui/TextField';
+import { useErrorText } from './errorText';
 import { useAmountPerPeriod } from './PreviewBox';
 import type { AmountField, HabitFormApi } from './useHabitForm';
 
@@ -21,6 +22,7 @@ export function KindFields(p: Props) {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
   const perPeriod = useAmountPerPeriod();
+  const errorText = useErrorText();
   const { draft, errors } = p;
 
   const amount = (field: AmountField, label: string) => (
@@ -30,7 +32,7 @@ export function KindFields(p: Props) {
       onChangeText={(text) => p.setAmountText(field, text)}
       onBlur={() => p.blur(field)}
       keyboardType={draft.measure === 'money' ? 'decimal-pad' : 'number-pad'}
-      error={errors[field] ? t(`errors.${errors[field]}`) : undefined}
+      error={errorText(errors[field])}
     />
   );
 

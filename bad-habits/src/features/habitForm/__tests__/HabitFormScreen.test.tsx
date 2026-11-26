@@ -1,16 +1,19 @@
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import CreateHabitScreen from '../../../../app/habit/new';
 import { HabitFormScreen } from '../HabitFormScreen';
 
 const mockBack = jest.fn();
-const mockDismissAll = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack, dismissAll: mockDismissAll, replace: jest.fn() }),
+  useRouter: () => ({ back: mockBack, replace: mockReplace }),
+  useLocalSearchParams: () => mockParams,
 }));
 
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
@@ -33,7 +36,10 @@ function seededStore(): StoreApi<AppState> {
   return store;
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+});
 
 describe('HabitFormScreen', () => {
   it('previews the ladder live', async () => {
@@ -86,12 +92,16 @@ describe('HabitFormScreen', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('keeps Save disabled while the draft is invalid', async () => {
+  it('reveals errors and announces them instead of saving an invalid draft', async () => {
     const store = emptyStore();
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(Object.keys(store.getState().bundles)).toHaveLength(0);
     expect(screen.getByText('Give your habit a name.')).toBeOnTheScreen();
+    expect(screen.getByText('Enter a goal above zero.')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('A few fields need a look.');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('shows kind, measure and period read-only when editing', async () => {
@@ -114,7 +124,7 @@ describe('HabitFormScreen', () => {
     const confirm = buttons.find((b) => b.style === 'destructive');
     confirm?.onPress?.();
     expect(store.getState().bundles.read).toBeUndefined();
-    expect(mockDismissAll).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
   it('archives and leaves', async () => {
@@ -122,7 +132,7 @@ describe('HabitFormScreen', () => {
     await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
     await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
     expect(store.getState().bundles.read.habit.status).toBe('archived');
-    expect(mockDismissAll).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
   it('prefills a restart from the finished habit', async () => {
@@ -131,5 +141,64 @@ describe('HabitFormScreen', () => {
     expect(screen.getByLabelText('Name').props.value).toBe('Read');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(Object.keys(store.getState().bundles)).toHaveLength(2);
+  });
+
+  it('saves only once when Save is pressed twice', async () => {
+    const store = emptyStore();
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store });
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
+    await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
+    const save = screen.getByRole('button', { name: 'Save' });
+    await fireEvent.press(save);
+    await fireEvent.press(save);
+    expect(Object.keys(store.getState().bundles)).toHaveLength(1);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a prefilled restart from the restartFrom route param', async () => {
+    mockParams = { restartFrom: 'read' };
+    const store = seededStore();
+    await renderWithProviders(<CreateHabitScreen />, { store });
+    expect(screen.getByLabelText('Name').props.value).toBe('Read');
+    expect(screen.getByLabelText('Final goal').props.value).toBe('30');
+  });
+
+  it('shows a friendly message for a missing habit', async () => {
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="nope" />, {
+      store: emptyStore(),
+    });
+    expect(screen.getByText('This habit could not be found.')).toBeOnTheScreen();
+  });
+
+  it('prefills money in whole units and saves it unchanged in cents', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ id: 'save', name: 'Save', kind: 'fixed', measure: 'money', period: 'month' }),
+      makeRevision({
+        habitId: 'save',
+        finalGoal: null,
+        startPercent: null,
+        target: 2000,
+        endless: true,
+      }),
+      null,
+    );
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="save" />, { store });
+    expect(screen.getByLabelText('Target').props.value).toBe('20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    const revisions = store.getState().bundles.save.revisions;
+    expect(revisions[revisions.length - 1].target).toBe(2000);
+  });
+
+  it('defaults the limit to zero for cut down and resets an invalid measure', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Fixed'));
+    await fireEvent.press(screen.getByLabelText('Yes/No'));
+    await fireEvent.press(screen.getByLabelText('Cut down'));
+    expect(screen.getByLabelText('Limit').props.value).toBe('0');
+    expect(screen.queryByLabelText('Yes/No')).toBeNull();
+    expect(screen.getByLabelText('Count').props.accessibilityState.checked).toBe(true);
   });
 });

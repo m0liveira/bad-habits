@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { HabitFormScreen } from '@/features/habitForm/HabitFormScreen';
 
-/** Create a habit; `?from=<id>` pre-fills it from a finished habit (restart). */
+/** Create a habit; `?restartFrom=<id>` pre-fills it from a finished habit (restart). */
 export default function CreateHabitScreen() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
-  return from ? (
-    <HabitFormScreen mode="restart" fromHabitId={from} />
+  const { restartFrom } = useLocalSearchParams<{ restartFrom?: string }>();
+  return restartFrom ? (
+    <HabitFormScreen mode="restart" fromHabitId={restartFrom} />
   ) : (
     <HabitFormScreen mode="create" />
   );

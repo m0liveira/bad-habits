@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { implementationIntention, type DraftErrors, type HabitDraft } from '@/domain/habitForm';
+import { useErrorText } from './errorText';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from '@/ui/Field';
 import { SegmentedControl } from '@/ui/SegmentedControl';
@@ -29,6 +30,7 @@ export function ReminderFields(p: {
   const { colors, radius, space } = useTheme();
   const { reminder } = p.draft;
   const intention = implementationIntention(p.draft);
+  const errorText = useErrorText();
   const timeError = p.errors['reminder.time'];
 
   return (
@@ -54,7 +56,7 @@ export function ReminderFields(p: {
             maxLength={5}
             onChangeText={(time) => p.onChange({ ...reminder, time })}
             onBlur={p.onBlurTime}
-            error={timeError ? t(`errors.${timeError}`) : undefined}
+            error={errorText(timeError)}
           />
           <Field label={t('form.days')}>
             <View style={{ flexDirection: 'row', gap: space.sm }}>

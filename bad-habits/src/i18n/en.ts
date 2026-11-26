@@ -56,6 +56,7 @@ export const en = {
     why: 'Why',
     history: 'History',
     edit: 'Edit',
+    notFound: 'This habit could not be found.',
   },
   form: {
     createTitle: 'New habit',
@@ -67,6 +68,7 @@ export const en = {
     name: 'Name',
     emoji: 'Emoji',
     why: 'Why',
+    fixErrors: 'A few fields need a look.',
     whyHelper: 'Why does this matter to you?',
     kind: 'Kind',
     kindBuildUp: 'Build up',

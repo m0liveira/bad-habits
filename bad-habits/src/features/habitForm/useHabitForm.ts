@@ -58,21 +58,21 @@ export function useHabitForm(initial: HabitDraft) {
 
   const set = <K extends keyof HabitDraft>(key: K, value: HabitDraft[K]): void => {
     const next = normalize({ ...draft, [key]: value });
-    const nextTexts: AmountTexts = { ...texts };
     if (next.measure !== draft.measure) {
       for (const field of AMOUNT_FIELDS) {
         const text = texts[field];
         if (text) next[field] = parseText(text, field, next.measure);
       }
     }
-    if (next.limit === 0 && draft.limit === undefined) nextTexts.limit = '0';
     setDraft(next);
-    setTexts(nextTexts);
+    if (next.limit === 0 && draft.limit === undefined) {
+      setTexts((old) => ({ ...old, limit: '0' }));
+    }
   };
 
   const setAmountText = (field: AmountField, text: string): void => {
-    setTexts({ ...texts, [field]: text });
-    setDraft({ ...draft, [field]: parseText(text, field, draft.measure) });
+    setTexts((old) => ({ ...old, [field]: text }));
+    setDraft((current) => ({ ...current, [field]: parseText(text, field, current.measure) }));
   };
 
   const blur = useCallback((key: string) => setTouched((old) => new Set(old).add(key)), []);
