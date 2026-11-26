@@ -54,7 +54,7 @@ export function SegmentedControl<T extends string>(p: {
         backgroundColor: colors.surfaceSunken,
         borderRadius: radius.sm,
         padding: space.xs,
-        gap: space.xs,
+        gap: space.sm,
       }}
     >
       {p.options.map((option) => {

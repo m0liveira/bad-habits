@@ -25,6 +25,19 @@ describe('SegmentedControl', () => {
     expect(onChange).toHaveBeenCalledWith('week');
   });
 
+  it('keeps at least 8dp between targets', async () => {
+    await renderWithProviders(
+      <SegmentedControl
+        options={options}
+        value="day"
+        onChange={jest.fn()}
+        accessibilityLabel="P"
+      />,
+    );
+    const group = screen.getByLabelText('P');
+    expect(Object.assign({}, ...[group.props.style].flat()).gap).toBeGreaterThanOrEqual(8);
+  });
+
   it('read-only shows the caption and ignores presses', async () => {
     const onChange = jest.fn();
     await renderWithProviders(

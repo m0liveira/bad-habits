@@ -3,7 +3,10 @@ import { TextInput, type TextInputProps } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from './Field';
 
-/** Labelled text input; the label stays visible, never placeholder-only. */
+/**
+ * Labelled text input; the label stays visible, never placeholder-only. An error is also the
+ * input's accessibility hint, so TalkBack reads it with the field.
+ */
 export function TextField({
   label,
   error,
@@ -26,6 +29,7 @@ export function TextField({
         allowFontScaling
         placeholderTextColor={colors.inkMuted}
         {...rest}
+        accessibilityHint={error ?? rest.accessibilityHint}
         style={[
           typography.body,
           {

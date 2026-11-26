@@ -88,6 +88,17 @@ describe('HabitFormScreen', () => {
     expect(screen.getByText('I will read at 21:00 after dinner, on the couch.')).toBeOnTheScreen();
   });
 
+  it('fits seven day toggles in 320dp while keeping 48dp touch targets', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Yes'));
+    const toggles = screen.getAllByRole('checkbox');
+    expect(toggles).toHaveLength(7);
+    const style = Object.assign({}, ...[toggles[0].props.style].flat(Infinity).filter(Boolean));
+    // 7 circles + 6 gaps of 8dp inside a 320dp screen with 20dp gutters.
+    expect(7 * style.width + 6 * 8).toBeLessThanOrEqual(280);
+    expect(style.width + 2 * toggles[0].props.hitSlop).toBeGreaterThanOrEqual(48);
+  });
+
   it('asks for notification permission when the reminder is turned on', async () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
     const request = jest.mocked(Notifications.requestPermissionsAsync);

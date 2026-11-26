@@ -28,8 +28,11 @@ export function ReminderFields(p: {
   onBlurTime(): void;
 }) {
   const { t } = useTranslation();
-  const { colors, radius, space } = useTheme();
+  const { colors, radius, size, space } = useTheme();
   const { reminder } = p.draft;
+  // Seven 48dp targets don't fit a 320dp screen: a 32dp circle plus hit slop keeps 48dp.
+  const dayCircle = size.touchMin - space.lg;
+  const daySlop = (size.touchMin - dayCircle) / 2;
   const intention = implementationIntention(p.draft);
   const errorText = useErrorText();
   const timeError = p.errors['reminder.time'];
@@ -70,7 +73,14 @@ export function ReminderFields(p: {
             error={errorText(timeError)}
           />
           <Field label={t('form.days')}>
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                gap: space.sm,
+                paddingVertical: daySlop,
+              }}
+            >
               {DAYS.map(({ key, bit }) => {
                 const on = (reminder.daysMask & (1 << bit)) !== 0;
                 return (
@@ -79,11 +89,14 @@ export function ReminderFields(p: {
                     accessibilityRole="checkbox"
                     accessibilityLabel={t(`form.dayNames.${key}`)}
                     accessibilityState={{ checked: on }}
+                    minSize={dayCircle}
+                    hitSlop={daySlop}
                     onPress={() =>
                       p.onChange({ ...reminder, daysMask: reminder.daysMask ^ (1 << bit) })
                     }
                     style={{
-                      flex: 1,
+                      width: dayCircle,
+                      height: dayCircle,
                       alignItems: 'center',
                       justifyContent: 'center',
                       borderRadius: radius.pill,

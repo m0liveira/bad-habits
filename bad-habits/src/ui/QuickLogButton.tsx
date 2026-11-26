@@ -61,6 +61,8 @@ export function QuickLogButton(p: {
         accessibilityLabel={p.accessibilityLabel}
         accessibilityState={{ selected: p.done }}
         testID={p.testID}
+        // The resting background is primarySoft, so the default ripple would not show.
+        rippleColor={colors.border}
         onPressIn={() => {
           if (!reduced) scale.set(0.92);
         }}
