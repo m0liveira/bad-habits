@@ -27,6 +27,13 @@ function storeWithHabit() {
   return store;
 }
 
+const granted = { status: 'granted', granted: true } as never;
+afterEach(() => {
+  // Tests may override the permission answers; put back the granted defaults.
+  jest.mocked(Notifications.getPermissionsAsync).mockReset().mockResolvedValue(granted);
+  jest.mocked(Notifications.requestPermissionsAsync).mockReset().mockResolvedValue(granted);
+});
+
 describe('SettingsScreen', () => {
   it('choosing Dark writes the setting and recolors text', async () => {
     const store = storeWithHabit();
@@ -62,9 +69,6 @@ describe('SettingsScreen', () => {
     await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', true);
     expect(store.getState().settings.eveningCheck.enabled).toBe(true);
     expect(await screen.findByText(/Notifications are off for Bad Habits/)).toBeTruthy();
-    jest
-      .mocked(Notifications.getPermissionsAsync)
-      .mockResolvedValue({ status: 'granted', granted: true } as never);
   });
 
   it('toggling the evening check off hides the time field', async () => {

@@ -1,5 +1,3 @@
-// Defines the notification task at module scope, before anything else runs.
-import '@/notifications/backgroundTask';
 import { useMemo } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { AppProviders } from '@/app/AppProviders';

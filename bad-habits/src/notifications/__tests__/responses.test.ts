@@ -42,6 +42,19 @@ describe('handleResponse', () => {
     expect(countOf(repo)).toBe(2);
   });
 
+  it('does not mark a response handled when the log write fails, so a retry logs it', () => {
+    const repo = repoWithCount();
+    const addLog = repo.addLog.bind(repo);
+    repo.addLog = jest.fn(() => {
+      throw new Error('disk full');
+    });
+    const r = response('plus-one', { habitId: 'push' });
+    expect(() => handleResponse(r, repo, today)).toThrow('disk full');
+    repo.addLog = addLog;
+    expect(handleResponse(r, repo, today)).toEqual({ kind: 'logged' });
+    expect(countOf(repo)).toBe(1);
+  });
+
   it('reports ignored actions without writing', () => {
     const repo = repoWithCount();
     expect(handleResponse(response('plus-one', { habitId: 'gone' }), repo, today)).toEqual({

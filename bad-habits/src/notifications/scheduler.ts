@@ -6,6 +6,14 @@ import type { PlannedNotification } from './plan';
 function triggerFor(n: PlannedNotification): Notifications.SchedulableNotificationTriggerInput {
   const channel = Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {};
   if (n.kind === 'reminder') {
+    if (n.weekday === null) {
+      return {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour: n.hour,
+        minute: n.minute,
+        ...channel,
+      };
+    }
     return {
       type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
       // Expo counts weekdays 1-7 from Sunday; the domain counts 0-6.
@@ -33,7 +41,10 @@ function contentFor(n: PlannedNotification): Notifications.NotificationContentIn
   };
 }
 
-/** Replaces everything scheduled with `plan`: weekly triggers for reminders, dated ones for evenings. */
+/**
+ * Replaces everything scheduled with `plan`: daily or weekly triggers for reminders, dated ones
+ * for evenings.
+ */
 export async function syncNotifications(plan: PlannedNotification[]): Promise<void> {
   await ensureReminderChannel();
   await Notifications.cancelAllScheduledNotificationsAsync();

@@ -25,22 +25,25 @@ const ACTIONS = new Set<string>(Object.values(ACTION_FOR));
 /** True for the log buttons ('done', '+1'); false for a plain tap on the notification. */
 export const isLogAction = (actionIdentifier: string): boolean => ACTIONS.has(actionIdentifier);
 
+const keyOf = (r: ResponseLike): string =>
+  `${r.notification.request.identifier}|${r.actionIdentifier}|${r.notification.date}`;
+
 /**
- * Records that this response (one delivery of one notification, one action) was handled.
- * Returns false when it already was: the foreground listener and the Android background task
- * can both receive the same tap, and the last response is replayed after a cold start.
+ * Handles a notification response once: a log action writes a log, a plain tap says where to go.
+ * The same delivery can arrive twice (the foreground listener and the Android background task,
+ * or the launch response replayed after a cold start), so handled responses are remembered. A
+ * response is remembered only after it was handled, so a failed write can be retried.
  */
-function claim(repo: Repository, r: ResponseLike): boolean {
-  const key = `${r.notification.request.identifier}|${r.actionIdentifier}|${r.notification.date}`;
+export function handleResponse(r: ResponseLike, repo: Repository, today: ISODate): ResponseOutcome {
+  const key = keyOf(r);
   const handled = repo.getSetting<string[]>(HANDLED_KEY) ?? [];
-  if (handled.includes(key)) return false;
+  if (handled.includes(key)) return { kind: 'duplicate' };
+  const outcome = outcomeOf(r, repo, today);
   repo.setSetting(HANDLED_KEY, [...handled, key].slice(-HANDLED_LIMIT));
-  return true;
+  return outcome;
 }
 
-/** Handles a notification response once: a log action writes a log, a plain tap says where to go. */
-export function handleResponse(r: ResponseLike, repo: Repository, today: ISODate): ResponseOutcome {
-  if (!claim(repo, r)) return { kind: 'duplicate' };
+function outcomeOf(r: ResponseLike, repo: Repository, today: ISODate): ResponseOutcome {
   const data = r.notification.request.content.data ?? {};
   if (!isLogAction(r.actionIdentifier)) {
     return { kind: 'open', url: typeof data.url === 'string' ? data.url : null };

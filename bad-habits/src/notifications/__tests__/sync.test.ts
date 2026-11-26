@@ -47,7 +47,7 @@ describe('startNotificationSync', () => {
     await flush();
     expect(sync).toHaveBeenCalledTimes(2);
     const plan = sync.mock.calls[1][0];
-    expect(plan.filter((n) => n.kind === 'reminder')).toHaveLength(7);
+    expect(plan.filter((n) => n.kind === 'reminder')).toHaveLength(1);
     stop();
   });
 
@@ -68,6 +68,29 @@ describe('startNotificationSync', () => {
     store.getState().setSetting('eveningCheck', { enabled: false, time: '21:30' });
     await flush();
     expect(sync.mock.calls[1][0].some((n) => n.kind === 'evening')).toBe(false);
+    stop();
+  });
+
+  it('keeps syncing after one planning error', async () => {
+    const store = createAppStore(createFakeRepository(), { now });
+    store.getState().init();
+    store.getState().createHabit(read);
+    const sync = jest.fn(async (_plan: PlannedNotification[]) => {});
+    let fail = true;
+    const flaky = ((...args: Parameters<typeof t>) => {
+      if (fail) throw new Error('boom');
+      return t(...args);
+    }) as unknown as typeof t;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const stop = startNotificationSync(store, { sync, t: flaky, now });
+    await flush();
+    expect(sync).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    fail = false;
+    store.getState().setSetting('eveningCheck', { enabled: false, time: '21:30' });
+    await flush();
+    expect(sync).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
     stop();
   });
 

@@ -102,6 +102,16 @@ describe('planNotifications', () => {
     expect(entry).toMatchObject({ body: 'Walk', categoryId: 'log-check', weekday: 0 });
   });
 
+  it('plans one daily entry when every day is chosen', () => {
+    const read = bundle(
+      { id: 'read', name: 'Read' },
+      { reminder: { enabled: true, time: '07:15', daysMask: 0b1111111 } },
+    );
+    expect(reminders(plan([read], noEvening))).toEqual([
+      expect.objectContaining({ id: 'reminder:read:daily', weekday: null, hour: 7, minute: 15 }),
+    ]);
+  });
+
   it('plans nothing for an archived habit or a disabled reminder', () => {
     const archived = bundle({ id: 'a', status: 'archived' }, { reminder: { enabled: true } });
     const off = bundle({ id: 'b' }, { reminder: { enabled: false } });

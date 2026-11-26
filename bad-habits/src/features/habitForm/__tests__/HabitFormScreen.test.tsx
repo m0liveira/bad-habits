@@ -42,6 +42,13 @@ beforeEach(() => {
   mockParams = {};
 });
 
+const granted = { status: 'granted', granted: true } as never;
+afterEach(() => {
+  // Tests may override the permission answers; put back the granted defaults.
+  jest.mocked(Notifications.getPermissionsAsync).mockReset().mockResolvedValue(granted);
+  jest.mocked(Notifications.requestPermissionsAsync).mockReset().mockResolvedValue(granted);
+});
+
 describe('HabitFormScreen', () => {
   it('previews the ladder live', async () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
@@ -105,10 +112,6 @@ describe('HabitFormScreen', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('At')).toBeOnTheScreen();
-    jest.mocked(Notifications.getPermissionsAsync).mockReset();
-    jest
-      .mocked(Notifications.getPermissionsAsync)
-      .mockResolvedValue({ status: 'granted', granted: true } as never);
   });
 
   it('creates the habit and goes back', async () => {

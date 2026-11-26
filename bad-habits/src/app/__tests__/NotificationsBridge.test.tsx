@@ -7,7 +7,15 @@ import { renderWithProviders } from '../../../test/renderWithProviders';
 import { NotificationsBridge } from '../NotificationsBridge';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ router: { push: (url: string) => mockPush(url) } }));
+const mockReplace = jest.fn();
+let mockPathname = '/';
+jest.mock('expo-router', () => ({
+  router: {
+    push: (url: string) => mockPush(url),
+    replace: (url: string) => mockReplace(url),
+  },
+  usePathname: () => mockPathname,
+}));
 
 const mocked = jest.mocked(Notifications);
 
@@ -31,6 +39,7 @@ const response = (actionIdentifier: string, data: Record<string, unknown>, date 
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockPathname = '/';
   jest.useFakeTimers();
 });
 afterEach(() => jest.useRealTimers());
@@ -67,6 +76,17 @@ describe('NotificationsBridge', () => {
       await jest.advanceTimersByTimeAsync(0);
     });
     expect(mockPush).toHaveBeenCalledWith('/habit/save?log=1');
+  });
+
+  it('replaces instead of stacking a second copy of the open habit', async () => {
+    mockPathname = '/habit/save';
+    const { listener } = await renderBridge();
+    await act(async () => {
+      listener(response(Notifications.DEFAULT_ACTION_IDENTIFIER, { url: '/habit/save?log=1' }));
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mockReplace).toHaveBeenCalledWith('/habit/save?log=1');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('handles the response that launched the app', async () => {

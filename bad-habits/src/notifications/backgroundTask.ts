@@ -19,8 +19,9 @@ async function resyncFromDatabase(repo: Repository): Promise<void> {
   await syncNotifications(planFromState(store.getState(), new Date(), t));
 }
 
-// Defined at module scope: on Android, a log button tapped while the app is in the background
-// or killed starts the JS bundle headless and runs this task without opening the app.
+// Defined at module scope and imported by index.ts, the app entry, ahead of expo-router: on
+// Android a log button tapped while the app is backgrounded or killed starts the bundle
+// headless (no route is loaded) and runs this task without opening the app.
 TaskManager.defineTask<Notifications.NotificationTaskPayload>(
   NOTIFICATION_TASK,
   async ({ data, error }) => {

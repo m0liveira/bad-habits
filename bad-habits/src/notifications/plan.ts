@@ -11,9 +11,10 @@ export type ActionId = 'done' | 'plus-one';
 export type PlannedNotification =
   | {
       kind: 'reminder';
-      id: `reminder:${string}:${number}`;
+      id: `reminder:${string}:${number | 'daily'}`;
       habitId: string;
-      weekday: Weekday;
+      /** Null when every day is chosen: one daily trigger instead of seven (iOS keeps only 64). */
+      weekday: Weekday | null;
       hour: number;
       minute: number;
       title: string;
@@ -35,6 +36,7 @@ export type PlannedNotification =
 
 /** How many days ahead the evening check is scheduled, today included. */
 const EVENING_DAYS = 7;
+const EVERY_DAY = 0b1111111;
 
 /** The one-tap log action a habit's notification offers; money and cut-down habits have none. */
 export function categoryFor(habit: Habit): CategoryId | null {
@@ -71,22 +73,22 @@ function reminderEntries(b: HabitBundle, t: TFunction): PlannedNotification[] {
   const body = intention?.whenWhere
     ? t('form.intention', { ...intention, whenWhere: ` ${intention.whenWhere}` })
     : habit.name;
-  const { hour, minute } = parseTime(reminder.time);
+  const shared = {
+    kind: 'reminder' as const,
+    habitId: habit.id,
+    ...parseTime(reminder.time),
+    title: t('notifications.reminderTitle', { emoji: habit.emoji, name: habit.name }),
+    body,
+    categoryId: categoryFor(habit),
+    url: habit.measure === 'money' ? `/habit/${habit.id}?log=1` : null,
+  };
+  if ((reminder.daysMask & EVERY_DAY) === EVERY_DAY) {
+    return [{ ...shared, id: `reminder:${habit.id}:daily`, weekday: null }];
+  }
   const entries: PlannedNotification[] = [];
   for (let weekday = 0 as Weekday; weekday <= 6; weekday = (weekday + 1) as Weekday) {
     if ((reminder.daysMask & (1 << weekday)) === 0) continue;
-    entries.push({
-      kind: 'reminder',
-      id: `reminder:${habit.id}:${weekday}`,
-      habitId: habit.id,
-      weekday,
-      hour,
-      minute,
-      title: t('notifications.reminderTitle', { emoji: habit.emoji, name: habit.name }),
-      body,
-      categoryId: categoryFor(habit),
-      url: habit.measure === 'money' ? `/habit/${habit.id}?log=1` : null,
-    });
+    entries.push({ ...shared, id: `reminder:${habit.id}:${weekday}`, weekday });
   }
   return entries;
 }

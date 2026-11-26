@@ -37,11 +37,12 @@ export function startNotificationSync(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue: Promise<void> = Promise.resolve();
 
+  // Never rejects, so one failure cannot stall the queue for the rest of the session.
   const run = async (): Promise<void> => {
-    const plan = planFromState(store.getState(), now(), opts.t);
-    const signature = JSON.stringify(plan);
-    if (signature === applied) return;
     try {
+      const plan = planFromState(store.getState(), now(), opts.t);
+      const signature = JSON.stringify(plan);
+      if (signature === applied) return;
       await opts.sync(plan);
       applied = signature;
     } catch (e) {
@@ -54,7 +55,7 @@ export function startNotificationSync(
     if (timer !== undefined) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = undefined;
-      queue = queue.then(run);
+      queue = queue.then(run, run);
     }, delayMs);
   };
 

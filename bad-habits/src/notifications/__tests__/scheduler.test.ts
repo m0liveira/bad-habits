@@ -87,6 +87,15 @@ describe('syncNotifications', () => {
     });
   });
 
+  it('schedules an every-day reminder as one daily trigger', async () => {
+    await syncNotifications([{ ...reminder, id: 'reminder:read:daily', weekday: null }]);
+    expect(mocked.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(mocked.scheduleNotificationAsync.mock.calls[0][0]).toMatchObject({
+      identifier: 'reminder:read:daily',
+      trigger: { type: 'daily', hour: 21, minute: 0 },
+    });
+  });
+
   it('creates the Android channel once and schedules on it', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     await syncNotifications([reminder]);

@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { router, type Href } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { StoreApi } from 'zustand';
 import type { Repository } from '@/data/repository';
@@ -31,6 +31,12 @@ Notifications.setNotificationHandler({
  */
 export function useNotifications(store: StoreApi<AppState>, repo: Repository): void {
   const { t } = useTranslation();
+  const pathname = usePathname();
+  const currentPath = useRef(pathname);
+  useEffect(() => {
+    currentPath.current = pathname;
+  }, [pathname]);
+
   useEffect(() => {
     void registerCategories(t).catch(warn('Could not register notification actions.'));
     if (Platform.OS === 'android') {
@@ -46,10 +52,14 @@ export function useNotifications(store: StoreApi<AppState>, repo: Repository): v
       const outcome = handleResponse(r, repo, todayISO(new Date()));
       seen = handledNow();
       if (outcome.kind === 'logged') store.getState().init();
-      // Deferred so a cold start has mounted the navigator first.
+      // Deferred so a cold start has mounted the navigator first. Already on that screen:
+      // replace it rather than stacking a second copy.
       else if (outcome.kind === 'open' && outcome.url) {
-        const url = outcome.url as Href;
-        setTimeout(() => router.push(url), 0);
+        const url = outcome.url;
+        setTimeout(() => {
+          if (currentPath.current === url.split('?')[0]) router.replace(url as Href);
+          else router.push(url as Href);
+        }, 0);
       }
     };
     const launch = Notifications.getLastNotificationResponse();
