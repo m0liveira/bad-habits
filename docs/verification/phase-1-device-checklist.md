@@ -24,3 +24,10 @@ Take screenshots into `docs/screenshots/m3-gallery-light.png` and `m3-gallery-da
 - [ ] Sheet has rounded top corners and sits above the gesture bar — pending author
 - [ ] With Android "Remove animations" on, the button and bar jump to their final state — pending author
 - [ ] With the largest font size, nothing clips — pending author
+
+## Task 14: App shell (Expo Go, dev build)
+
+- [ ] Cold start shows the splash, then the tabs, with no flash of a fallback font — pending author
+- [ ] Tab bar (Habits, Completed, Settings) sits above the gesture bar — pending author
+- [ ] Switching system dark mode recolors the tab bar and screens immediately — pending author
+- [ ] Migrations apply on first launch (fresh install opens without an error screen) — pending author

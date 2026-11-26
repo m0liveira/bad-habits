@@ -1,6 +1,6 @@
 export const en = {
   tabs: {
-    today: 'Today',
+    habits: 'Habits',
     completed: 'Completed',
     settings: 'Settings',
   },
@@ -20,15 +20,21 @@ export const en = {
     logToday: 'Log today',
   },
   detail: {
+    title: 'Habit',
     why: 'Why',
     history: 'History',
     edit: 'Edit',
   },
   form: {
+    createTitle: 'New habit',
+    editTitle: 'Edit habit',
     readOnly: 'To change this, create a new habit.',
     intention: 'I will {{action}} at {{time}}{{whenWhere}}.',
     save: 'Save',
     cancel: 'Cancel',
+  },
+  finish: {
+    title: 'Finish habit',
   },
   moments: {
     afterMiss: 'Missed yesterday. Today keeps your streak alive.',
@@ -59,6 +65,7 @@ export const en = {
     delete: 'Delete',
   },
   errors: {
+    startupTitle: 'Something went wrong starting the app',
     nameRequired: 'Give your habit a name.',
     nameTooLong: 'Try a shorter name.',
     comboNotAllowed: 'That combination is not available. Try a different mix.',
