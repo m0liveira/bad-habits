@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export function Screen({
@@ -13,6 +13,7 @@ export function Screen({
   testID?: string;
 }) {
   const { colors, space } = useTheme();
+  const insets = useSafeAreaInsets();
   const padding = { paddingHorizontal: space.xl };
   return (
     <SafeAreaView
@@ -21,7 +22,10 @@ export function Screen({
       testID={testID}
     >
       {scroll ? (
-        <ScrollView style={styles.fill} contentContainerStyle={padding}>
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={[padding, { paddingBottom: insets.bottom + space.xl }]}
+        >
           {children}
         </ScrollView>
       ) : (

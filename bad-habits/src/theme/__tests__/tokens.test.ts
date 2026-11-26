@@ -50,4 +50,14 @@ describe('tokens', () => {
     expect(space.lg).toBe(16);
     expect(duration.reducedCrossfade).toBe(120);
   });
+
+  it('uses weight-specific Lora families without fontWeight for serif variants', () => {
+    expect(typography.display.fontFamily).toBe('Lora_600SemiBold');
+    expect(typography.title.fontFamily).toBe('Lora_600SemiBold');
+    expect(typography.heading.fontFamily).toBe('Lora_500Medium');
+    for (const v of ['display', 'title', 'heading', 'why'] as const) {
+      expect(typography[v].fontFamily).toMatch(/^Lora_/);
+      expect(typography[v]).not.toHaveProperty('fontWeight');
+    }
+  });
 });

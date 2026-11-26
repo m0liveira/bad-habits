@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
 import raw from '../../../design-system/bad-habits/tokens.json';
-import { loraFamily } from './fonts';
+import { loraFamily } from './fontFamilies';
 
 export type ColorToken =
   | 'bg'
@@ -55,17 +55,19 @@ interface RawType {
 }
 
 function toTextStyle(t: RawType): TextStyle {
-  return {
-    fontSize: num(t.fontSize),
-    lineHeight: num(t.lineHeight),
-    fontWeight: String(t.fontWeight) as TextStyle['fontWeight'],
-    // 'System' is left unset so the platform font (Roboto / SF Pro) applies.
-    ...(t.fontFamily === 'Lora' && {
-      fontFamily: loraFamily(t.fontWeight as 400 | 500 | 600, t.fontStyle === 'italic'),
-    }),
+  const base: TextStyle = { fontSize: num(t.fontSize), lineHeight: num(t.lineHeight) };
+  const extras: TextStyle = {
     ...(t.letterSpacing && { letterSpacing: num(t.letterSpacing) }),
     ...(t.textTransform && { textTransform: t.textTransform as TextStyle['textTransform'] }),
   };
+  if (t.fontFamily === 'Lora') {
+    // The weight is part of the Lora family name; a separate fontWeight would
+    // make Android synthesize bold or miss the face.
+    const fontFamily = loraFamily(t.fontWeight as 400 | 500 | 600, t.fontStyle === 'italic');
+    return { ...base, fontFamily, ...extras };
+  }
+  // 'System' leaves fontFamily unset so the platform font (Roboto / SF Pro) applies.
+  return { ...base, fontWeight: String(t.fontWeight) as TextStyle['fontWeight'], ...extras };
 }
 
 export const typography = Object.fromEntries(
