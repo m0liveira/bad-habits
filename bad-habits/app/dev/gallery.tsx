@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { Redirect } from 'expo-router';
+import { initI18n } from '@/i18n';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Field } from '@/ui/Field';
+import { ProgressBar } from '@/ui/ProgressBar';
+import { QuickLogButton } from '@/ui/QuickLogButton';
+import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
+import { SegmentedControl } from '@/ui/SegmentedControl';
+import { Sheet } from '@/ui/Sheet';
+import { Snackbar } from '@/ui/Snackbar';
+import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+
+initI18n();
+
+type Period = 'day' | 'week' | 'month';
+const periods: { value: Period; label: string }[] = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+];
+
+/** Dev-only catalogue of every primitive in its states. Local state only, no data writes. */
+function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
+  const { space } = useTheme();
+  const [period, setPeriod] = useState<Period>('week');
+  const [done, setDone] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [snack, setSnack] = useState(false);
+  const [name, setName] = useState('');
+
+  return (
+    <Screen scroll testID="gallery">
+      <View style={{ gap: space.lg, paddingVertical: space.lg }}>
+        <Button
+          label={`Scheme: ${p.scheme} (tap to switch)`}
+          tone="secondary"
+          onPress={p.onToggle}
+        />
+
+        <SectionHeader title="Buttons" trailing="ends Sun" />
+        <Button label="Primary" onPress={() => {}} />
+        <Button label="Secondary" tone="secondary" onPress={() => {}} />
+        <Button label="Delete habit" tone="danger" onPress={() => {}} />
+        <Button label="Disabled" disabled onPress={() => {}} />
+
+        <SectionHeader title="Cards and progress" />
+        <Card>
+          <Text variant="heading">Gym</Text>
+          <ProgressBar value={1} max={3} pace={2} tone="onPace" accessibilityLabel="On pace" />
+          <ProgressBar value={1} max={3} pace={2} tone="behind" accessibilityLabel="Behind" />
+          <ProgressBar value={4} max={3} pace={3} tone="over" accessibilityLabel="Over the limit" />
+          <ProgressBar value={0} max={3} tone="onPace" accessibilityLabel="Empty" />
+        </Card>
+        <Card onPress={() => {}} accessibilityLabel="Pressable card">
+          <Text>Pressable card</Text>
+        </Card>
+
+        <SectionHeader title="Quick log" />
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <QuickLogButton
+            glyph="check"
+            done={done}
+            onPress={() => setDone(!done)}
+            accessibilityLabel="Toggle check"
+          />
+          <QuickLogButton
+            glyph="plusOne"
+            done={false}
+            onPress={() => {}}
+            accessibilityLabel="Plus one"
+          />
+          <QuickLogButton
+            glyph="plusAmount"
+            done={false}
+            onPress={() => {}}
+            accessibilityLabel="Plus amount"
+          />
+          <QuickLogButton glyph="check" done onPress={() => {}} accessibilityLabel="Done" />
+        </View>
+
+        <SectionHeader title="Form" />
+        <Field label="Period">
+          <SegmentedControl
+            options={periods}
+            value={period}
+            onChange={(v: Period) => setPeriod(v)}
+            accessibilityLabel="Period"
+          />
+        </Field>
+        <Field label="Period (read-only)">
+          <SegmentedControl
+            options={periods}
+            value="week"
+            onChange={() => {}}
+            readOnly
+            accessibilityLabel="Period"
+          />
+        </Field>
+        <TextField label="Name" value={name} onChangeText={setName} helper="A short, kind name." />
+        <TextField label="With error" value="" error="Give it a short name." />
+
+        <SectionHeader title="Overlays" />
+        <Button label="Open sheet" tone="secondary" onPress={() => setSheet(true)} />
+        <Button label="Show snackbar" tone="secondary" onPress={() => setSnack(true)} />
+      </View>
+      <Sheet open={sheet} onClose={() => setSheet(false)} title="Sheet title">
+        <Text>Sheet content</Text>
+        <Button label="Close" onPress={() => setSheet(false)} />
+      </Sheet>
+      <Snackbar
+        message="Entry deleted"
+        actionLabel="Undo"
+        onAction={() => setSnack(false)}
+        visible={snack}
+        onHide={() => setSnack(false)}
+      />
+    </Screen>
+  );
+}
+
+export default function GalleryRoute() {
+  const [scheme, setScheme] = useState<'light' | 'dark'>('light');
+  if (!__DEV__) return <Redirect href="/" />;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider forcedScheme={scheme}>
+        <BottomSheetModalProvider>
+          <Gallery
+            scheme={scheme}
+            onToggle={() => setScheme(scheme === 'light' ? 'dark' : 'light')}
+          />
+        </BottomSheetModalProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
+  );
+}

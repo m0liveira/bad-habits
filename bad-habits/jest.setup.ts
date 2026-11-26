@@ -1,3 +1,7 @@
+// Gesture Handler installs native UI-runtime bindings on import, which do not exist in jest.
+jest.mock('react-native-gesture-handler', () => ({
+  GestureHandlerRootView: jest.requireActual<typeof import('react-native')>('react-native').View,
+}));
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -21,3 +25,29 @@ jest.mock('expo-notifications', () => ({
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual<typeof import('node:crypto')>('node:crypto').randomUUID(),
 }));
+
+// @gorhom/bottom-sheet cannot render under jest. This stand-in mounts the sheet
+// content only between present() and dismiss(), like the real modal.
+jest.mock('@gorhom/bottom-sheet', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const Passthrough = ({ children }: { children?: React.ReactNode }) =>
+    React.createElement(View, null, children);
+  const BottomSheetModal = React.forwardRef(function BottomSheetModal(
+    props: { children?: React.ReactNode; onDismiss?: () => void },
+    ref: React.Ref<{ present(): void; dismiss(): void }>,
+  ) {
+    const [open, setOpen] = React.useState(false);
+    React.useImperativeHandle(ref, () => ({
+      present: () => setOpen(true),
+      dismiss: () => setOpen(false),
+    }));
+    return open ? React.createElement(View, { testID: 'sheet' }, props.children) : null;
+  });
+  return {
+    BottomSheetModal,
+    BottomSheetModalProvider: ({ children }: { children?: React.ReactNode }) => children,
+    BottomSheetView: Passthrough,
+    BottomSheetBackdrop: () => null,
+  };
+});
