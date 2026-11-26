@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch, View } from 'react-native';
 import { isValidTime } from '@/domain/habitForm';
@@ -13,21 +13,6 @@ export function EveningCheckRow() {
   const { colors, size, space } = useTheme();
   const eveningCheck = useAppStore((s) => s.settings.eveningCheck);
   const setSetting = useAppStore((s) => s.setSetting);
-  const [time, setTime] = useState(eveningCheck.time);
-  const [invalid, setInvalid] = useState(false);
-
-  // Show what is stored whenever it changes or the field comes back.
-  useEffect(() => {
-    setTime(eveningCheck.time);
-    setInvalid(false);
-  }, [eveningCheck.time, eveningCheck.enabled]);
-
-  const commitTime = () => {
-    const ok = isValidTime(time);
-    setInvalid(!ok);
-    if (ok && time !== eveningCheck.time) setSetting('eveningCheck', { ...eveningCheck, time });
-  };
-
   return (
     <View style={{ gap: space.md }}>
       <View
@@ -52,21 +37,38 @@ export function EveningCheckRow() {
           thumbColor={eveningCheck.enabled ? colors.surface : colors.inkMuted}
         />
       </View>
-      {eveningCheck.enabled ? (
-        <TextField
-          label={t('settings.eveningCheckTime')}
-          value={time}
-          placeholder={t('form.timePlaceholder')}
-          keyboardType="numbers-and-punctuation"
-          maxLength={5}
-          onChangeText={(text) => {
-            setTime(text);
-            setInvalid(false);
-          }}
-          onBlur={commitTime}
-          error={invalid ? t('errors.timeInvalid') : undefined}
-        />
-      ) : null}
+      {eveningCheck.enabled ? <TimeField /> : null}
     </View>
+  );
+}
+
+/** Edits the time as text; it starts from the stored value each time the row reopens. */
+function TimeField() {
+  const { t } = useTranslation();
+  const eveningCheck = useAppStore((s) => s.settings.eveningCheck);
+  const setSetting = useAppStore((s) => s.setSetting);
+  const [time, setTime] = useState(eveningCheck.time);
+  const [invalid, setInvalid] = useState(false);
+
+  const commit = () => {
+    const ok = isValidTime(time);
+    setInvalid(!ok);
+    if (ok && time !== eveningCheck.time) setSetting('eveningCheck', { ...eveningCheck, time });
+  };
+
+  return (
+    <TextField
+      label={t('settings.eveningCheckTime')}
+      value={time}
+      placeholder={t('form.timePlaceholder')}
+      keyboardType="numbers-and-punctuation"
+      maxLength={5}
+      onChangeText={(text) => {
+        setTime(text);
+        setInvalid(false);
+      }}
+      onBlur={commit}
+      error={invalid ? t('errors.timeInvalid') : undefined}
+    />
   );
 }
