@@ -59,14 +59,15 @@ export function statusWindows(decisions: Decision[]): StatusWindows {
       completedOn = d.at;
     }
   }
-  return { archived, completedOn, restoredOn };
+  // A same-day archive and restore leaves an empty window [d, d); drop it.
+  return { archived: archived.filter((w) => w.to !== w.from), completedOn, restoredOn };
 }
 
 export function classifyPeriod(a: {
   range: PeriodRange;
   habit: Habit;
   windows: StatusWindows;
-  today: ISODate;
+  today: ISODate; // unused here; kept for the API contract (Task 7 passes it)
 }): 'skipped' | 'warmup' | 'normal' {
   const { range, habit, windows } = a;
   const skipped = windows.archived.some((w) => {

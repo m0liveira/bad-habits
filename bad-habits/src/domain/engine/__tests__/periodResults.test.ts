@@ -27,6 +27,9 @@ describe('judgePeriod', () => {
     expect(judgePeriod({ kind: 'cut_down', total: 4, target: 4, closed: true })).toBe('good');
     expect(judgePeriod({ kind: 'cut_down', total: 5, target: 4, closed: false })).toBe('miss');
     expect(judgePeriod({ kind: 'cut_down', total: 0, target: 4, closed: true })).toBe('good');
+    expect(judgePeriod({ kind: 'cut_down', total: 4, target: 4, closed: false })).toBe(
+      'in_progress',
+    );
     expect(judgePeriod({ kind: 'cut_down', total: 2, target: 4, closed: false })).toBe(
       'in_progress',
     );
@@ -66,6 +69,34 @@ describe('classifyPeriod', () => {
         today,
       }),
     ).toBe('skipped');
+  });
+  it('skips a weekly period straddling an unrestored archive start', () => {
+    const windows = statusWindows([dec('archived', '2026-11-26')]);
+    const range = periodRangeFor('2026-11-24', 'week', 1);
+    expect(classifyPeriod({ range, habit: makeHabit({ period: 'week' }), windows, today })).toBe(
+      'skipped',
+    );
+  });
+  it('lets skipped win over warmup when a period is both', () => {
+    const windows = statusWindows([dec('archived', '2026-11-26')]);
+    const habit = makeHabit({ period: 'week', createdOn: '2026-11-25' });
+    const range = periodRangeFor('2026-11-24', 'week', 1);
+    expect(classifyPeriod({ range, habit, windows, today })).toBe('skipped');
+  });
+  it('warms up a weekly period containing a mid-week restore after an earlier archive', () => {
+    const windows = statusWindows([dec('archived', '2026-11-03'), dec('restored', '2026-11-12')]);
+    const range = periodRangeFor('2026-11-12', 'week', 1);
+    expect(classifyPeriod({ range, habit: makeHabit({ period: 'week' }), windows, today })).toBe(
+      'warmup',
+    );
+  });
+  it('ignores a same-day archive and restore', () => {
+    const windows = statusWindows([dec('archived', '2026-11-12'), dec('restored', '2026-11-12')]);
+    expect(windows.archived).toEqual([]);
+    const range = periodRangeFor('2026-11-12', 'week', 1);
+    expect(classifyPeriod({ range, habit: makeHabit({ period: 'week' }), windows, today })).toBe(
+      'warmup',
+    );
   });
   it('skips everything after an unrestored archive', () => {
     const windows = statusWindows([dec('archived', '2026-11-10')]);
