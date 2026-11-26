@@ -270,6 +270,70 @@ describe('evaluate: revisions', () => {
     expect(s.currentTarget).toBe(30);
     expect(s.finishReached).toBe(false);
     expect(s.awaitingFinishChoice).toBe(false);
+    expect(s.counter).toBe(0);
+  });
+
+  describe('a new journey after a level-up decision', () => {
+    const levelUp = (extraLogs: LogEntry[], today: string) =>
+      evaluate(
+        input({
+          logs: [...journeyLogs(84), ...extraLogs],
+          revisions: [
+            makeRevision(),
+            makeRevision({
+              id: 'rev-2',
+              effectiveFrom: '2027-01-24',
+              finalGoal: 60,
+              startTarget: 30,
+            }),
+          ],
+          decisions: [makeDecision('level_up_goal', '2027-01-24', { newFinalGoal: 60 })],
+          today,
+        }),
+      );
+
+    it('starts the counter from 0, so one good day does not level up', () => {
+      const s = levelUp([makeLog('2027-01-24', 30)], '2027-01-25');
+      expect(s.levelIndex).toBe(0);
+      expect(s.counter).toBe(1);
+      expect(s.levelUpCount).toBe(4);
+    });
+
+    it('levels up only after 14 good days at the new level', () => {
+      const thirteen = levelUp(dailyLogs('2027-01-24', '2027-02-05', 30), '2027-02-06');
+      expect(thirteen.levelIndex).toBe(0);
+      expect(thirteen.counter).toBe(13);
+
+      const fourteen = levelUp(dailyLogs('2027-01-24', '2027-02-06', 30), '2027-02-07');
+      expect(fourteen.levelIndex).toBe(1);
+      expect(fourteen.currentTarget).toBe(42);
+      expect(fourteen.counter).toBe(0);
+      expect(fourteen.periods[fourteen.periods.length - 2].event).toBe('level_up');
+    });
+  });
+
+  it('keeps the counter on an ordinary mid-journey goal edit', () => {
+    const logs = [
+      ...dailyLogs('2026-11-01', '2026-11-14', 6),
+      ...dailyLogs('2026-11-15', '2026-11-19', 12),
+    ];
+    const before = evaluate(input({ logs, today: '2026-11-20' }));
+    expect(before.levelIndex).toBe(1);
+    expect(before.counter).toBe(5);
+
+    const s = evaluate(
+      input({
+        logs,
+        revisions: [
+          makeRevision(),
+          makeRevision({ id: 'rev-2', effectiveFrom: '2026-11-20', finalGoal: 40 }),
+        ],
+        today: '2026-11-20',
+      }),
+    );
+    expect(s.ladder).toEqual([8, 16, 24, 32, 40]);
+    expect(s.levelIndex).toBe(0);
+    expect(s.counter).toBe(5);
   });
 
   it('throws when the habit has no revisions', () => {

@@ -170,7 +170,15 @@ export function evaluate(input: EvaluateInput): HabitState {
       const newLadder = ladderFor(kind, habit.measure, next);
       const levelIndex = mapLevelOnRevision(ladder[progress.levelIndex], newLadder, kind);
       const sameFinish = newLadder[newLadder.length - 1] === ladder[ladder.length - 1];
-      progress = { ...progress, levelIndex, finishReached: progress.finishReached && sameFinish };
+      // A new final goal after the finish starts a new journey: counter and finish reset.
+      // Any other edit keeps the counter.
+      const newJourney = progress.finishReached && !sameFinish;
+      progress = {
+        ...progress,
+        levelIndex,
+        counter: newJourney ? 0 : progress.counter,
+        finishReached: progress.finishReached && sameFinish,
+      };
       if (!sameFinish) finishStart = null;
       revision = next;
       ladder = newLadder;
