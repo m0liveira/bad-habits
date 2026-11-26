@@ -89,6 +89,26 @@ describe('DetailScreen', () => {
     expect(screen.getAllByText(WHY).length).toBe(2);
   });
 
+  it('says the allowed miss is used instead of hiding it', async () => {
+    const store = storeWith(
+      { createdOn: '2026-11-05' },
+      {},
+      dailyLogs('2026-11-05', '2026-11-24', 30),
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByText('Miss used. Today counts.')).toBeTruthy();
+    expect(screen.queryByText('1 miss allowed')).toBeNull();
+  });
+
+  it('uses the week wording for the used miss on a weekly habit', async () => {
+    const store = storeWith({ createdOn: '2026-11-02', period: 'week' }, { finalGoal: 300 }, [
+      makeLog('2026-11-04', 60),
+      makeLog('2026-11-10', 60),
+    ]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByText('Miss used. This week counts.')).toBeTruthy();
+  });
+
   it('shows the fresh-start note after the counter resets', async () => {
     const store = storeWith(
       { createdOn: '2026-11-05' },

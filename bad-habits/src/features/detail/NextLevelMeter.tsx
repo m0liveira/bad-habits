@@ -23,7 +23,12 @@ export function NextLevelMeter(p: { state: HabitState }) {
     next: t(levelIndex >= ladder.length - 1 ? 'detail.nextFinish' : 'detail.nextLevel'),
   });
   // After a reset the screen's kind note carries the fresh-start copy, so it is not repeated here.
-  const caption = consecutiveMisses === 0 ? t('detail.missAllowed') : null;
+  const caption =
+    consecutiveMisses === 0
+      ? t('detail.missAllowed')
+      : consecutiveMisses === 1
+        ? t('detail.missUsed', { context: period === 'day' ? undefined : period })
+        : null;
   const rows: number[][] = [];
   for (let i = 0; i < counterGoal; i += DOTS_PER_ROW) {
     rows.push(Array.from({ length: Math.min(DOTS_PER_ROW, counterGoal - i) }, (_, j) => i + j));
