@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch, View } from 'react-native';
 import { isValidTime } from '@/domain/habitForm';
@@ -15,6 +15,12 @@ export function EveningCheckRow() {
   const setSetting = useAppStore((s) => s.setSetting);
   const [time, setTime] = useState(eveningCheck.time);
   const [invalid, setInvalid] = useState(false);
+
+  // Show what is stored whenever it changes or the field comes back.
+  useEffect(() => {
+    setTime(eveningCheck.time);
+    setInvalid(false);
+  }, [eveningCheck.time, eveningCheck.enabled]);
 
   const commitTime = () => {
     const ok = isValidTime(time);
@@ -43,7 +49,7 @@ export function EveningCheckRow() {
           value={eveningCheck.enabled}
           onValueChange={(enabled) => setSetting('eveningCheck', { ...eveningCheck, enabled })}
           trackColor={{ true: colors.primary, false: colors.track }}
-          thumbColor={colors.surface}
+          thumbColor={eveningCheck.enabled ? colors.surface : colors.inkMuted}
         />
       </View>
       {eveningCheck.enabled ? (
@@ -53,7 +59,10 @@ export function EveningCheckRow() {
           placeholder={t('form.timePlaceholder')}
           keyboardType="numbers-and-punctuation"
           maxLength={5}
-          onChangeText={setTime}
+          onChangeText={(text) => {
+            setTime(text);
+            setInvalid(false);
+          }}
           onBlur={commitTime}
           error={invalid ? t('errors.timeInvalid') : undefined}
         />

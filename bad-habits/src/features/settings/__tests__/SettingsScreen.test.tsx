@@ -7,6 +7,11 @@ import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { SettingsScreen } from '../SettingsScreen';
 
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  default: () => mockScheme,
+}));
+
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
 
 function storeWithHabit() {
@@ -67,5 +72,45 @@ describe('SettingsScreen', () => {
     await fireEvent(field, 'blur');
     expect(store.getState().settings.eveningCheck.time).toBe('20:15');
     expect(screen.getByText('Pick a time like 21:00.')).toBeTruthy();
+  });
+
+  it('toggling back on shows the stored time and an unchanged blur does not write', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    const field = screen.getByLabelText('Evening check time');
+    await fireEvent.changeText(field, '99:99');
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', true);
+    expect(screen.getByLabelText('Evening check time').props.value).toBe('21:30');
+    const before = store.getState().settings;
+    await fireEvent(screen.getByLabelText('Evening check time'), 'blur');
+    expect(store.getState().settings).toBe(before);
+  });
+
+  it('System theme follows the device scheme', async () => {
+    mockScheme = 'dark';
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    const style = StyleSheet.flatten(screen.getByText('Settings').props.style);
+    expect(style.color).toBe(palettes.dark.ink);
+    mockScheme = 'light';
+  });
+});
+
+const luminance = (hex: string): number => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const contrast = (a: string, b: string): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+
+describe('evening check switch contrast', () => {
+  it.each(['light', 'dark'] as const)('off thumb stands out from the track in %s', (scheme) => {
+    expect(contrast(palettes[scheme].inkMuted, palettes[scheme].track)).toBeGreaterThanOrEqual(3);
   });
 });

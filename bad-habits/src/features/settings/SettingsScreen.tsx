@@ -9,12 +9,7 @@ import { SegmentedControl } from '@/ui/SegmentedControl';
 import { Text } from '@/ui/Text';
 import { EveningCheckRow } from './EveningCheckRow';
 
-const CURRENCIES: { value: AppSettings['currency']; label: string }[] = [
-  { value: 'EUR', label: '€ EUR' },
-  { value: 'USD', label: '$ USD' },
-  { value: 'GBP', label: '£ GBP' },
-  { value: 'BRL', label: 'R$ BRL' },
-];
+const CURRENCIES: AppSettings['currency'][] = ['EUR', 'USD', 'GBP', 'BRL'];
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -30,7 +25,10 @@ export function SettingsScreen() {
         <Field label={t('settings.currency')}>
           <SegmentedControl
             accessibilityLabel={t('settings.currency')}
-            options={CURRENCIES}
+            options={CURRENCIES.map((value) => ({
+              value,
+              label: t(`settings.currencies.${value}`),
+            }))}
             value={settings.currency}
             onChange={(currency) => setSetting('currency', currency)}
           />

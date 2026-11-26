@@ -223,6 +223,7 @@ export const en = {
   settings: {
     title: 'Settings',
     currency: 'Currency',
+    currencies: { EUR: '€ EUR', USD: '$ USD', GBP: '£ GBP', BRL: 'R$ BRL' },
     weekStart: 'Week starts on',
     weekStartCaption: 'Applies to new habits.',
     monday: 'Monday',
