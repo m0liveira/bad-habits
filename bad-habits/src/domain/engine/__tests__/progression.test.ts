@@ -42,6 +42,9 @@ describe('stepProgress', () => {
   });
 
   it('one miss changes nothing about progress', () => {
+    const afterMiss = run([...rep('good', 13), 'miss']);
+    expect(afterMiss.state).toMatchObject({ levelIndex: 0, counter: 13 });
+    expect(afterMiss.events[13]).toBeNull();
     const { state } = run([...rep('good', 13), 'miss', 'good']);
     expect(state.levelIndex).toBe(1);
   });
@@ -100,6 +103,32 @@ describe('stepProgress', () => {
     const out = stepProgress(from, r, { ladderLength: 5, period: 'day' });
     expect(out.state).toEqual(from);
     expect(out.event).toBeNull();
+  });
+});
+
+describe('stepProgress with a counter kept across a revision', () => {
+  it('levels up when the counter already exceeds the new goal', () => {
+    const out = stepProgress(at(1, 20), 'good', { ladderLength: 5, period: 'day' });
+    expect(out.event).toBe('level_up');
+    expect(out.state).toMatchObject({ levelIndex: 2, counter: 0 });
+  });
+
+  it('finishes when the counter already exceeds the finish threshold', () => {
+    const out = stepProgress(at(4, 30), 'good', { ladderLength: 5, period: 'day' });
+    expect(out.event).toBe('finish');
+    expect(out.state.finishReached).toBe(true);
+  });
+
+  it('does not finish a second time after a counter reset', () => {
+    const done = run(rep('good', 28), { from: at(4) }).state;
+    const again = run([...rep('miss', 2), ...rep('good', 28)], { from: done });
+    expect(again.events.filter((e) => e === 'finish')).toHaveLength(0);
+    expect(again.state).toMatchObject({ counter: 28, finishReached: true });
+  });
+
+  it('level_down clears a non-zero counter', () => {
+    const { state } = run([...rep('good', 3), ...rep('miss', 3)], { from: at(2) });
+    expect(state).toMatchObject({ levelIndex: 1, counter: 0 });
   });
 });
 

@@ -27,7 +27,7 @@ export function counterGoal(levelIndex: number, ladderLength: number, period: Pe
  * Advances progression by one judged period. Only `good` and `miss` change state.
  * Two consecutive misses reset the counter; a third drops one level (never below 0;
  * at level 0 nothing dropped, so no event is emitted). `finish` fires once, when the
- * counter first reaches the goal at the last level; `finishReached` is never reset here.
+ * counter reaches the goal at the last level (>= so a counter kept across a revision cannot get stuck); `finishReached` is never reset here.
  */
 export function stepProgress(
   s: ProgressState,
@@ -37,7 +37,7 @@ export function stepProgress(
   if (result === 'good') {
     const counter = s.counter + 1;
     const isLast = s.levelIndex >= ctx.ladderLength - 1;
-    if (counter === counterGoal(s.levelIndex, ctx.ladderLength, ctx.period)) {
+    if (counter >= counterGoal(s.levelIndex, ctx.ladderLength, ctx.period)) {
       if (!isLast) {
         return {
           state: { ...s, levelIndex: s.levelIndex + 1, counter: 0, consecutiveMisses: 0 },
