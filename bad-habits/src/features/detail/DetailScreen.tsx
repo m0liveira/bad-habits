@@ -141,11 +141,13 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
             habitId={p.habitId}
             date={selectedDay}
             onClose={() => setSelectedDay(null)}
-            onDeleted={(entries) => setDeleted({ id: ++deleteSeq, entries })}
+            onDeleted={(entries) =>
+              setDeleted((d) => ({ id: ++deleteSeq, entries: [...(d?.entries ?? []), ...entries] }))
+            }
           />
           <Snackbar
             key={deleted?.id}
-            message={t('day.entryDeleted')}
+            message={t('day.entriesDeleted', { count: deleted?.entries.length ?? 1 })}
             actionLabel={t('day.undo')}
             visible={deleted !== null}
             onAction={() => {

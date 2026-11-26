@@ -53,6 +53,39 @@ describe('DaySheet', () => {
     expect(screen.queryByText('Entry deleted')).toBeNull();
   });
 
+  it('undoes several deletes made in a row with one press', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    await fireEvent.press(screen.getByLabelText('Delete entry 9 min'));
+    expect(logsOf(store)).toHaveLength(0);
+    expect(screen.getByText('2 entries deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(logsOf(store)).toHaveLength(2);
+  });
+
+  it('restores every entry after Undo done then the snackbar Undo', async () => {
+    const store = storeWith({ measure: 'check' }, [
+      makeLog('2026-11-10', 1),
+      makeLog('2026-11-10', 1),
+    ]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByText('Undo done'));
+    expect(logsOf(store)).toHaveLength(0);
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(logsOf(store)).toHaveLength(2);
+  });
+
+  it.each(['0', ''])('rejects editing an entry to %j without writing', async (next) => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6)]);
+    await openDay(store, '2026-11-10');
+    const field = screen.getByDisplayValue('6');
+    await fireEvent.changeText(field, next);
+    await fireEvent(field, 'blur');
+    expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
+    expect(logsOf(store)[0].value).toBe(6);
+  });
+
   it('keeps the snackbar after the sheet closes', async () => {
     const store = storeWith({}, [makeLog('2026-11-10', 6)]);
     await openDay(store, '2026-11-10');

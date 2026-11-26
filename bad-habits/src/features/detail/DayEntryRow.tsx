@@ -7,6 +7,7 @@ import type { LogEntry, Measure } from '@/domain/types';
 import { formatAmount, parseAmountInput } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Touchable } from '@/ui/Touchable';
 
@@ -23,6 +24,7 @@ export function DayEntryRow(p: {
   entry: LogEntry;
   measure: Measure;
   currency: AppSettings['currency'];
+  label: string;
   onEdit(value: number): void;
   onDelete(): void;
 }) {
@@ -46,32 +48,33 @@ export function DayEntryRow(p: {
   };
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
-      <View style={{ flex: 1 }}>
-        <TextField
-          input={BottomSheetTextInput}
-          label={`${time} · ${shown}`}
-          accessibilityLabel={t('day.editEntry', { value: shown })}
-          value={text}
-          onChangeText={(next) => {
-            setText(next);
-            setError(undefined);
-          }}
-          onBlur={commit}
-          onSubmitEditing={commit}
-          error={error}
-          keyboardType={p.measure === 'money' ? 'decimal-pad' : 'number-pad'}
-          returnKeyType="done"
-        />
+    <View style={{ gap: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="label" numeric>{`${time} · ${shown}`}</Text>
+        <Touchable
+          accessibilityRole="button"
+          accessibilityLabel={t('day.deleteEntry', { value: shown })}
+          onPress={p.onDelete}
+          style={{ alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Trash2 size={size.icon} strokeWidth={1.75} color={colors.inkMuted} />
+        </Touchable>
       </View>
-      <Touchable
-        accessibilityRole="button"
-        accessibilityLabel={t('day.deleteEntry', { value: shown })}
-        onPress={p.onDelete}
-        style={{ alignItems: 'center', justifyContent: 'center', marginTop: size.touchMin / 2 }}
-      >
-        <Trash2 size={size.icon} strokeWidth={1.75} color={colors.inkMuted} />
-      </Touchable>
+      <TextField
+        input={BottomSheetTextInput}
+        label={p.label}
+        accessibilityLabel={t('day.editEntry', { value: shown })}
+        value={text}
+        onChangeText={(next) => {
+          setText(next);
+          setError(undefined);
+        }}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        error={error}
+        keyboardType={p.measure === 'money' ? 'decimal-pad' : 'number-pad'}
+        returnKeyType="done"
+      />
     </View>
   );
 }

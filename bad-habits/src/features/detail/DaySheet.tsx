@@ -19,7 +19,7 @@ export function DaySheet(p: {
   habitId: string;
   date: ISODate | null;
   onClose(): void;
-  onDeleted?(entries: LogEntry[]): void;
+  onDeleted(entries: LogEntry[]): void;
 }) {
   const { t } = useTranslation();
   const store = useStoreApi();
@@ -30,6 +30,9 @@ export function DaySheet(p: {
   const [error, setError] = useState<string | undefined>();
   const entries = useMemo(() => (logs ?? []).filter((l) => l.date === p.date), [logs, p.date]);
   const { date } = p;
+  // Keep the title while the sheet animates closed.
+  const [shownDate, setShownDate] = useState(date);
+  if (date && date !== shownDate) setShownDate(date);
   if (!habit) return null;
   const measure = habit.measure;
 
@@ -40,7 +43,7 @@ export function DaySheet(p: {
   };
   const remove = (list: LogEntry[]) => {
     const removed = list.map((l) => store.getState().deleteLog(p.habitId, l.id));
-    p.onDeleted?.(removed);
+    p.onDeleted(removed);
   };
   const add = (value: number) => {
     if (!date) return;
@@ -68,7 +71,9 @@ export function DaySheet(p: {
   return (
     <Sheet
       open={date !== null}
-      title={date ? formatISO(date, { weekday: 'long', month: 'long', day: 'numeric' }) : ''}
+      title={
+        shownDate ? formatISO(shownDate, { weekday: 'long', month: 'long', day: 'numeric' }) : ''
+      }
       onClose={close}
     >
       {entries.length === 0 ? <Text color="inkMuted">{t('day.empty')}</Text> : null}
@@ -80,6 +85,7 @@ export function DaySheet(p: {
               entry={entry}
               measure={measure}
               currency={currency}
+              label={label}
               onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
               onDelete={() => remove([entry])}
             />
