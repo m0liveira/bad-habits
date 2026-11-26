@@ -32,8 +32,10 @@ describe('pendingMoment', () => {
   it('lets the finish win over a level-up', () => {
     const done = stateOn('2027-02-15', '2027-02-14');
     expect(done.finishReached).toBe(true);
+    expect(done.levelUpCount).toBeGreaterThan(0);
     expect(pendingMoment(done, { levelUpsSeen: 0, finishSeen: false })).toEqual({ type: 'finish' });
-    expect(pendingMoment(done, { levelUpsSeen: done.levelUpCount, finishSeen: true })).toBeNull();
+    // Seen the finish but not the earlier level-ups: they are not news while the choice is open.
+    expect(pendingMoment(done, { levelUpsSeen: 0, finishSeen: true })).toBeNull();
   });
 });
 

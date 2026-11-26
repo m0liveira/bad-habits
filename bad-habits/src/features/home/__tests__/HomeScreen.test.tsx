@@ -8,7 +8,10 @@ import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { HomeScreen } from '../HomeScreen';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useIsFocused: () => true,
+}));
 
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) }; // Thursday
 

@@ -3,14 +3,18 @@ import type { StoreApi } from 'zustand';
 import type { Habit, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
 import { getAck } from '@/state/acknowledgements';
+import { selectHabitState } from '@/state/selectors';
+import { pendingMoment } from '../momentsModel';
 import { dailyLogs, makeHabit, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { FinishScreen } from '../FinishScreen';
 
 const mockReplace = jest.fn();
-const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, back: mockBack }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  useIsFocused: () => true,
+}));
 
 const clock = { now: () => new Date(2027, 1, 15, 9, 0, 0) };
 
@@ -94,5 +98,50 @@ describe('FinishScreen', () => {
     expect(mockReplace).toHaveBeenCalledWith('/habit/h');
     await renderWithProviders(<FinishScreen habitId="missing" />, { store });
     expect(screen.getByText('This habit could not be found.')).toBeTruthy();
+  });
+
+  it('leaves no stale level-up behind once the finish is opened', async () => {
+    const store = storeWith({}, { finalGoal: 30 }, 30);
+    expect(selectHabitState(store.getState(), 'h').levelUpCount).toBeGreaterThan(0);
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    const state = selectHabitState(store.getState(), 'h');
+    expect(getAck(store.getState(), 'h').levelUpsSeen).toBe(state.levelUpCount);
+    expect(pendingMoment(state, getAck(store.getState(), 'h'))).toBeNull();
+  });
+
+  it('levels up a money habit with the typed amount in cents', async () => {
+    const store = storeWith({ measure: 'money' }, { finalGoal: 3000 }, 3000);
+    const spy = jest.spyOn(store.getState(), 'chooseLevelUp');
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    await fireEvent.changeText(screen.getByDisplayValue('60'), '30');
+    await fireEvent.press(screen.getByRole('button', { name: 'Level up' }));
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByText('Pick a goal above €30.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByDisplayValue('30'), '45.50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Level up' }));
+    expect(spy).toHaveBeenCalledWith('h', 4550);
+  });
+
+  it('keeps guarding through the store and returns to the habit', async () => {
+    const store = storeWith(
+      { kind: 'cut_down', measure: 'count' },
+      { finalGoal: null, baseline: 10, limit: 2 },
+      2,
+    );
+    const spy = jest.spyOn(store.getState(), 'keepGuarding');
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep guarding' }));
+    expect(spy).toHaveBeenCalledWith('h');
+    expect(mockReplace).toHaveBeenCalledWith('/habit/h');
+  });
+
+  it('redirects a completed habit without completing it again', async () => {
+    const store = storeWith({}, { finalGoal: 30 }, 30);
+    store.getState().complete('h');
+    const spy = jest.spyOn(store.getState(), 'complete');
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByText('Mark as completed')).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith('/habit/h');
   });
 });

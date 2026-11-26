@@ -8,7 +8,10 @@ import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { DetailScreen } from '../DetailScreen';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useIsFocused: () => true,
+}));
 
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
 

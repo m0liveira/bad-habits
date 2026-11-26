@@ -7,7 +7,6 @@ import { Staircase } from '@/features/detail/Staircase';
 import { formatISO } from '@/features/home/homeModel';
 import { formatAmount, parseAmountInput } from '@/lib/format';
 import { hapticSuccess } from '@/lib/feedback';
-import { getAck } from '@/state/acknowledgements';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -41,7 +40,9 @@ export function FinishScreen(p: { habitId: string }) {
     }
     hapticSuccess();
     const s = store.getState();
-    s.acknowledge(p.habitId, { ...getAck(s, p.habitId), finishSeen: true });
+    // The finish covers every level-up before it.
+    const levelUpsSeen = state?.levelUpCount ?? 0;
+    s.acknowledge(p.habitId, { levelUpsSeen, finishSeen: true });
     // Runs when the choice first becomes available, not on every state change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting]);
@@ -83,7 +84,7 @@ export function FinishScreen(p: { habitId: string }) {
   };
   const keepGuarding = once(() => {
     store.getState().keepGuarding(p.habitId);
-    router.back();
+    router.replace(`/habit/${p.habitId}`);
   });
   const complete = once(() => {
     store.getState().complete(p.habitId);

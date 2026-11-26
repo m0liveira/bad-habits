@@ -9,6 +9,7 @@ import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { AmountSheet } from '@/features/logging/AmountSheet';
 import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
+import { useScreenFocused } from '@/lib/useScreenFocused';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -68,6 +69,14 @@ export function HomeScreen() {
     [ids, bundles, today, store, t],
   );
   const levelUpId = usePendingLevelUpId(useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]));
+  const focused = useScreenFocused();
+  // At most one level-up sheet per visit to Home; the next waits for the next focus.
+  const [levelUpShown, setLevelUpShown] = useState(false);
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (wasFocused !== focused) {
+    setWasFocused(focused);
+    if (focused) setLevelUpShown(false);
+  }
   const amountMeasure = amountFor ? bundles[amountFor]?.habit.measure : undefined;
   const addHabit = () => router.push('/habit/new');
 
@@ -130,7 +139,10 @@ export function HomeScreen() {
         }}
         onClose={() => setAmountFor(null)}
       />
-      <LevelUpSheet habitId={levelUpId} />
+      <LevelUpSheet
+        habitId={amountFor !== null || levelUpShown ? null : levelUpId}
+        onAcknowledged={() => setLevelUpShown(true)}
+      />
       <Snackbar
         key={notice?.id}
         message={notice?.message ?? ''}

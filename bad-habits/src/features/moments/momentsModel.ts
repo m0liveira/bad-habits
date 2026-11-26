@@ -8,7 +8,8 @@ export type PendingMoment =
 /** What to celebrate next: the finish wins over a level-up the person has not seen yet. */
 export function pendingMoment(s: HabitState, ack: Acknowledgement): PendingMoment {
   if (s.finishReached && !ack.finishSeen) return { type: 'finish' };
-  if (s.levelUpCount > ack.levelUpsSeen) {
+  // While the finish choice is open, earlier level-ups are history, not news.
+  if (s.levelUpCount > ack.levelUpsSeen && !s.awaitingFinishChoice) {
     return { type: 'levelUp', level: s.levelIndex + 1, target: s.currentTarget };
   }
   return null;

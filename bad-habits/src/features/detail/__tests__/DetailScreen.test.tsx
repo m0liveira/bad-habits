@@ -9,7 +9,10 @@ import { DetailScreen } from '../DetailScreen';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useIsFocused: () => true,
+}));
 
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
 const WHY = 'So I finally finish the books I buy';

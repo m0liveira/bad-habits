@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useScreenFocused } from '@/lib/useScreenFocused';
 import { formatAmount } from '@/lib/format';
 import { hapticSuccess } from '@/lib/feedback';
 import { getAck, noAcknowledgement } from '@/state/acknowledgements';
@@ -25,7 +26,8 @@ export function usePendingLevelUpId(ids: string[]): string | null {
 }
 
 /** "Level 3: 18 min a day" with the new step filling in. Shows once, then is acknowledged. */
-export function LevelUpSheet(p: { habitId: string | null }) {
+export function LevelUpSheet(p: { habitId: string | null; onAcknowledged?(): void }) {
+  const focused = useScreenFocused();
   const { t } = useTranslation();
   const { space } = useTheme();
   const currency = useAppStore((s) => s.settings.currency);
@@ -43,7 +45,7 @@ export function LevelUpSheet(p: { habitId: string | null }) {
   if (moment && state && (shown.moment?.level !== moment.level || shown.state !== state)) {
     setShown({ moment, state });
   }
-  const open = moment !== null;
+  const open = focused && moment !== null;
 
   useEffect(() => {
     if (open) hapticSuccess();
@@ -54,6 +56,7 @@ export function LevelUpSheet(p: { habitId: string | null }) {
     if (!p.habitId || !s) return;
     const store = storeApi.getState();
     store.acknowledge(p.habitId, { ...getAck(store, p.habitId), levelUpsSeen: s.levelUpCount });
+    p.onAcknowledged?.();
   };
   if (!m || !s) return null;
   const title = t('moments.levelUpTitle', {

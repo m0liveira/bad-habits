@@ -6,6 +6,8 @@ import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { LevelUpSheet } from '../LevelUpSheet';
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+
 const clock = { now: () => new Date(2026, 10, 20, 9, 0, 0) };
 
 function leveledStore() {
