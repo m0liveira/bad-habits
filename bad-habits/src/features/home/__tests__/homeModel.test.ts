@@ -2,7 +2,7 @@ import { t } from 'i18next';
 import { evaluate } from '@/domain/engine';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import { initI18n } from '@/i18n';
-import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { quickLogPlan, sectionTrailing, toCardModel } from '../homeModel';
 
 beforeAll(() => initI18n());
@@ -199,5 +199,36 @@ describe('sectionTrailing for the day section', () => {
     const cut = drinks(1).state;
     expect(sectionTrailing('day', [cut], t)).toBeUndefined();
     expect(sectionTrailing('day', [read().state, cut], t)).toBe('1/1 done');
+  });
+});
+
+describe('restore day', () => {
+  it('treats a met check habit as done on its restore day, so it cannot be logged twice', () => {
+    const habit = makeHabit({
+      id: 'walk',
+      kind: 'fixed',
+      measure: 'check',
+      createdOn: '2026-11-01',
+    });
+    const state = evaluate({
+      habit,
+      revisions: [
+        makeRevision({
+          habitId: 'walk',
+          finalGoal: null,
+          startPercent: null,
+          target: 1,
+          endless: true,
+        }),
+      ],
+      logs: [makeLog(TODAY, 1, 'walk')],
+      decisions: [
+        { ...makeDecision('archived', '2026-11-20'), habitId: 'walk' },
+        { ...makeDecision('restored', TODAY), habitId: 'walk' },
+      ],
+      today: TODAY,
+    });
+    expect(state.current?.result).toBe('warmup');
+    expect(quickLogPlan(habit, state)).toEqual({ kind: 'none' });
   });
 });

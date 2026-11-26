@@ -30,9 +30,12 @@ function glyphFor(h: Habit): CardModel['glyph'] {
   return 'plusOne';
 }
 
-/** True when the current period already meets its target (cut-down habits are never "done"). */
+/**
+ * True when the current period's total already meets its target, also on a warm-up or restore
+ * day (cut-down habits are never "done").
+ */
 export function isDone(s: HabitState): boolean {
-  return s.kind !== 'cut_down' && s.current?.result === 'good';
+  return s.kind !== 'cut_down' && s.current !== null && s.current.total >= s.current.target;
 }
 
 /** What pressing the quick-log button does right now. */
