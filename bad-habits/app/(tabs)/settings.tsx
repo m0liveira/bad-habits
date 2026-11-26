@@ -1,12 +1,3 @@
-import { useTranslation } from 'react-i18next';
-import { Screen } from '@/ui/Screen';
-import { Text } from '@/ui/Text';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
 
-export default function SettingsScreen() {
-  const { t } = useTranslation();
-  return (
-    <Screen>
-      <Text variant="display">{t('settings.title')}</Text>
-    </Screen>
-  );
-}
+export default SettingsScreen;

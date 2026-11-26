@@ -46,6 +46,9 @@ export const NAME_MAX_LENGTH = 40;
 const WEEKS_PER_MONTH = 4.345;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** True for a 24-hour `HH:mm` time. */
+export const isValidTime = (time: string): boolean => TIME_PATTERN.test(time);
+
 export const emptyDraft: HabitDraft = {
   name: '',
   emoji: '',
@@ -101,7 +104,7 @@ export function validateDraft(d: HabitDraft): DraftErrors {
     }
   }
 
-  if (!TIME_PATTERN.test(d.reminder.time)) errors['reminder.time'] = 'timeInvalid';
+  if (!isValidTime(d.reminder.time)) errors['reminder.time'] = 'timeInvalid';
   return errors;
 }
 

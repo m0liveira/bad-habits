@@ -100,3 +100,9 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - [ ] Restore puts the habit back on Home at the same level — pending author
 - [ ] The read-only detail has no Edit or log buttons — pending author
 - [ ] Restart opens a prefilled form; the Restart and Restore buttons are comfortable thumb targets — pending author
+
+## Task 21: Settings screen (Pixel, light and dark; screenshots to `docs/screenshots/settings-*.png`)
+
+- [ ] Switching theme recolors every tab instantly — pending author
+- [ ] Captions ("Applies to new habits.", "Only if something is still unlogged.") are readable in both themes — pending author
+- [ ] The evening check switch has a TalkBack label ("Evening check") — pending author
