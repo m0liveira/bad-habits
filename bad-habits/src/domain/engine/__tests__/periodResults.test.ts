@@ -83,8 +83,8 @@ describe('classifyPeriod', () => {
     const range = periodRangeFor('2026-11-24', 'week', 1);
     expect(classifyPeriod({ range, habit, windows, today })).toBe('skipped');
   });
-  it('warms up a weekly period containing a mid-week restore after an earlier archive', () => {
-    const windows = statusWindows([dec('archived', '2026-11-03'), dec('restored', '2026-11-12')]);
+  it('warms up a weekly period starting on the restore date when the archive ended in an earlier week', () => {
+    const windows = statusWindows([dec('archived', '2026-11-03'), dec('restored', '2026-11-09')]);
     const range = periodRangeFor('2026-11-12', 'week', 1);
     expect(classifyPeriod({ range, habit: makeHabit({ period: 'week' }), windows, today })).toBe(
       'warmup',
