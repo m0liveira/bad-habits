@@ -1,8 +1,18 @@
 // Gesture Handler installs native UI-runtime bindings on import, which do not exist in jest.
-// Extend this stand-in when code starts using Gesture or GestureDetector.
-jest.mock('react-native-gesture-handler', () => ({
-  GestureHandlerRootView: jest.requireActual<typeof import('react-native')>('react-native').View,
-}));
+// This stand-in has the root view, a chainable no-op Gesture.Pan() builder and a pass-through
+// GestureDetector; extend it when code uses other gestures.
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const builder = (): object =>
+    new Proxy(() => undefined, { get: () => builder, apply: () => builder() });
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: { Pan: builder },
+  };
+});
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),

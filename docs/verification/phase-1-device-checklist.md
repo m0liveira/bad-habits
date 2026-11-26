@@ -58,3 +58,17 @@ Create one habit of each kind (build up, cut down, fixed).
 - [ ] The Save bar sits above the gesture area — pending author
 - [ ] Delete is the only red element; the confirm dialog offers Cancel and Delete — pending author
 - [ ] Reminder days are 48dp thumb targets and the intention sentence reads correctly — pending author
+
+## Task 17: Habit detail (Pixel, light and dark; screenshots to `docs/screenshots/detail-*.png`)
+
+Check Read (build up), Gym (weekly) and Drinks (cut down).
+
+- [ ] The staircase reads correctly for each habit; Drinks descends left to right — pending author
+- [ ] The "You are here" outline is visible in dark mode — pending author
+- [ ] Miss cells are hollow clay rings with no cross and no red — pending author
+- [ ] Level-up chevrons are visible on the level-up day — pending author
+- [ ] Today is outlined — pending author
+- [ ] Calendar cells are at least 44dp; the month arrows are usable with TalkBack — pending author
+- [ ] Swiping the calendar left and right changes the month without fighting the page scroll — pending author
+- [ ] Gym shows dotted days and a result mark at the end of each week row — pending author
+- [ ] The next-level meter reads "4 of 14 good days toward the next level" in TalkBack — pending author

@@ -1,0 +1,133 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
+import type { ISODate } from '@/domain/types';
+import { useLogAction } from '@/features/logging/useLogAction';
+import { toCardModel } from '@/features/home/homeModel';
+import { selectHabitState } from '@/state/selectors';
+import { useAppStore } from '@/state/store';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
+import { Text } from '@/ui/Text';
+import { Touchable } from '@/ui/Touchable';
+import { Calendar } from './Calendar';
+import { Journey } from './Journey';
+import { NextLevelMeter } from './NextLevelMeter';
+import { PeriodBox } from './PeriodBox';
+import { StreakRow } from './StreakRow';
+
+/** The habit's story: why, journey, next level, this period, calendar and streaks. */
+export function DetailScreen(p: { habitId: string; readOnly?: boolean }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { colors, radius, size, space } = useTheme();
+  const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
+  const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
+  const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
+  const today = useAppStore((s) => s.today);
+  const currency = useAppStore((s) => s.settings.currency);
+  const { quickLog, sheet } = useLogAction(p.habitId);
+  const [selectedDay, setSelectedDay] = useState<ISODate | null>(null);
+  const model = useMemo(
+    () => (habit && state?.current ? toCardModel(habit, state, t, currency) : null),
+    [habit, state, t, currency],
+  );
+
+  const back = (
+    <Touchable
+      accessibilityRole="button"
+      accessibilityLabel={t('detail.back')}
+      onPress={() => router.back()}
+      style={{ alignItems: 'center', justifyContent: 'center' }}
+    >
+      <ArrowLeft size={size.icon} strokeWidth={1.75} color={colors.ink} />
+    </Touchable>
+  );
+  if (!habit || !state || !logs) {
+    return (
+      <Screen>
+        {back}
+        <Text style={{ paddingTop: space.lg }}>{t('detail.notFound')}</Text>
+      </Screen>
+    );
+  }
+
+  const note =
+    state.consecutiveMisses === 2
+      ? t('moments.counterReset')
+      : state.lastClosedResult === 'miss'
+        ? t('moments.afterMiss')
+        : null;
+
+  return (
+    <Screen>
+      <ScrollView
+        contentContainerStyle={{ gap: space.xl, paddingTop: space.sm, paddingBottom: space['2xl'] }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          {back}
+          <Text variant="title" numberOfLines={2} accessibilityRole="header" style={{ flex: 1 }}>
+            {`${habit.emoji} ${habit.name}`}
+          </Text>
+          {p.readOnly ? null : (
+            <Touchable
+              accessibilityRole="button"
+              accessibilityLabel={t('detail.edit')}
+              onPress={() => router.push(`/habit/${habit.id}/edit`)}
+              style={{ alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text color="primary" variant="label">
+                {t('detail.edit')}
+              </Text>
+            </Touchable>
+          )}
+        </View>
+        {habit.why || habit.identity ? (
+          <View style={{ gap: space.xs }}>
+            {habit.why ? <Text variant="why">{habit.why}</Text> : null}
+            {habit.identity ? <Text color="inkMuted">{habit.identity}</Text> : null}
+          </View>
+        ) : null}
+        <Journey habit={habit} state={state} currency={currency} />
+        {state.kind === 'fixed' ? null : <NextLevelMeter state={state} />}
+        {note ? (
+          <View
+            style={{
+              gap: space.xs,
+              padding: space.lg,
+              borderRadius: radius.md,
+              backgroundColor: colors.surfaceSunken,
+            }}
+          >
+            <Text>{note}</Text>
+            {habit.why ? <Text variant="why">{habit.why}</Text> : null}
+          </View>
+        ) : null}
+        {model ? (
+          <PeriodBox
+            model={model}
+            period={state.period}
+            onLog={p.readOnly ? undefined : quickLog}
+          />
+        ) : null}
+        <View>
+          <SectionHeader title={t('detail.history')} />
+          <Calendar
+            habit={habit}
+            state={state}
+            logs={logs}
+            today={today}
+            selected={selectedDay}
+            onDayPress={setSelectedDay}
+          />
+        </View>
+        <StreakRow period={state.period} current={state.streak.current} best={state.streak.best} />
+      </ScrollView>
+      {p.readOnly ? null : sheet}
+    </Screen>
+  );
+}
