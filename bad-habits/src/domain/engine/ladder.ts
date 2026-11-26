@@ -6,7 +6,7 @@ const CUT_DOWN_STEPS = 5;
 
 function nearestUnit(value: number, measure: Measure): number {
   const unit = ROUNDING_UNIT[measure];
-  return Math.round(value / unit) * unit;
+  return Math.round(value / unit + EPSILON) * unit;
 }
 
 /** Round to the nearest rounding unit; positive values never drop below one unit. */
@@ -59,7 +59,7 @@ export function ladderFor(kind: Kind, measure: Measure, revision: Revision): num
       const finalGoal = required(revision.finalGoal, 'finalGoal');
       const start =
         revision.startTarget ??
-        ((revision.startPercent ?? DEFAULT_START_PERCENT) / 100) * finalGoal;
+        ((revision.startPercent ?? DEFAULT_START_PERCENT) * finalGoal) / 100;
       return buildUpLadder(start, finalGoal, measure);
     }
   }

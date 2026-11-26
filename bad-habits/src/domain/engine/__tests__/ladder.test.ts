@@ -21,6 +21,9 @@ describe('buildUpLadder', () => {
   it('caps the last step at the final goal', () => {
     expect(buildUpLadder(9, 30, 'minutes')).toEqual([9, 15, 21, 27, 30]);
   });
+  it('caps rounded levels at the final goal', () => {
+    expect(buildUpLadder(2.6, 3, 'count')).toEqual([3]);
+  });
   it('continues from a higher start', () => {
     expect(buildUpLadder(30, 60, 'minutes')).toEqual([30, 42, 54, 60]);
   });
@@ -33,6 +36,9 @@ describe('buildUpLadder', () => {
 });
 
 describe('cutDownLadder', () => {
+  it('works for money in cents', () => {
+    expect(cutDownLadder(20000, 0, 'money')).toEqual([16000, 12000, 8000, 4000, 0]);
+  });
   it('descends in five steps', () => {
     expect(cutDownLadder(5, 0, 'count')).toEqual([4, 3, 2, 1, 0]);
   });
@@ -45,6 +51,18 @@ describe('cutDownLadder', () => {
 });
 
 describe('ladderFor', () => {
+  it('rounds the .5 boundary up for a 70% start', () => {
+    const rev = makeRevision({ finalGoal: 45, startPercent: 70 });
+    expect(ladderFor('build_up', 'count', rev)[0]).toBe(32);
+  });
+  it('rounds the .5 boundary up for money at a 70% start', () => {
+    const rev = makeRevision({ finalGoal: 2500, startPercent: 70 });
+    expect(ladderFor('build_up', 'money', rev)[0]).toBe(2000);
+  });
+  it('falls back to the default start percent', () => {
+    const rev = makeRevision({ finalGoal: 30, startPercent: null, startTarget: null });
+    expect(ladderFor('build_up', 'minutes', rev)).toEqual([6, 12, 18, 24, 30]);
+  });
   it('derives build up from start percent', () => {
     const rev = makeRevision({ finalGoal: 30, startPercent: 20 });
     expect(ladderFor('build_up', 'minutes', rev)).toEqual([6, 12, 18, 24, 30]);
