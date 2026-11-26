@@ -274,4 +274,20 @@ describe('app store', () => {
     const results = selectHabitState(store.getState(), id).periods.map((p) => p.result);
     expect(results.slice(2, 4)).toEqual(['skipped', 'skipped']);
   });
+
+  it.each([0, -3, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects the log value %p without writing',
+    (value) => {
+      const { store, repo } = setup();
+      const id = store.getState().createHabit(read30);
+      const entry = store.getState().logEntry(id, 6);
+      const removed = store.getState().deleteLog(id, entry.id);
+      expect(() => store.getState().logEntry(id, value)).toThrow(RangeError);
+      expect(() => store.getState().restoreLog({ ...removed, value })).toThrow(RangeError);
+      store.getState().restoreLog(removed);
+      expect(() => store.getState().editLog(id, entry.id, value)).toThrow(RangeError);
+      expect(repo.loadAll()[0].logs.map((l) => l.value)).toEqual([6]);
+      expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([6]);
+    },
+  );
 });

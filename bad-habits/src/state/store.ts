@@ -47,6 +47,7 @@ export interface AppState {
   refreshToday(): void;
   createHabit(draft: HabitDraft): string;
   updateHabit(id: string, draft: HabitDraft): void;
+  /** logEntry, editLog and restoreLog throw a RangeError unless the value is a positive integer. */
   logEntry(habitId: string, value: number, date?: ISODate): LogEntry;
   editLog(habitId: string, logId: string, value: number): void;
   deleteLog(habitId: string, logId: string): LogEntry;
@@ -63,6 +64,13 @@ export interface AppState {
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
+
+/** Log values are whole storage units (minutes, counts, cents) above zero. */
+function assertLogValue(value: number): void {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new RangeError(`A log value must be a positive integer, got ${value}`);
+  }
+}
 
 const byDate = (a: LogEntry, b: LogEntry): number =>
   a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
@@ -219,6 +227,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
 
       logEntry(habitId, value, date) {
         // A resumed app may still hold yesterday; log on the real today.
+        assertLogValue(value);
         get().refreshToday();
         const bundle = get().bundles[habitId];
         if (!bundle) throw new RangeError(`Unknown habit: ${habitId}`);
@@ -239,6 +248,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       editLog(habitId, logId, value) {
+        assertLogValue(value);
         const bundle = bundleOf(habitId);
         if (!bundle.logs.some((l) => l.id === logId)) throw new Error(`Unknown log: ${logId}`);
         repo.updateLog(logId, value);
@@ -258,6 +268,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       restoreLog(entry) {
+        assertLogValue(entry.value);
         const bundle = bundleOf(entry.habitId);
         repo.addLog(entry);
         putBundle({ ...bundle, logs: [...bundle.logs, entry].sort(byDate) });
