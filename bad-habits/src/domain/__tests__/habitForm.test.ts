@@ -27,6 +27,11 @@ describe('previewFor', () => {
     ]);
   });
 
+  it('never estimates ~0 weeks for a short fixed goal', () => {
+    const short = { ...fixedBase, target: 10, endless: false, finalTotal: 30 };
+    expect(previewFor(short)?.estimatedWeeks).toBe(1);
+  });
+
   it('returns null while the draft has no final goal', () => {
     expect(previewFor(emptyDraft)).toBeNull();
   });

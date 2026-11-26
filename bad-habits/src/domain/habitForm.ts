@@ -129,10 +129,11 @@ export function draftToRevisionFields(
   };
 }
 
+/** Rough weeks for a number of periods; any work at all reads as at least one week. */
 function periodsToWeeks(periods: number, period: Period): number {
-  if (period === 'day') return Math.round(periods / 7);
-  if (period === 'week') return Math.round(periods);
-  return Math.round(periods * WEEKS_PER_MONTH);
+  const weeks =
+    period === 'day' ? periods / 7 : period === 'week' ? periods : periods * WEEKS_PER_MONTH;
+  return periods > 0 ? Math.max(1, Math.round(weeks)) : 0;
 }
 
 const PREVIEW_FIELDS: (keyof HabitDraft)[] = [

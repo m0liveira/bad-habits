@@ -127,8 +127,15 @@ describe('stepProgress with a counter kept across a revision', () => {
   });
 
   it('level_down clears a non-zero counter', () => {
-    const { state } = run([...rep('good', 3), ...rep('miss', 3)], { from: at(2) });
-    expect(state).toMatchObject({ levelIndex: 1, counter: 0 });
+    const from: ProgressState = {
+      ...initialProgress,
+      levelIndex: 2,
+      counter: 5,
+      consecutiveMisses: 2,
+    };
+    const out = stepProgress(from, 'miss', { ladderLength: 5, period: 'day' });
+    expect(out.event).toBe('level_down');
+    expect(out.state).toMatchObject({ levelIndex: 1, counter: 0, consecutiveMisses: 0 });
   });
 });
 
