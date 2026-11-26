@@ -48,8 +48,24 @@ export interface Repository {
 
 const { habits, habitRevisions, reminders, logs, decisions, settings } = schema;
 
+/**
+ * How many repository transactions are open per database. expo-sqlite's drizzle session issues a
+ * raw BEGIN, so a nested `db.transaction` throws; inner calls join the outer one instead.
+ */
+const openDepth = new WeakMap<Db, number>();
+
 export function createRepository(db: Db): Repository {
-  const transaction = <T>(fn: () => T): T => db.transaction(() => fn());
+  /** Re-entrant: only the outermost call opens a database transaction. */
+  const transaction = <T>(fn: () => T): T => {
+    const depth = openDepth.get(db) ?? 0;
+    if (depth > 0) return fn();
+    openDepth.set(db, 1);
+    try {
+      return db.transaction(() => fn());
+    } finally {
+      openDepth.delete(db);
+    }
+  };
 
   const upsertReminder = (reminder: Reminder): void => {
     const row = reminderToRow(reminder);

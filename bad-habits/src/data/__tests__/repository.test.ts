@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { createRepository, type Repository } from '../repository';
 import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../test/factories';
-import { createTestDb } from '../../../test/testDb';
+import { createExpoLikeTestDb, createTestDb } from '../../../test/testDb';
 import type { Reminder } from '@/domain/types';
 
 const reminder: Reminder = {
@@ -142,5 +142,42 @@ describe('repository', () => {
 
   it('returns the transaction result', () => {
     expect(repo.transaction(() => 42)).toBe(42);
+  });
+});
+
+describe('repository on expo-like (non-nesting) transactions', () => {
+  it('runs a multi-write method inside an outer transaction with a single BEGIN', () => {
+    const expo = createExpoLikeTestDb();
+    const r = createRepository(expo.db);
+    r.createHabit(makeHabit(), makeRevision(), reminder);
+    const before = expo.calls();
+    r.transaction(() => {
+      r.updateHabitMeta('habit-1', { name: 'Reading' });
+      r.addRevision(makeRevision({ id: 'rev-2', effectiveFrom: '2026-11-08', finalGoal: 40 }));
+      r.upsertReminder(reminder);
+    });
+    expect(expo.calls() - before).toBe(1);
+    expect(r.loadAll()[0].revisions.map((rev) => rev.finalGoal)).toEqual([30, 40]);
+  });
+
+  it('nests createHabit inside an outer transaction and rolls both back on error', () => {
+    const expo = createExpoLikeTestDb();
+    const r = createRepository(expo.db);
+    expect(() =>
+      r.transaction(() => {
+        r.createHabit(makeHabit(), makeRevision(), reminder);
+        throw new Error('boom');
+      }),
+    ).toThrow('boom');
+    expect(r.loadAll()).toEqual([]);
+    expect(expo.calls()).toBe(1);
+  });
+
+  it('opens its own transaction for a standalone multi-write call', () => {
+    const expo = createExpoLikeTestDb();
+    const r = createRepository(expo.db);
+    r.createHabit(makeHabit(), makeRevision(), null);
+    r.addRevision(makeRevision({ id: 'rev-2', effectiveFrom: '2026-11-08' }));
+    expect(expo.calls()).toBe(2);
   });
 });

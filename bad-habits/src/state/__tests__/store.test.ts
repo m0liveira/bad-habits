@@ -238,4 +238,21 @@ describe('app store', () => {
     store.getState().deleteHabit(id);
     expect(store.getState().acks[id]).toBeUndefined();
   });
+
+  it('leaves in-memory state unchanged when a repository write fails', () => {
+    const { store, repo } = setup();
+    const id = store.getState().createHabit(read30);
+    const bundle = store.getState().bundles[id];
+    repo.addLog = () => {
+      throw new Error('disk full');
+    };
+    repo.addRevision = () => {
+      throw new Error('disk full');
+    };
+    expect(() => store.getState().logEntry(id, 6)).toThrow('disk full');
+    expect(() => store.getState().updateHabit(id, { ...read30, finalGoal: 40 })).toThrow(
+      'disk full',
+    );
+    expect(store.getState().bundles[id]).toBe(bundle);
+  });
 });
