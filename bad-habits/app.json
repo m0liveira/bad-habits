@@ -4,6 +4,7 @@
     "slug": "bad-habits",
     "scheme": "badhabits",
     "version": "1.0.0",
+    "backgroundColor": "#F6F1E7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -13,8 +14,9 @@
     },
     "android": {
       "package": "dev.badhabits.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F6F1E7",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -29,7 +31,14 @@
       "expo-sqlite",
       "expo-notifications",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#F6F1E7",
+          "resizeMode": "contain"
+        }
+      ],
       "expo-localization",
       "expo-asset"
     ]

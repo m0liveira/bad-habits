@@ -1,17 +1,47 @@
 # Phase 1 device verification checklist
 
-Run on the author's Google Pixel (Expo Go / EAS internal APK). Status of every item is pending author.
+Every item is **pending author**: only the author's Pixel and Expo account can run these. Record pass/fail next to each item, and put screenshots in `docs/screenshots/` as named in each section.
 
-## Milestone 0: Scaffold
+## How to run
+
+From `bad-habits/`:
+
+1. Log in once: `npx eas-cli login`.
+2. Development build (needed for notification actions and `/dev/gallery`): `npx eas-cli build --profile development --platform android`, install it on the Pixel, then `npx expo start --dev-client`.
+3. Preview APK (the release-like check): `npx eas-cli build --profile preview --platform android`, install the APK.
+4. iOS: `npm start` and open the project in Expo Go on an iPhone; confirm Home renders without errors (spec section 3). No iOS EAS build is needed in phase 1.
+5. Test in light and dark themes. Airplane mode on for the whole run (the app is offline).
+
+Record here: date ____, Pixel model ____, Android version ____, build used ____.
+
+## A. Spec section 2 goal walkthrough (on the installed APK, both themes, airplane mode)
+
+- [ ] Create the four sample habits: Read (build up), Gym (weekly count), Drinks (cut down), Save (money, fixed)
+- [ ] Quick log each of them from Home
+- [ ] Backfill yesterday from the day sheet
+- [ ] Edit Read's goal
+- [ ] Archive and restore Gym
+- [ ] Get a level-up through the `__DEV__` seed (`/dev/gallery`, "Seed level-up and finish habits")
+- [ ] Finish, then "Level up", and separately "Mark as completed"
+- [ ] Reminder plus notification action with the app killed (see Notifications below)
+- [ ] Evening check
+- [ ] Reduced motion (Android "Remove animations")
+- [ ] Font scale 1.3x, nothing clips
+- [ ] TalkBack pass on Home and Detail
+- [ ] Offline throughout: no network error or spinner anywhere
+
+## B. Per-screen checks
+
+### Milestone 0: Scaffold
 
 - [ ] Placeholder screen renders in Expo Go on the Pixel with no red box — pending author
 
-## Milestone 3: Theme
+### Milestone 3: Theme
 
 - [ ] Lora headings and the italic "why" text render with no fallback-font flash on launch — pending author
 - [ ] Light and dark themes are both readable (text, borders, primary buttons) — pending author
 
-## Milestone 3: UI primitives (open `badhabits:///dev/gallery`, Expo Go, dev build)
+### Milestone 3: UI primitives (open `badhabits:///dev/gallery`, Expo Go, dev build)
 
 Take screenshots into `docs/screenshots/m3-gallery-light.png` and `m3-gallery-dark.png`. In light and dark:
 
@@ -25,14 +55,14 @@ Take screenshots into `docs/screenshots/m3-gallery-light.png` and `m3-gallery-da
 - [ ] With Android "Remove animations" on, the button and bar jump to their final state — pending author
 - [ ] With the largest font size, nothing clips — pending author
 
-## Task 14: App shell (Expo Go, dev build)
+### Task 14: App shell (Expo Go, dev build)
 
 - [ ] Cold start shows the splash, then the tabs, with no flash of a fallback font — pending author
 - [ ] Tab bar (Habits, Completed, Settings) sits above the gesture bar — pending author
 - [ ] Switching system dark mode recolors the tab bar and screens immediately — pending author
 - [ ] Migrations apply on first launch (fresh install opens without an error screen) — pending author
 
-## Task 15: Home screen (Pixel, light and dark; screenshots to `docs/screenshots/home-light.png` and `home-dark.png`)
+### Task 15: Home screen (Pixel, light and dark; screenshots to `docs/screenshots/home-light.png` and `home-dark.png`)
 
 Seed four habits (Read, Gym, Drinks, Save) via the app.
 
@@ -46,7 +76,7 @@ Seed four habits (Read, Gym, Drinks, Save) via the app.
 - [ ] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" — pending author
 - [ ] Cut-down +1 shows the kind note followed by the why, above the tab bar — pending author
 
-## Task 16: Create / Edit form (Pixel, light and dark; screenshots to `docs/screenshots/form-*.png`)
+### Task 16: Create / Edit form (Pixel, light and dark; screenshots to `docs/screenshots/form-*.png`)
 
 Create one habit of each kind (build up, cut down, fixed).
 
@@ -59,7 +89,7 @@ Create one habit of each kind (build up, cut down, fixed).
 - [ ] Delete is the only red element; the confirm dialog offers Cancel and Delete — pending author
 - [ ] Reminder days are 48dp thumb targets and the intention sentence reads correctly — pending author
 
-## Task 17: Habit detail (Pixel, light and dark; screenshots to `docs/screenshots/detail-*.png`)
+### Task 17: Habit detail (Pixel, light and dark; screenshots to `docs/screenshots/detail-*.png`)
 
 Check Read (build up), Gym (weekly) and Drinks (cut down).
 
@@ -73,7 +103,7 @@ Check Read (build up), Gym (weekly) and Drinks (cut down).
 - [ ] Gym shows dotted days and a result mark at the end of each week row — pending author
 - [ ] The next-level meter reads "4 of 14 good days toward the next level" in TalkBack — pending author
 
-## Task 18: Day sheet (Pixel, light and dark; screenshots to `docs/screenshots/day-sheet-*.png`)
+### Task 18: Day sheet (Pixel, light and dark; screenshots to `docs/screenshots/day-sheet-*.png`)
 
 - [ ] Backfilling yesterday on a habit with a miss turns the miss ring into a hit and the level meter updates immediately — pending author
 - [ ] The Undo snackbar sits above the tab bar and gesture area, and stays after the sheet closes — pending author
@@ -81,7 +111,7 @@ Check Read (build up), Gym (weekly) and Drinks (cut down).
 - [ ] Entry delete buttons are 48dp thumb targets; TalkBack reads "Delete entry 6 min" — pending author
 - [ ] Calendar cells read "today" and "not counted" in TalkBack — pending author
 
-## Task 19: Moments (Pixel, light and dark; screenshots to `docs/screenshots/moments-*.png`)
+### Task 19: Moments (Pixel, light and dark; screenshots to `docs/screenshots/moments-*.png`)
 
 Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish habits" to create a just-leveled and a just-finished habit.
 
@@ -93,7 +123,7 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - [ ] After "Mark as completed" the habit is gone from Home and appears in Completed — pending author
 - [ ] A cut-down habit shows "Keep guarding" instead of "Level up" — pending author
 
-## Task 20: Completed screen (Pixel, light and dark; screenshots to `docs/screenshots/completed-*.png`)
+### Task 20: Completed screen (Pixel, light and dark; screenshots to `docs/screenshots/completed-*.png`)
 
 - [ ] The screen reads as a quiet shelf with no badges or trophies — pending author
 - [ ] The why is readable in italics on each finished card — pending author
@@ -101,13 +131,13 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 - [ ] The read-only detail has no Edit or log buttons — pending author
 - [ ] Restart opens a prefilled form; the Restart and Restore buttons are comfortable thumb targets — pending author
 
-## Task 21: Settings screen (Pixel, light and dark; screenshots to `docs/screenshots/settings-*.png`)
+### Task 21: Settings screen (Pixel, light and dark; screenshots to `docs/screenshots/settings-*.png`)
 
 - [ ] Switching theme recolors every tab instantly — pending author
 - [ ] Captions ("Applies to new habits.", "Only if something is still unlogged.") are readable in both themes — pending author
 - [ ] The evening check switch has a TalkBack label ("Evening check") — pending author
 
-## Task 22: Reminders, notification actions and the evening check (Pixel development build: `eas build --profile development --platform android`, then `npx expo start --dev-client`)
+### Task 22: Reminders, notification actions and the evening check (Pixel development build: `eas build --profile development --platform android`, then `npx expo start --dev-client`)
 
 - [ ] (a) Set a reminder 2 minutes ahead: it arrives with the intention text ("I will read at 21:00 after dinner, on the couch.") and a "Done" button (a count habit shows "+1") — pending author
 - [ ] (b) With the app **swiped away**, tap "Done" on a reminder, then reopen the app: today is logged once and no duplicate appears — pending author
@@ -120,3 +150,10 @@ Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish hab
 ### iOS smoke (Expo Go)
 
 - [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) — pending author
+
+## C. Open questions for the author to decide after the device run
+
+- (b) Killed-app notification action: record the result above. If it fails, flip the fallback flag `ANDROID_ACTIONS_OPEN_APP = true` in `bad-habits/src/notifications/categories.ts` and note it in the README.
+- Should a second "+1" tap on the same delivered notification count? Today it is de-duplicated (dropped). Check on the device whether Android keeps the notification after an action, then decide.
+- Money input "1.234" currently parses as 1.23 (a single "." is a decimal separator); euro or pt-BR users may mean 1234. Decide whether to change it.
+- The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch.

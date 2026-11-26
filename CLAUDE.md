@@ -33,27 +33,42 @@ npm run typecheck              # tsc --noEmit
 npm run lint                   # eslint .
 npm run format / format:check  # prettier
 npm test                       # jest (jest-expo preset)
+npm test -- --coverage         # CI also expects src/domain/engine >= 95% lines
 npx jest src/domain/engine/__tests__/periods.test.ts   # one file
-npx jest -t "name of test"                             # one test by name
+npx jest path -t "name of test"                        # one test by name
 npx cross-env TZ=Europe/Lisbon npx jest src/domain     # timezone run, as in CI (also America/Sao_Paulo)
 npm run db:generate            # drizzle-kit generate (migrations; never hand-edit drizzle/)
+npx expo export --platform android   # checks the bundle compiles; may rewrite tsconfig.json, revert that
 ```
 
 From the repo root: `python design-system/bad-habits/contrast.py` (WCAG contrast check of the tokens; CI runs it).
+
+EAS profiles are in `bad-habits/eas.json` (development client, preview APK, production placeholder); builds need the author's Expo account.
 
 ## Architecture
 
 Approach A from the spec: **all habit state is recomputed from history.**
 
+- `index.ts` is the app entry (`main` in package.json). It imports `src/notifications/backgroundTask` before `expo-router/entry`, because Android runs the bundle headless for a notification action and no route is loaded then. Keep that import first.
 - `src/domain/`: pure TypeScript. `types.ts`, `constants.ts`, `engine/` (periods, ladders, period judging, progression/miss rules, streaks, `evaluate()` → `HabitState`), `habitForm.ts`. ESLint blocks it from importing React, React Native, Expo, Drizzle or any other app layer (`eslint.config.js`). Keep it that way.
-- `src/data/`: SQLite via expo-sqlite + Drizzle. It stores only habits, revisions, reminders, logs, decisions and settings, never derived state. All writes go through the `Repository` interface. Tests use better-sqlite3 in memory with the same migrations.
-- `src/state/`: a Zustand store that loads bundles, writes through the repository, and exposes memoized `evaluate()` results. It refreshes `today` on foreground and at midnight.
+- `src/data/`: SQLite via expo-sqlite + Drizzle. It stores only habits, revisions, reminders, logs, decisions and settings, never derived state. All writes go through the `Repository` interface.
+- `src/state/`: a Zustand store that loads bundles, writes through the repository, and exposes memoized `evaluate()` results. It refreshes `today` on foreground and at midnight (`useDayRollover`).
+- `src/app/`: app wiring used by the route files: `AppProviders`, `StartupGate` (fonts, migrations, store load before any screen), `AppStack`, `NotificationsBridge`.
 - `src/theme/`, `src/ui/`: tokens from `../design-system/bad-habits/tokens.json`, accessed through `useTheme()`, plus token-driven primitives. No raw hex or ad-hoc font sizes in components.
-- `src/features/<screen>/` and the thin route files in `app/` (Expo Router): Home, Detail, Create/Edit, Completed, Settings, moments. `src/notifications/`: reminders, notification actions, evening check. `src/i18n/`: every user-facing string.
+- `src/features/<screen>/` (home, detail, habitForm, logging, moments, completed, settings) and the thin route files in `app/` (Expo Router). Each feature keeps its pure view-model in a `*Model.ts` next to the components.
+- `src/notifications/`: reminder planning (`plan.ts`), scheduling and sync, the notification categories/actions, the background task and the evening check. `src/i18n/`: every user-facing string. `src/dev/`: `__DEV__` seed helpers.
+
+## Testing
+
+- Tests sit in `__tests__/` next to the code. Shared helpers are in `bad-habits/test/`: `renderWithProviders`, `fakeRepository` (in-memory `Repository`), `factories` and `testDb` (better-sqlite3 in memory with the real migrations).
+- React Native Testing Library v14: `render`, `fireEvent` and friends are async, so `await` them.
+- `jest.setup.ts` mocks gesture-handler, `@gorhom/bottom-sheet` (content mounts between `present()` and `dismiss()`), expo-notifications, expo-task-manager, expo-haptics and expo-crypto. Screens that depend on focus mock `useIsFocused`.
 
 Rules the code relies on:
 - Dates are local `YYYY-MM-DD` strings. Date math uses `Date.UTC`/`getUTC*` on calendar dates, never by adding milliseconds, so results don't depend on the device timezone.
 - Minutes are stored as integers and money as integer cents. Currency is display only.
+- State is derived only by `evaluate()`; never persist or cache derived fields. Every write goes through `Repository`.
+- Migrations come only from `npm run db:generate`; never hand-edit `drizzle/`.
 - Engine thresholds and ladder rules live in `src/domain/constants.ts` and spec §5. Change them there, with tests.
 - Copy is kind and never shaming (MASTER §7). Misses use the `miss` token, never red. `danger` is only for destructive actions.
 
