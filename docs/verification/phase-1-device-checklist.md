@@ -12,23 +12,23 @@ From `bad-habits/`:
 4. iOS: `npm start` and open the project in Expo Go on an iPhone; confirm Home renders without errors (spec section 3). No iOS EAS build is needed in phase 1.
 5. Test in light and dark themes. Airplane mode on for the whole run (the app is offline).
 
-Record here: date ____, Pixel model ____, Android version ____, build used ____.
+Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used Development build version 1.0.0.
 
 ## A. Spec section 2 goal walkthrough (on the installed APK, both themes, airplane mode)
 
-- [ ] Create the four sample habits: Read (build up), Gym (weekly count), Drinks (cut down), Save (money, fixed)
-- [ ] Quick log each of them from Home
+- [x] Create the four sample habits: Read (build up), Gym (weekly count), Drinks (cut down), Save (money, fixed) (pass)
+- [ ] Quick log each of them from Home (Fail)
 - [ ] Backfill yesterday from the day sheet
-- [ ] Edit Read's goal
-- [ ] Archive and restore Gym
+- [x] Edit Read's goal (pass)
+- [x] Archive and restore Gym (pass)
 - [ ] Get a level-up through the `__DEV__` seed (`/dev/gallery`, "Seed level-up and finish habits")
 - [ ] Finish, then "Level up", and separately "Mark as completed"
 - [ ] Reminder plus notification action with the app killed (see Notifications below)
 - [ ] Evening check
-- [ ] Reduced motion (Android "Remove animations")
+- [x] Reduced motion (Android "Remove animations") (pass)
 - [ ] Font scale 1.3x, nothing clips
 - [ ] TalkBack pass on Home and Detail
-- [ ] Offline throughout: no network error or spinner anywhere
+- [x] Offline throughout: no network error or spinner anywhere (pass)
 
 ## B. Per-screen checks
 
