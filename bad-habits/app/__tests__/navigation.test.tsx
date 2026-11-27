@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { AppProviders } from '@/app/AppProviders';
-import { AppStack } from '@/app/AppStack';
+import { AppProviders } from '@/shell/AppProviders';
+import { AppStack } from '@/shell/AppStack';
 import { initI18n } from '@/i18n';
 import type { Clock } from '@/lib/clock';
 import { createAppStore } from '@/state/store';

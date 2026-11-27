@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import { AppProviders } from '@/app/AppProviders';
-import { AppStack } from '@/app/AppStack';
-import { NotificationsBridge } from '@/app/NotificationsBridge';
-import { StartupGate } from '@/app/StartupGate';
+import { AppProviders } from '@/shell/AppProviders';
+import { AppStack } from '@/shell/AppStack';
+import { NotificationsBridge } from '@/shell/NotificationsBridge';
+import { StartupGate } from '@/shell/StartupGate';
 import { db, useDbMigrations } from '@/data/client';
 import { createRepository } from '@/data/repository';
 import { initI18n } from '@/i18n';
