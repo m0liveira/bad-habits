@@ -1,5 +1,6 @@
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { screen } from '@testing-library/react-native';
+import { palettes } from '@/theme/tokens';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { Field } from '../Field';
 import { TextField } from '../TextField';
@@ -30,5 +31,16 @@ describe('Field', () => {
     expect(screen.getByLabelText('Name').props.accessibilityHint).toBeUndefined();
     await rerender(<TextField label="Name" value="" error="Give it a short name." />);
     expect(screen.getByLabelText('Name').props.accessibilityHint).toBe('Give it a short name.');
+  });
+
+  it('shows errors and the required mark in the error colour', async () => {
+    await renderWithProviders(
+      <TextField label="Name" required value="" error="Give your habit a name." />,
+    );
+    expect(StyleSheet.flatten(screen.getByText('Give your habit a name.').props.style).color).toBe(
+      palettes.light.error,
+    );
+    expect(screen.getByText('•')).toBeTruthy();
+    expect(screen.getByLabelText('Name, required')).toBeTruthy();
   });
 });

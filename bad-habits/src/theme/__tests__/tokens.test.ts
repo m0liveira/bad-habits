@@ -15,6 +15,7 @@ const colorTokens: ColorToken[] = [
   'behindText',
   'miss',
   'danger',
+  'error',
   'scrim',
 ];
 

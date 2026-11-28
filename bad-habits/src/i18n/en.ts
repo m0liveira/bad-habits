@@ -268,6 +268,7 @@ export const en = {
     cancel: 'Cancel',
     save: 'Save',
     delete: 'Delete',
+    required: 'required',
   },
   errors: {
     startupTitle: 'Something went wrong starting the app',

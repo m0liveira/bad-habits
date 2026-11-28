@@ -112,7 +112,7 @@ export function DaySheet(p: {
         </>
       )}
       {measure === 'check' && error ? (
-        <Text variant="caption" color="behindText">
+        <Text variant="caption" color="error">
           {error}
         </Text>
       ) : null}

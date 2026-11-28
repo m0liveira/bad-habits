@@ -13,7 +13,8 @@ def ratio(a, b):
 # (foreground, background, minimum): 4.5 for text, 3 for non-text UI
 PAIRS = [("ink", "bg", 4.5), ("ink", "surface", 4.5), ("inkMuted", "bg", 4.5), ("inkMuted", "surface", 4.5),
          ("inkMuted", "surfaceSunken", 4.5), ("primary", "surface", 4.5), ("onPrimary", "primary", 4.5),
-         ("behindText", "surface", 4.5), ("danger", "surface", 4.5), ("primary", "primarySoft", 3),
+         ("behindText", "surface", 4.5), ("danger", "surface", 4.5), ("error", "surface", 4.5), ("error", "bg", 4.5),
+         ("primary", "primarySoft", 3),
          ("primary", "track", 3), ("behind", "track", 3), ("miss", "surface", 3)]
 failed = False
 for mode, pal in tokens["color"].items():

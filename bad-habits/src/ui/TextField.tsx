@@ -11,6 +11,7 @@ export function TextField({
   label,
   error,
   helper,
+  required,
   style,
   input: Input = TextInput,
   ...rest
@@ -18,12 +19,13 @@ export function TextField({
   label: string;
   error?: string;
   helper?: string;
+  required?: boolean;
   /** Swap the input, e.g. a sheet-aware one so the keyboard pushes the sheet. */
   input?: ComponentType<TextInputProps>;
 }) {
   const { colors, radius, size, space, typography } = useTheme();
   return (
-    <Field label={label} error={error} helper={helper}>
+    <Field label={label} error={error} helper={helper} required={required}>
       <Input
         accessibilityLabel={label}
         allowFontScaling
@@ -35,7 +37,7 @@ export function TextField({
           {
             color: colors.ink,
             backgroundColor: colors.surface,
-            borderColor: error ? colors.behind : colors.border,
+            borderColor: error ? colors.error : colors.border,
             borderWidth: 1,
             borderRadius: radius.sm,
             minHeight: size.touchMin,

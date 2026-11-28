@@ -17,6 +17,7 @@ export type ColorToken =
   | 'behindText'
   | 'miss'
   | 'danger'
+  | 'error'
   | 'scrim';
 export type Palette = Record<ColorToken, string>;
 export type TypeVariant =

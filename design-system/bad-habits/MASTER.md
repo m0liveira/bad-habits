@@ -46,6 +46,7 @@ Semantic names only. Every pair below was checked against WCAG 2.x: text needs â
 | `behindText` | `#865A12` | `#E0B160` | "Behind pace" text | 5.7 / 8.1 on surface |
 | `miss` | `#A0644E` | `#CB8D76` | Miss markers (hollow ring), cut-down over-limit fill. Soft clay, never alarm red. | 4.47 / 5.8 on surface |
 | `danger` | `#A63A2B` | `#E37E6C` | **Only** destructive actions (Delete habit, delete log) | 6.1 / 5.7 on surface |
+| `error` | `#A5554A` | `#E89A8C` | Required marks and field errors: the softer red; `danger` stays for destructive actions | 5.0 / 7.2 on surface |
 | `scrim` | `rgba(27,24,20,0.45)` | `rgba(0,0,0,0.6)` | Behind sheets and dialogs | â€” |
 
 Rules:

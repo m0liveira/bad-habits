@@ -158,7 +158,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
         contentContainerStyle={{ gap: space.xl, paddingBottom: space['4xl'] }}
       >
         {saveFailed ? (
-          <Text color="behindText" accessibilityLiveRegion="polite">
+          <Text color="error" accessibilityLiveRegion="polite">
             {t('form.saveFailed')}
           </Text>
         ) : null}
