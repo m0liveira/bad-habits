@@ -208,12 +208,22 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           why: draft.why.trim() || null,
           identity: draft.identity.trim() || null,
         };
+        const inEffect = revisionToday(bundle);
+        const fields = draftToRevisionFields(draft);
+        const now = selectHabitState(get(), id);
+        // Past its first level, a new goal continues from today's target (as after a Level up on
+        // the finish screen) instead of rebuilding the ladder from the start percent.
+        const continues =
+          draft.kind === 'build_up' &&
+          inEffect.startTarget === null &&
+          now.levelIndex > 0 &&
+          fields.finalGoal !== inEffect.finalGoal;
         const revision: Revision = {
           id: uuid(),
           habitId: id,
           effectiveFrom: currentPeriodStart(bundle.habit),
-          startTarget: revisionToday(bundle).startTarget,
-          ...draftToRevisionFields(draft),
+          startTarget: continues ? now.currentTarget : inEffect.startTarget,
+          ...fields,
         };
         const reminder = reminderFromDraft(id, draft);
         repo.transaction(() => {

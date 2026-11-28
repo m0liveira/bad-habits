@@ -299,4 +299,39 @@ describe('app store', () => {
     expect(() => store.getState().editLog(id, entry.id, 1441)).toThrow(RangeError);
     expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([1440]);
   });
+
+  describe('editing a habit that has levelled up on its own', () => {
+    // Created 15 days ago, every day logged at the final goal: one level up (6 -> 12 min).
+    function levelled() {
+      const { store, clock } = setup('2026-11-11T09:00:00');
+      const id = store.getState().createHabit({ ...read30, startPercent: 20 });
+      for (let day = 11; day <= 25; day++) {
+        clock.set(`2026-11-${day}T09:00:00`);
+        store.getState().logEntry(id, 30);
+      }
+      clock.set('2026-11-26T09:00:00');
+      store.getState().refreshToday();
+      expect(selectHabitState(store.getState(), id).currentTarget).toBe(12);
+      return { store, id };
+    }
+
+    it('continues from the current target when the goal changes', () => {
+      const { store, id } = levelled();
+      store.getState().updateHabit(id, { ...read30, startPercent: 20, finalGoal: 60 });
+      const state = selectHabitState(store.getState(), id);
+      expect(state.currentTarget).toBe(12);
+      expect(store.getState().bundles[id].revisions.at(-1)?.startTarget).toBe(12);
+      // The journey still started at 6, for the finish summary.
+      expect(state.startTarget).toBe(6);
+    });
+
+    it('leaves the ladder alone when only the name changes', () => {
+      const { store, id } = levelled();
+      const before = selectHabitState(store.getState(), id);
+      store.getState().updateHabit(id, { ...read30, startPercent: 20, name: 'Reading' });
+      const after = selectHabitState(store.getState(), id);
+      expect(after.levelIndex).toBe(before.levelIndex);
+      expect(store.getState().bundles[id].revisions.at(-1)?.startTarget).toBeNull();
+    });
+  });
 });

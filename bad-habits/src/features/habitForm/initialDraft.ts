@@ -2,16 +2,27 @@ import { revisionInEffect } from '@/domain/engine';
 import type { HabitDraft } from '@/domain/habitForm';
 import { emptyDraft } from '@/domain/habitForm';
 import type { Revision } from '@/domain/types';
+import { selectHabitState } from '@/state/selectors';
 import type { AppState } from '@/state/store';
 
-/** The draft an edit starts from: the habit as it is now, using the revision in effect today. */
-function currentDraft(restart: HabitDraft, revisions: Revision[], today: string): HabitDraft {
+/**
+ * The draft an edit starts from: the habit as it is now, using the revision in effect today. A
+ * build-up habit past its first level continues from its current target, so the form shows that
+ * instead of a start percent.
+ */
+function currentDraft(
+  restart: HabitDraft,
+  revisions: Revision[],
+  today: string,
+  now: { levelIndex: number; currentTarget: number },
+): HabitDraft {
   const inEffect = revisionInEffect(revisions, today);
+  const continues = restart.kind === 'build_up' && now.levelIndex > 0;
   return {
     ...restart,
     finalGoal: inEffect.finalGoal ?? undefined,
     startPercent: inEffect.startPercent ?? restart.startPercent,
-    startTarget: inEffect.startTarget ?? undefined,
+    startTarget: inEffect.startTarget ?? (continues ? now.currentTarget : undefined),
     baseline: inEffect.baseline ?? undefined,
     limit: inEffect.limit ?? undefined,
     target: inEffect.target ?? undefined,
@@ -33,5 +44,7 @@ export function initialDraft(
   const bundle = state.bundles[id];
   if (!bundle) return null;
   const restart = state.restartDraft(id);
-  return p.mode === 'edit' ? currentDraft(restart, bundle.revisions, state.today) : restart;
+  return p.mode === 'edit'
+    ? currentDraft(restart, bundle.revisions, state.today, selectHabitState(state, id))
+    : restart;
 }

@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
 import { createAppStore, type AppState } from '@/state/store';
-import { makeHabit, makeRevision } from '../../../../test/factories';
+import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import CreateHabitScreen from '../../../../app/habit/new';
@@ -243,6 +243,42 @@ describe('HabitFormScreen', () => {
     expect(screen.getByText('30 → 42 → 54 → 60 min/day')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Start at')).toBeNull();
     expect(screen.getByText('Continues from your current level.')).toBeOnTheScreen();
+  });
+
+  it('continues from the current level after Level up on a finished habit', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ id: 'read', name: 'Read', createdOn: '2026-08-01' }),
+      makeRevision({ habitId: 'read', effectiveFrom: '2026-08-01', finalGoal: 30 }),
+      null,
+    );
+    // Every day logged at the final goal, so the habit has finished by today.
+    for (let d = new Date(2026, 7, 1); d < new Date(2026, 10, 26); d.setDate(d.getDate() + 1)) {
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      repo.addLog(makeLog(iso, 30, 'read'));
+    }
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    store.getState().chooseLevelUp('read', 60);
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+    expect(screen.queryByLabelText('Start at')).toBeNull();
+    expect(screen.getByText('Continues from your current level.')).toBeOnTheScreen();
+  });
+
+  it('continues from the current level after a level up on its own', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ id: 'read', name: 'Read', createdOn: '2026-11-11' }),
+      makeRevision({ habitId: 'read', effectiveFrom: '2026-11-11', finalGoal: 30 }),
+      null,
+    );
+    for (let day = 11; day <= 25; day++) repo.addLog(makeLog(`2026-11-${day}`, 30, 'read'));
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+    expect(screen.queryByLabelText('Start at')).toBeNull();
+    expect(screen.getByText('Continues from your current level.')).toBeOnTheScreen();
+    expect(screen.getByText('12 → 18 → 24 → 30 min/day')).toBeOnTheScreen();
   });
 
   it('shows a friendly message for a missing habit', async () => {
