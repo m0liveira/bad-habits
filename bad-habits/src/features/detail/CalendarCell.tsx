@@ -16,9 +16,17 @@ const STATE_TEXT = {
 } as const;
 
 /**
+ * Every column, blank or not, is a plain box taking exactly one seventh of the row; the day
+ * itself fills it from inside. A day's border or minimum touch width on the column itself
+ * makes it wider than a blank one, and a partial week then drifts off the full weeks.
+ */
+const column = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as const;
+
+/**
  * One day. Hit is a soft filled cell with a dot, miss a hollow `miss` ring (no cross, no red),
  * level-up a hit with chevrons, today a 2dp `ink` outline. Muted and future days fade.
  */
+
 export const CalendarCell = memo(function CalendarCell(p: {
   cell: DayCell;
   selected: boolean;
@@ -27,7 +35,7 @@ export const CalendarCell = memo(function CalendarCell(p: {
   const { t } = useTranslation();
   const { colors, radius, size, space } = useTheme();
   const { cell } = p;
-  if (cell.date === null) return <View style={{ flex: 1, height: size.calendarCellMin }} />;
+  if (cell.date === null) return <View style={[column, { height: size.calendarCellMin }]} />;
   const { date, state } = cell;
   const filled = state === 'hit' || state === 'levelUp';
   const ring = cell.isToday ? colors.ink : state === 'miss' ? colors.miss : 'transparent';
@@ -39,64 +47,69 @@ export const CalendarCell = memo(function CalendarCell(p: {
     cell.hasLogs ? t('detail.dayLogged') : null,
   ];
   return (
-    <Touchable
-      testID={`day-${date}`}
-      accessibilityRole="button"
-      accessibilityLabel={parts.filter(Boolean).join(', ')}
-      accessibilityState={{ disabled: !cell.tappable, selected: p.selected }}
-      disabled={!cell.tappable}
-      minSize={size.calendarCellMin}
-      hitSlop={0}
-      onPress={() => p.onPress(date)}
-      style={{
-        flex: 1,
-        height: size.calendarCellMin,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: radius.sm,
-        borderWidth: 2,
-        borderColor: ring,
-        backgroundColor: filled
-          ? colors.primarySoft
-          : p.selected
-            ? colors.surfaceSunken
-            : undefined,
-        opacity: state === 'future' ? 0.4 : state === 'muted' ? 0.5 : 1,
-      }}
-    >
-      <Text variant="caption" numeric color={state === 'muted' ? 'inkMuted' : 'ink'}>
-        {cell.label}
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, height: space.sm }}>
-        {filled ? (
-          <View
-            style={{
-              width: space.sm,
-              height: space.sm,
-              borderRadius: radius.pill,
-              backgroundColor: colors.primary,
-            }}
-          />
-        ) : null}
-        {state === 'levelUp' ? (
-          <ChevronsUp
-            testID="icon-level-up"
-            size={space.md}
-            strokeWidth={2}
-            color={colors.primary}
-          />
-        ) : null}
-        {cell.hasLogs && !filled ? (
-          <View
-            style={{
-              width: space.xs,
-              height: space.xs,
-              borderRadius: radius.pill,
-              backgroundColor: colors.ink,
-            }}
-          />
-        ) : null}
-      </View>
-    </Touchable>
+    <View style={column}>
+      <Touchable
+        testID={`day-${date}`}
+        accessibilityRole="button"
+        accessibilityLabel={parts.filter(Boolean).join(', ')}
+        accessibilityState={{ disabled: !cell.tappable, selected: p.selected }}
+        disabled={!cell.tappable}
+        minSize={size.calendarCellMin}
+        hitSlop={0}
+        onPress={() => p.onPress(date)}
+        style={{
+          alignSelf: 'stretch',
+          minWidth: 0,
+          height: size.calendarCellMin,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: radius.sm,
+          borderWidth: 2,
+          borderColor: ring,
+          backgroundColor: filled
+            ? colors.primarySoft
+            : p.selected
+              ? colors.surfaceSunken
+              : undefined,
+          opacity: state === 'future' ? 0.4 : state === 'muted' ? 0.5 : 1,
+        }}
+      >
+        <Text variant="caption" numeric color={state === 'muted' ? 'inkMuted' : 'ink'}>
+          {cell.label}
+        </Text>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, height: space.sm }}
+        >
+          {filled ? (
+            <View
+              style={{
+                width: space.sm,
+                height: space.sm,
+                borderRadius: radius.pill,
+                backgroundColor: colors.primary,
+              }}
+            />
+          ) : null}
+          {state === 'levelUp' ? (
+            <ChevronsUp
+              testID="icon-level-up"
+              size={space.md}
+              strokeWidth={2}
+              color={colors.primary}
+            />
+          ) : null}
+          {cell.hasLogs && !filled ? (
+            <View
+              style={{
+                width: space.xs,
+                height: space.xs,
+                borderRadius: radius.pill,
+                backgroundColor: colors.ink,
+              }}
+            />
+          ) : null}
+        </View>
+      </Touchable>
+    </View>
   );
 });
