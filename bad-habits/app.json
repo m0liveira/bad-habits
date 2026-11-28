@@ -46,7 +46,8 @@
         }
       ],
       "expo-localization",
-      "expo-asset"
+      "expo-asset",
+      "./plugins/withDayNightTheme"
     ],
     "extra": {
       "router": {

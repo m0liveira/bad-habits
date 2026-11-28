@@ -56,6 +56,7 @@ Approach A from the spec: **all habit state is recomputed from history.**
 - `src/shell/`: app wiring used by the route files (never name a folder `src/app/`: Expo Router would take it as the routes root instead of `app/`): `AppProviders`, `StartupGate` (fonts, migrations, store load before any screen), `AppStack`, `NotificationsBridge`.
 - `src/theme/`, `src/ui/`: tokens from `../design-system/bad-habits/tokens.json`, accessed through `useTheme()`, plus token-driven primitives. No raw hex or ad-hoc font sizes in components.
 - `src/features/<screen>/` (home, detail, habitForm, logging, moments, completed, settings) and the thin route files in `app/` (Expo Router). Each feature keeps its pure view-model in a `*Model.ts` next to the components.
+- `plugins/withDayNightTheme.js`: Expo config plugin that makes the native Android theme DayNight and sets `forceDarkAllowed=false`. Without it Android's expanded dark theme repaints the app (and overrides the in-app Light choice). Native changes need a new EAS build.
 - `src/notifications/`: reminder planning (`plan.ts`), scheduling and sync, the notification categories/actions, the background task and the evening check. `src/i18n/`: every user-facing string. `src/dev/`: `__DEV__` seed helpers.
 
 ## Testing
