@@ -1,172 +1,248 @@
 # Phase 1 device verification checklist
 
-Every item is **pending author**: only the author's Pixel and Expo account can run these. Record pass/fail next to each item, and put screenshots in `docs/screenshots/` as named in each section.
+Only the author's Pixel and Expo account can run these checks. Write pass or fail next to each item, and save screenshots to `docs/screenshots/` using the names given in each section. Each item has a **How** note with the steps.
+
+Android menu names below are from a Pixel. If a path differs on your Android version, search for the last word in the Settings search bar.
 
 ## How to run
 
 From `bad-habits/`:
 
 1. Log in once: `npx eas-cli login`.
-2. Development build (needed for notification actions and `/dev/gallery`): `npx eas-cli build --profile development --platform android`, install it on the Pixel, then `npx expo start --dev-client`.
-3. Preview APK (the release-like check): `npx eas-cli build --profile preview --platform android`, install the APK.
-4. iOS: `npm start` and open the project in Expo Go on an iPhone; confirm Home renders without errors (spec section 3). No iOS EAS build is needed in phase 1.
-5. Test in light and dark themes. Airplane mode on for the whole run (the app is offline).
+2. Development build (needed for notification actions and the developer gallery): `npx eas-cli build --profile development --platform android`, install it on the Pixel, then `npx expo start --dev-client -c` and open the app. The phone and PC must be on the same Wi-Fi.
+3. Preview APK (the release-like check, runs without the PC): `npx eas-cli build --profile preview --platform android`, install the APK.
+4. iOS: `npm start` and open the project in Expo Go on an iPhone. Confirm Home renders without errors (spec section 3). No iOS EAS build is needed in phase 1.
+5. Test in both light and dark themes. Switch with the app's **Settings → Theme** (Light / Dark), or set Theme to System and use the phone's **Dark theme** quick-settings tile.
 
-Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used Development build version 1.0.0.
+**Development build vs. preview APK.** The development build loads its code from your PC over Wi-Fi, so:
+- **Offline / airplane mode:** with the dev build, turn on airplane mode and then turn **Wi-Fi back on** (the dev server still needs Wi-Fi). The full offline check belongs to the preview APK, with airplane mode fully on.
+- **Killed-app notification action (22b):** a pass on the dev build is good evidence, but repeat it on the preview APK before trusting it.
+- The **Developer gallery** (Settings, last button) exists only in the development build. The preview APK doesn't show it.
 
-## A. Spec section 2 goal walkthrough (on the installed APK, both themes, airplane mode)
+**Phone setup to do once before the accessibility checks:**
+- **TalkBack shortcut (do this first):** Settings → Accessibility → TalkBack → **TalkBack shortcut** → on, set to "Hold volume keys". Then holding both volume keys for 3 seconds turns TalkBack on or off. Without the shortcut, TalkBack is hard to turn off.
+- **Remove animations:** Settings → Accessibility → Color and motion → **Remove animations**.
+- **Font size:** Settings → Display → **Display size and text** → Font size slider. The notches are 85%, **100%** (default), 115%, **130%**, 150%, 180%, 200%. "1.3x" is two notches above the default. "Largest" is the last notch.
+- **Display size** (the same screen, second slider) makes everything bigger. At the largest setting the screen is about 320dp wide (used in "Final review fixes").
+
+**Start from empty data** (for the first-launch check): Settings → Apps → Bad Habits → Storage and cache → **Clear storage**, then open the app.
+
+**Useful TalkBack gestures:** swipe right/left = next/previous item, double tap = activate, two-finger swipe = scroll, swipe down then left = back.
+
+Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used Development build and Preview build version 1.0.0.
+
+## A. Spec section 2 goal walkthrough (both themes; airplane mode as described above)
 
 - [x] Create the four sample habits: Read (build up), Gym (weekly count), Drinks (cut down), Save (money, fixed) (pass)
+  - **How:** Home → **Add a habit**. Read: Build up, Minutes, Every Day, Final goal 30. Gym: Build up, Count, Every Week, Final goal 3. Drinks: Cut down, Count, Every Day, Current amount 6, Limit 0. Save: Fixed, Money, Every Week, Target 100.
 - [ ] Quick log each of them from Home (Fail)
-- [ ] Backfill yesterday from the day sheet
+  - **How:** tap the round button on the right of each card. Expected: Read (minutes) opens **Add an amount**; Gym and Drinks (count) add 1 immediately; Save (money) opens **Add an amount**; a Yes/No habit is marked done. The numbers on the card update. Write down which habit failed and what happened.
+  - **Reason:** Read (minutes) doesn't open **Add an amount** instead marks the full meta as completed (it adds the number of minutes for the day to the total); Gym and Drinks (count) add 1 immediately as expected; Save (money) nothing opens and nothing happens; a Yes/No habit works as intended.
+- [ ] Backfill yesterday from the day sheet (fail)
+  - **How:** tap a card to open its detail → under **History**, tap yesterday's cell in the calendar → the day sheet opens → **Add entry** (or **Mark done**). The calendar cell and the level meter update.
+  - **Reason:** No sheet opened.
 - [x] Edit Read's goal (pass)
+  - **How:** Read's detail → **Edit** → change **Final goal** → **Save**.
 - [x] Archive and restore Gym (pass)
-- [ ] Get a level-up through the `__DEV__` seed (`/dev/gallery`, "Seed level-up and finish habits")
-- [ ] Finish, then "Level up", and separately "Mark as completed"
-- [ ] Reminder plus notification action with the app killed (see Notifications below)
+  - **How:** Gym's detail → **Edit** → **Archive**. It leaves Home and shows on the **Completed** tab marked ARCHIVED → **Restore**.
+- [x] Get a level-up through the `__DEV__` seed (pass)
+  - **How (dev build only):** **Settings** tab → scroll to the bottom → **Developer gallery** → tap **Seed level-up and finish habits (writes data)**. The app reloads with two new habits, "Seed: just levelled up" 🌱 and "Seed: just finished" 🏁. On **Habits**, the level-up sheet ("Level 2: … a day") opens on its own for the 🌱 habit. Close it, then fully close and reopen the app: it must not show again.
+- [x] Finish, then "Level up", and separately "Mark as completed" (pass)
+  - **How:** on Home, the 🏁 card says "Goal reached. Choose what's next." → tap it → the finish screen ("You did it!"). Choose **Level up**: the Next goal is prefilled with 60 (double 30) → confirm → you land on the habit's detail. Then seed again (each tap of the seed button adds a fresh pair), open the new 🏁 card and choose **Mark as completed**: the habit leaves Home and appears on **Completed**. Delete leftover seed habits afterwards through Edit → Delete.
+- [ ] Reminder plus notification action with the app killed (fail)
+  - **How:** see Task 22 (a) and (b) below. Write down which step failed: no notification at all, no **Done** button, or **Done** didn't log.
+  - **Reason:** No Notifications.
 - [ ] Evening check
+  - **How:** see Task 22 (d) below. Write down whether nothing arrived, or it arrived when it shouldn't have.
+  - **Reason:** No Notifications.
 - [x] Reduced motion (Android "Remove animations") (pass)
-- [ ] Font scale 1.3x, nothing clips
-- [ ] TalkBack pass on Home and Detail
+- [x] Font scale 1.3x, nothing clips (pass)
+  - **How:** set Font size to 130% (see Phone setup). Go through Home, a detail screen, New habit, Completed and Settings. Fail if any text is cut off, overlaps, or ends in "…" where it shouldn't. Repeat quickly at the largest notch. Put the font back to 100% afterwards.
+- [x] TalkBack pass on Home and Detail (pass)
+  - **How:** turn TalkBack on (volume-key shortcut). On Home, swipe right through everything. Each card is read as one item, and its log button is a separate item read like "Log 1 for Gym. 1 of 3 this week." Double tap the log button: it logs. Double tap a card: the detail opens. On Detail, swipe through: the level meter is read like "4 of 14 good days toward the next level", calendar days are read with their state ("done", "missed", "today", "not counted"), and **Previous month** / **Next month** work with double tap. Nothing should be skipped, read twice, or read as just "button" with no name.
 - [x] Offline throughout: no network error or spinner anywhere (pass)
+  - Repeat on the preview APK with airplane mode fully on.
 
 ## B. Per-screen checks
 
 ### Milestone 0: Scaffold
 
-- [ ] Placeholder screen renders in Expo Go on the Pixel with no red box — pending author
+- [x] Placeholder screen renders in Expo Go on the Pixel with no red box (pass)
+  - **How:** superseded. The app now shows Home instead of a placeholder. Mark it pass if the development build opens to Home with no red error screen.
 
 ### Milestone 3: Theme
 
-- [ ] Lora headings and the italic "why" text render with no fallback-font flash on launch — pending author
-- [ ] Light and dark themes are both readable (text, borders, primary buttons) — pending author
+- [x] Lora headings and the italic "why" text render with no fallback-font flash on launch (pass)
+  - **How:** fully close the app and reopen it a few times. Titles such as "My habits" use a serif font from the first frame and never jump from a plain font to the serif. A habit's "why" on its detail is in italics.
+- [x] Light and dark themes are both readable (text, borders, primary buttons) (pass)
+  - **How:** in **Settings → Theme**, switch between Light and Dark and look at Home, a detail screen and the form.
 
-### Milestone 3: UI primitives (open `badhabits:///dev/gallery`, Expo Go, dev build)
+### Milestone 3: UI primitives (Developer gallery, dev build)
 
-Take screenshots into `docs/screenshots/m3-gallery-light.png` and `m3-gallery-dark.png`. In light and dark:
+**How to open:** **Settings** tab → bottom → **Developer gallery**. The first button, "Scheme: … (tap to switch)", flips the gallery between light and dark. Save screenshots as `docs/screenshots/m3-gallery-light.png` and `m3-gallery-dark.png` (power + volume down). In light and dark:
 
-- [ ] Paper background (not pure white or black) — pending author
-- [ ] Cards show a hairline border with no shadow — pending author
-- [ ] Progress bar is 8dp tall and pill-shaped, with the pace tick visible — pending author
-- [ ] Amber is shown for the "behind" bar — pending author
-- [ ] Quick-log button is a 48dp circle with a ripple on press and a light haptic — pending author
-- [ ] Segmented read-only state shows the lock and the caption — pending author
-- [ ] Sheet has rounded top corners and sits above the gesture bar — pending author
-- [ ] With Android "Remove animations" on, the button and bar jump to their final state — pending author
-- [ ] With the largest font size, nothing clips — pending author
+- [x] Paper background (warm off-white or warm dark, not pure white or black) (pass)
+- [x] Cards show a thin hairline border with no shadow (pass)
+- [x] Progress bar is thin (8dp) and pill-shaped, with the small pace tick visible (pass)
+- [x] Amber is shown for the "behind" bar (pass)
+- [x] Quick-log button is a 48dp circle (about a fingertip) with a ripple on press and a light vibration (pass)
+- [x] Segmented read-only state ("Period (read-only)") shows the lock and the caption (pass)
+- [ ] **Open sheet**: the sheet has rounded top corners and sits above the gesture bar (fail)
+  - **Reason:** No sheet opened.
+- [x] With Remove animations on, the button and bar jump straight to their final state (pass)
+- [x] With the largest font size, nothing clips (pass)
 
-### Task 14: App shell (Expo Go, dev build)
+### Task 14: App shell
 
-- [ ] Cold start shows the splash, then the tabs, with no flash of a fallback font — pending author
-- [ ] Tab bar (Habits, Completed, Settings) sits above the gesture bar — pending author
-- [ ] Switching system dark mode recolors the tab bar and screens immediately — pending author
-- [ ] Migrations apply on first launch (fresh install opens without an error screen) — pending author
+- [x] Cold start shows the splash, then the tabs, with no flash of a fallback font (pass)
+  - **How:** swipe the app away from Recents, reopen it.
+- [x] Tab bar (Habits, Completed, Settings) sits above the gesture bar (pass)
+  - **How:** the tab labels aren't under the bottom gesture line, and tapping a tab never triggers the home gesture.
+- [x] Switching system dark mode recolors the tab bar and screens immediately (pass)
+  - **How:** app **Settings → Theme → System**, then toggle the phone's Dark theme tile with the app open.
+- [x] Migrations apply on first launch (fresh install opens without an error screen) (pass)
+  - **How:** Clear storage (see How to run) and open the app. Expected: the empty Home ("No habits yet"), not "Something went wrong starting the app".
 
-### Task 15: Home screen (Pixel, light and dark; screenshots to `docs/screenshots/home-light.png` and `home-dark.png`)
+### Task 15: Home screen (light and dark; screenshots to `docs/screenshots/home-light.png` and `home-dark.png`)
 
-Seed four habits (Read, Gym, Drinks, Save) via the app.
+Use the four sample habits from section A.
 
-- [ ] Compare with the spec 8.1 sketch: sections with end labels (1/1 done, ends Sun, ends Nov 30) — pending author
-- [ ] Bar is green on pace and amber behind, with the pace tick visible on weekly and monthly cards — pending author
-- [ ] Level tag sits on the right in `inkMuted`; the why is not shown on cards — pending author
-- [ ] Quick log animates, the haptic fires, and the numbers update with no width jitter — pending author
-- [ ] TalkBack reads "Log 1 for Gym. 1 of 3 this week." and can focus the log button separately from the card — pending author
-- [ ] Targets are at least 48dp, checked by thumb — pending author
-- [ ] Font scale 1.3x does not clip card text — pending author
-- [ ] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" — pending author
-- [ ] Cut-down +1 shows the kind note followed by the why, above the tab bar — pending author
+- [x] Sections with end labels: Today "1/1 done", This week "ends Sun", This month "ends Nov 30" (compare with the spec 8.1 sketch) (pass)
+- [x] The bar is green on pace and amber behind, with the pace tick visible on weekly and monthly cards (pass)
+- [x] The level tag sits on the right in muted text; the "why" is not shown on cards (pass)
+- [x] Quick log animates, the vibration fires, and the numbers update without the text shifting sideways (pass)
+- [x] TalkBack reads "Log 1 for Gym. 1 of 3 this week." and the log button can be focused separately from the card (pass)
+- [x] Every button is easy to hit with a thumb (at least 48dp) (pass)
+- [x] Font size 130% does not clip card text (pass)
+- [ ] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" (fail)
+  - **How:** quick log Save → type `12,50` → **Add**. Save's card shows €12.50.
+  - **Reason:** No sheet opened.
+- [x] Cut-down +1 shows the kind note followed by the "why", above the tab bar (pass)
+  - **How:** quick log Drinks. A message "Logged. A slip is just information, not a failure." appears with Drinks' why, above the tabs.
 
-### Task 16: Create / Edit form (Pixel, light and dark; screenshots to `docs/screenshots/form-*.png`)
+### Task 16: Create / Edit form (light and dark; screenshots to `docs/screenshots/form-*.png`)
 
-Create one habit of each kind (build up, cut down, fixed).
+Create one habit of each kind (Build up, Cut down, Fixed) from **Add a habit**.
 
-- [ ] Labels are visible above every input (no placeholder-only) — pending author
-- [ ] Kind-specific fields swap without layout jumps — pending author
-- [ ] The preview updates live as you type and as the slider moves — pending author
-- [ ] Read-only fields in edit mode show the lock plus the caption, not grey controls — pending author
-- [ ] The keyboard does not cover the focused input (Final goal, When and where) — pending author
-- [ ] The Save bar sits above the gesture area — pending author
-- [ ] Delete is the only red element; the confirm dialog offers Cancel and Delete — pending author
-- [ ] Reminder days are 48dp thumb targets and the intention sentence reads correctly — pending author
+- [x] Every input has a visible label above it (no placeholder-only fields) (pass)
+- [x] Switching Kind swaps the fields without the page jumping (pass)
+- [x] The **Preview** updates live as you type and as the **Start at** slider moves (pass)
+- [x] In edit mode (detail → **Edit**), read-only fields such as Kind show the lock and "To change this, create a new habit.", not greyed controls (pass)
+- [ ] The keyboard does not cover the focused input (tap **Final goal**, then **When and where**) (fail)
+  - **Reason:** Covers the active input.
+- [x] The **Save** bar sits above the gesture area (pass)
+- [x] **Delete** (edit mode) is the only red element; the dialog offers Cancel and Delete (pass)
+- [x] With **Reminder → Yes**, the day buttons are easy thumb targets, and the sentence reads correctly (e.g. "I will read at 21:00 after dinner, on the couch.") (pass)
 
-### Task 17: Habit detail (Pixel, light and dark; screenshots to `docs/screenshots/detail-*.png`)
+### Task 17: Habit detail (light and dark; screenshots to `docs/screenshots/detail-*.png`)
 
-Check Read (build up), Gym (weekly) and Drinks (cut down).
+Open Read (build up), Gym (weekly) and Drinks (cut down) from Home.
 
-- [ ] The staircase reads correctly for each habit; Drinks descends left to right — pending author
-- [ ] The "You are here" outline is visible in dark mode — pending author
-- [ ] Miss cells are hollow clay rings with no cross and no red — pending author
-- [ ] Level-up chevrons are visible on the level-up day — pending author
-- [ ] Today is outlined — pending author
-- [ ] Calendar cells are at least 44dp; the month arrows are usable with TalkBack — pending author
-- [ ] Swiping the calendar left and right changes the month without fighting the page scroll — pending author
-- [ ] Gym shows dotted days and a result mark at the end of each week row — pending author
-- [ ] The next-level meter reads "4 of 14 good days toward the next level" in TalkBack — pending author
+- [x] The staircase of levels reads correctly for each habit; Drinks steps down from left to right (pass)
+- [x] The "You are here" outline is visible in dark mode (pass)
+- [x] Missed days are hollow clay-colored rings, with no cross and no red (pass)
+  - **How:** a habit needs a past day with nothing logged. The seeded habits or a habit created a few days ago work.
+- [x] Level-up chevrons show on the level-up day (the 🌱 seed habit's calendar) (pass)
+- [x] Today is outlined (pass)
+- [x] Calendar cells are comfortably tappable; **Previous month** / **Next month** work with TalkBack (pass)
+- [x] Swiping the calendar left/right changes the month without fighting the page scroll (pass)
+- [x] Gym shows dotted days and a result mark at the end of each week row (pass)
+- [x] TalkBack reads the level meter like "4 of 14 good days toward the next level" (pass)
 
-### Task 18: Day sheet (Pixel, light and dark; screenshots to `docs/screenshots/day-sheet-*.png`)
+### Task 18: Day sheet (light and dark; screenshots to `docs/screenshots/day-sheet-*.png`)
 
-- [ ] Backfilling yesterday on a habit with a miss turns the miss ring into a hit and the level meter updates immediately — pending author
-- [ ] The Undo snackbar sits above the tab bar and gesture area, and stays after the sheet closes — pending author
-- [ ] The sheet can be dragged to close; the keyboard pushes the sheet so the focused field stays visible — pending author
-- [ ] Entry delete buttons are 48dp thumb targets; TalkBack reads "Delete entry 6 min" — pending author
-- [ ] Calendar cells read "today" and "not counted" in TalkBack — pending author
+**How to open:** a habit's detail → tap a calendar day.
 
-### Task 19: Moments (Pixel, light and dark; screenshots to `docs/screenshots/moments-*.png`)
+- [ ] Backfilling yesterday on a habit with a miss turns the miss ring into a filled day, and the level meter updates immediately (fail)
+  - **Reason:** No sheet opened.
+- [ ] Deleting an entry shows an **Undo** bar above the tabs and gesture area, and it stays after the sheet closes (fail)
+  - **Reason:** No sheet opened.
+- [ ] The sheet can be dragged down to close; the keyboard pushes the sheet up so the focused field stays visible (fail)
+  - **Reason:** No sheet opened.
+- [ ] Entry delete buttons are easy thumb targets; TalkBack reads "Delete entry 6 min" (fail)
+  - **Reason:** No sheet opened.
+- [ ] TalkBack reads calendar cells with "today" and "not counted" where they apply (fail)
+  - **Reason:** No sheet opened.
 
-Use the gallery (`/dev/gallery`, dev build) button "Seed level-up and finish habits" to create a just-leveled and a just-finished habit.
+### Task 19: Moments (light and dark; screenshots to `docs/screenshots/moments-*.png`)
 
-- [ ] The level-up sheet appears once on Home and on the habit's detail, and not again after closing and reopening the app — pending author
-- [ ] The finish screen animation is 1s or less and restrained: one subtle fade and the staircase filling step by step, nothing looping — pending author
-- [ ] With Remove animations on, only a short crossfade shows — pending author
-- [ ] Success haptics fire when the level-up sheet and the finish screen open — pending author
-- [ ] "Level up" is prefilled with double the final goal and refuses a goal that is not higher; after it you land on the habit's detail — pending author
-- [ ] After "Mark as completed" the habit is gone from Home and appears in Completed — pending author
-- [ ] A cut-down habit shows "Keep guarding" instead of "Level up" — pending author
+**How:** Settings → **Developer gallery** → **Seed level-up and finish habits (writes data)** (dev build). Each tap adds a fresh 🌱 / 🏁 pair.
 
-### Task 20: Completed screen (Pixel, light and dark; screenshots to `docs/screenshots/completed-*.png`)
+- [x] The level-up sheet appears once, on Home and on that habit's detail, and not again after closing and reopening the app (pass)
+- [x] The finish screen ("You did it!") animation is 1 second or less: one gentle fade and the staircase filling step by step, nothing looping (pass)
+- [x] With Remove animations on, only a short crossfade shows (pass)
+- [x] A success vibration fires when the level-up sheet and the finish screen open (pass)
+- [x] **Level up** is prefilled with double the final goal (60) and refuses a goal that isn't higher ("Pick a goal above 30."); afterwards you land on the habit's detail (pass)
+- [x] After **Mark as completed** the habit is gone from Home and appears on **Completed** (pass)
+- [ ] A cut-down habit shows **Keep guarding** instead of **Level up** (not checked)
+  - **How:** the seed only makes build-up habits, so this needs a cut-down habit that really finishes (28 good days in a row) and can't be checked quickly by hand yet. Mark it "not checked", or ask for a cut-down seed.
 
-- [ ] The screen reads as a quiet shelf with no badges or trophies — pending author
-- [ ] The why is readable in italics on each finished card — pending author
-- [ ] Restore puts the habit back on Home at the same level — pending author
-- [ ] The read-only detail has no Edit or log buttons — pending author
-- [ ] Restart opens a prefilled form; the Restart and Restore buttons are comfortable thumb targets — pending author
+### Task 20: Completed screen (light and dark; screenshots to `docs/screenshots/completed-*.png`)
 
-### Task 21: Settings screen (Pixel, light and dark; screenshots to `docs/screenshots/settings-*.png`)
+Use a habit marked completed in Task 19 and the archived Gym from section A.
 
-- [ ] Switching theme recolors every tab instantly — pending author
-- [ ] Captions ("Applies to new habits.", "Only if something is still unlogged.") are readable in both themes — pending author
-- [ ] The evening check switch has a TalkBack label ("Evening check") — pending author
+- [x] The screen reads as a quiet shelf, with no badges or trophies (pass)
+- [x] The "why" is readable in italics on each finished card (pass)
+- [x] **Restore** puts the habit back on Home at the same level (pass)
+- [x] Tapping a finished card opens a read-only detail with no Edit or log buttons (pass)
+- [x] **Restart** opens a prefilled New habit form; Restart and Restore are comfortable thumb targets (pass)
 
-### Task 22: Reminders, notification actions and the evening check (Pixel development build: `eas build --profile development --platform android`, then `npx expo start --dev-client`)
+### Task 21: Settings screen (light and dark; screenshots to `docs/screenshots/settings-*.png`)
 
-- [ ] (a) Set a reminder 2 minutes ahead: it arrives with the intention text ("I will read at 21:00 after dinner, on the couch.") and a "Done" button (a count habit shows "+1") — pending author
-- [ ] (b) With the app **swiped away**, tap "Done" on a reminder, then reopen the app: today is logged once and no duplicate appears — pending author
-  - Result of (b), write it here: `________` (date, Pixel model, Android version, pass/fail)
-  - The task is defined from the app entry (`bad-habits/index.ts`), so a killed app can run it headless. Only if (b) still fails on the device with that entry: in `bad-habits/src/notifications/categories.ts` set `ANDROID_ACTIONS_OPEN_APP = true` (one line; the "Done" button then opens the app and the foreground listener logs it), rebuild the dev client, re-run (b), record the new result above, and note the fallback in the README.
-- [ ] (c) Tap the body of a money habit's reminder: the app opens on that habit with the amount entry open (also from a swiped-away app) — pending author
-- [ ] (d) Evening check: one notification arrives at the set time only while a daily habit is unmet; logging everything before then means no notification that evening — pending author
-- [ ] (e) Deny the notification permission when turning a reminder on: the toggle stays on, a helper text explains how to turn notifications on in the phone's settings, and nothing crashes (same for turning the evening check on in Settings) — pending author
+- [x] Switching **Theme** recolors every tab instantly (pass)
+- [x] The captions "Applies to new habits." and "Only if something is still unlogged." are readable in both themes (pass)
+- [x] TalkBack reads the evening check switch as "Evening check" (pass)
 
-### Final review fixes (Pixel, light and dark)
+### Task 22: Reminders, notification actions and the evening check (development build)
 
-- [ ] Edit a habit's goal, and choose Level up on a finished habit: both save without an error (no "cannot start a transaction within a transaction") — pending author
-- [ ] A weekly or monthly minutes reminder has no "Done" button; tapping it opens the habit with the amount entry open — pending author
-- [ ] Reminder day toggles: all seven fit on one row at the Pixel's display size set to largest (about 320dp wide), and each is easy to tap without hitting its neighbour — pending author
-- [ ] Quick-log button: with Remove animations on, a press still shows a visible ripple — pending author
-- [ ] TalkBack on a form field with an error reads the error together with the field — pending author
-- [ ] Edit a habit after a Level up: the preview starts from the current level and the Start at slider is replaced by "Continues from your current level." — pending author
+- [ ] (a) Set a reminder 2 minutes ahead: it arrives with the intention text ("I will read at 21:00 after dinner, on the couch.") and a **Done** button (a count habit shows **+1**)
+  - **How:** Read's detail → **Edit** → Reminder **Yes** → **At** = the time 2 minutes from now (24h, e.g. `14:32`) → today's day selected → When and where `after dinner, on the couch` → **Save**. Allow notifications when asked. Lock the phone and wait.
+- [ ] (b) With the app **swiped away**, tap **Done** on a reminder, then reopen the app: today is logged once and no duplicate appears
+  - **How:** set a reminder 2 minutes ahead as in (a), then swipe the app away from Recents (keep the dev server running). When the notification arrives, tap **Done** (not the notification body). Open the app: today is logged once.
+  - Result of (b), write it here: `________` (date, Pixel model, Android version, build, pass/fail)
+  - Only if (b) fails on the device: in `bad-habits/src/notifications/categories.ts` set `ANDROID_ACTIONS_OPEN_APP = true` (one line; the **Done** button then opens the app and logs there), rebuild the dev client, re-run (b), record the new result above, and note the fallback in the README.
+- [ ] (c) Tap the body of a money habit's reminder: the app opens on that habit with the amount entry open (also from a swiped-away app)
+  - **How:** give Save a reminder as in (a); when it arrives tap the text of the notification, not a button.
+- [ ] (d) Evening check: one notification arrives at the set time only while a daily habit is unmet; logging everything before then means no notification that evening
+  - **How:** **Settings → Evening check** on → **Evening check time** = 2 minutes from now. Leave a daily habit (Read) unlogged and wait: one "Evening check" notification ("1 habit left today."). Then log everything, set the time 2 minutes ahead again, and wait: nothing arrives.
+- [ ] (e) Deny the notification permission when turning a reminder on: the toggle stays on, a helper text explains how to turn notifications on, and nothing crashes (same for the evening check in Settings)
+  - **How:** Settings → Apps → Bad Habits → Notifications → off (or Clear storage and answer "Don't allow"). Turn a reminder on in the form: the text "Notifications are off for Bad Habits. You can turn them on in your phone's settings, under Apps." shows. Do the same with Settings → Evening check. Turn notifications back on afterwards.
+
+  ALL FAIL
+  - **Reason:** No notification received.
+
+### Final review fixes (light and dark)
+
+- [x] Edit a habit's goal, and choose **Level up** on a finished habit: both save without an error (no "cannot start a transaction within a transaction") (pass)
+- [ ] A weekly or monthly minutes reminder has no **Done** button; tapping it opens the habit with the amount entry open (fail)
+  - **How:** create a Build up, Minutes, Every Week habit with a reminder 2 minutes ahead.
+  - **Reason:** Nothing happens when clicking on the button.
+- [x] Reminder day buttons: with **Display size** at the largest (about 320dp wide), all seven fit on one row and each is easy to tap without hitting its neighbour (pass)
+- [x] Quick-log button: with Remove animations on, a press still shows a visible ripple (pass)
+- [x] TalkBack on a form field with an error reads the error together with the field (pass)
+  - **How:** New habit → leave Name empty → **Save** → swipe to the Name field: TalkBack reads "Name" with "Give your habit a name."
+- [ ] Edit a habit after a Level up: the preview starts from the current level, and the Start at slider is replaced by "Continues from your current level." (fail)
+  - **How:** use the 🏁 habit you levelled up in Task 19 → **Edit**.
+  - **Reason:** Start at slider wasn't replaced.
+
 
 ### iOS smoke (Expo Go)
 
-- [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) — pending author
+- [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) (not checked)
 
 ## C. Open questions for the author to decide after the device run
 
 - (b) Killed-app notification action: record the result above. If it fails, flip the fallback flag `ANDROID_ACTIONS_OPEN_APP = true` in `bad-habits/src/notifications/categories.ts` and note it in the README.
-- Should a second "+1" tap on the same delivered notification count? Today it is de-duplicated (dropped). Check on the device whether Android keeps the notification after an action, then decide.
+- Should a second **+1** tap on the same delivered notification count? Today it is de-duplicated (dropped). Check whether Android keeps the notification after an action, then decide.
 - Money input "1.234" currently parses as 1.23 (a single "." is a decimal separator); euro or pt-BR users may mean 1234. Decide whether to change it.
+  - Don't change. 
 - Amounts without a leading digit (",50", ".5") are rejected as invalid instead of read as 0.50. Decide whether to accept them.
+ - Accept and replace with a 0 at the start.
 - For minutes and counts, "1.000" is read as 1 (the "." is a decimal point and the value is whole), not 1000. Decide whether a grouping separator should be allowed there.
+ - No.
 - There is no upper bound on a logged amount or a goal (e.g. 99999 minutes in one log is accepted). Decide whether to cap it.
-- Hermes: check that a money amount shows as "€14.29" (symbol, two decimals, no stray narrow space) on Home, Detail and the day sheet, since Intl output differs between Hermes and Node.
-- The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch.
+ - Yes, cap it.
+- Hermes: check that a money amount shows as "€14.29" (symbol, two decimals, no stray narrow space) on Home, Detail and the day sheet.
+ - Can't test that.
+- The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch (your notes say yes).
+ - Yes ask on first app launch and disable / enable by the user allowence.
