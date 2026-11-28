@@ -9,6 +9,7 @@ import { todayISO } from '@/lib/clock';
 import type { AppState } from '@/state/store';
 import { NOTIFICATION_TASK } from './actions';
 import { registerCategories } from './categories';
+import { askOnFirstLaunch } from './firstLaunch';
 import { HANDLED_KEY, handleResponse, type ResponseLike } from './responses';
 import { syncNotifications } from './scheduler';
 import { startNotificationSync } from './sync';
@@ -44,6 +45,7 @@ export function useNotifications(store: StoreApi<AppState>, repo: Repository): v
         warn('Could not register the notification task.'),
       );
     }
+    void askOnFirstLaunch(store, repo).catch(warn('Could not ask for notification permission.'));
     const stop = startNotificationSync(store, { sync: syncNotifications, t });
 
     const handledNow = () => JSON.stringify(repo.getSetting(HANDLED_KEY) ?? null);

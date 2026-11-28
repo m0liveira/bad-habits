@@ -4,6 +4,7 @@ import { createAppStore } from '@/state/store';
 import { makeHabit, makeRevision } from '../../../test/factories';
 import { createFakeRepository } from '../../../test/fakeRepository';
 import { renderWithProviders } from '../../../test/renderWithProviders';
+import { ASKED_KEY } from '@/notifications/firstLaunch';
 import { NotificationsBridge } from '../NotificationsBridge';
 
 const mockPush = jest.fn();
@@ -59,6 +60,15 @@ describe('NotificationsBridge', () => {
       await jest.advanceTimersByTimeAsync(500);
     });
     expect(mocked.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for notification permission on the first launch only', async () => {
+    const { repo } = await renderBridge();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mocked.getPermissionsAsync).toHaveBeenCalled();
+    expect(repo.getSetting(ASKED_KEY)).toBe(true);
   });
 
   it('logs a +1 tapped while the app runs and refreshes the store', async () => {
