@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -22,12 +23,14 @@ export function Screen({
       testID={testID}
     >
       {scroll ? (
-        <ScrollView
+        <KeyboardAwareScrollView
+          bottomOffset={space.xl}
+          keyboardShouldPersistTaps="handled"
           style={styles.fill}
           contentContainerStyle={[padding, { paddingBottom: insets.bottom + space.xl }]}
         >
           {children}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
         <View style={[styles.fill, padding]}>{children}</View>
       )}

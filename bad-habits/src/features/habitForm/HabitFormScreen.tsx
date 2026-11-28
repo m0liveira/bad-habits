@@ -1,13 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AccessibilityInfo,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Alert, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useRouter } from 'expo-router';
 import { NAME_MAX_LENGTH, type HabitDraft } from '@/domain/habitForm';
 import { useAppStore, useStoreApi } from '@/state/store';
@@ -112,84 +106,82 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
         onCancel={() => router.back()}
         onSave={save}
       />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      {/* Scrolls the focused field above the keyboard; Android's edge-to-edge window no longer
+          resizes for it, so a plain ScrollView left fields hidden behind the keyboard. */}
+      <KeyboardAwareScrollView
+        bottomOffset={space.xl}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space.xl, paddingBottom: space['4xl'] }}
       >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: space.xl, paddingBottom: space['4xl'] }}
-        >
-          {saveFailed ? (
-            <Text color="behindText" accessibilityLiveRegion="polite">
-              {t('form.saveFailed')}
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: 'row', gap: space.md }}>
-            <View style={{ width: size.touchMin + 2 * space.xl }}>
-              <TextField
-                label={t('form.emoji')}
-                value={draft.emoji}
-                onChangeText={(text) => form.set('emoji', firstGraphemes(text, 2))}
-                style={{ textAlign: 'center' }}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label={t('form.name')}
-                value={draft.name}
-                onChangeText={(name) => form.set('name', name)}
-                onBlur={() => form.blur('name')}
-                maxLength={NAME_MAX_LENGTH + 10}
-                error={errorText(errors.name)}
-              />
-            </View>
+        {saveFailed ? (
+          <Text color="behindText" accessibilityLiveRegion="polite">
+            {t('form.saveFailed')}
+          </Text>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: space.md }}>
+          <View style={{ width: size.touchMin + 2 * space.xl }}>
+            <TextField
+              label={t('form.emoji')}
+              value={draft.emoji}
+              onChangeText={(text) => form.set('emoji', firstGraphemes(text, 2))}
+              style={{ textAlign: 'center' }}
+            />
           </View>
-          <TextField
-            label={t('form.why')}
-            helper={t('form.whyHelper')}
-            value={draft.why}
-            onChangeText={(why) => form.set('why', why)}
-            multiline
-          />
-          <KindMeasurePeriod draft={draft} readOnly={editing} set={form.set} />
-          <KindFields
-            draft={draft}
-            texts={form.texts}
-            set={form.set}
-            setAmountText={form.setAmountText}
-            blur={form.blur}
-            errors={errors}
-            currency={currency}
-          />
-          <TextField
-            label={t('form.identity')}
-            placeholder={t('form.identityPlaceholder')}
-            value={draft.identity}
-            onChangeText={(identity) => form.set('identity', identity)}
-          />
-          <ReminderFields
-            draft={draft}
-            errors={errors}
-            onChange={(reminder) => form.set('reminder', reminder)}
-            onBlurTime={() => form.blur('reminder.time')}
-          />
-          <PreviewBox draft={draft} currency={currency} />
-          {editing && habitId ? (
-            <View style={{ gap: space.md }}>
-              <Button
-                label={t('form.archive')}
-                tone="secondary"
-                onPress={() => {
-                  store.getState().archive(habitId);
-                  leaveToHome();
-                }}
-              />
-              <Button label={t('common.delete')} tone="danger" onPress={confirmDelete} />
-            </View>
-          ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <View style={{ flex: 1 }}>
+            <TextField
+              label={t('form.name')}
+              value={draft.name}
+              onChangeText={(name) => form.set('name', name)}
+              onBlur={() => form.blur('name')}
+              maxLength={NAME_MAX_LENGTH + 10}
+              error={errorText(errors.name)}
+            />
+          </View>
+        </View>
+        <TextField
+          label={t('form.why')}
+          helper={t('form.whyHelper')}
+          value={draft.why}
+          onChangeText={(why) => form.set('why', why)}
+          multiline
+        />
+        <KindMeasurePeriod draft={draft} readOnly={editing} set={form.set} />
+        <KindFields
+          draft={draft}
+          texts={form.texts}
+          set={form.set}
+          setAmountText={form.setAmountText}
+          blur={form.blur}
+          errors={errors}
+          currency={currency}
+        />
+        <TextField
+          label={t('form.identity')}
+          placeholder={t('form.identityPlaceholder')}
+          value={draft.identity}
+          onChangeText={(identity) => form.set('identity', identity)}
+        />
+        <ReminderFields
+          draft={draft}
+          errors={errors}
+          onChange={(reminder) => form.set('reminder', reminder)}
+          onBlurTime={() => form.blur('reminder.time')}
+        />
+        <PreviewBox draft={draft} currency={currency} />
+        {editing && habitId ? (
+          <View style={{ gap: space.md }}>
+            <Button
+              label={t('form.archive')}
+              tone="secondary"
+              onPress={() => {
+                store.getState().archive(habitId);
+                leaveToHome();
+              }}
+            />
+            <Button label={t('common.delete')} tone="danger" onPress={confirmDelete} />
+          </View>
+        ) : null}
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

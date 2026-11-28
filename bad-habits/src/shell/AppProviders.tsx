@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { StoreApi } from 'zustand';
 import { StoreProvider, type AppState } from '@/state/store';
@@ -25,14 +26,16 @@ export function AppProviders({
   return (
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaProvider>
-        <StoreProvider store={store}>
-          <ThemeProvider>
-            <BottomSheetModalProvider>
-              <DayRollover />
-              {children}
-            </BottomSheetModalProvider>
-          </ThemeProvider>
-        </StoreProvider>
+        <KeyboardProvider>
+          <StoreProvider store={store}>
+            <ThemeProvider>
+              <BottomSheetModalProvider>
+                <DayRollover />
+                {children}
+              </BottomSheetModalProvider>
+            </ThemeProvider>
+          </StoreProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

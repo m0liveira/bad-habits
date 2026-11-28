@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { maxGoalValue } from '@/domain/constants';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { Staircase } from '@/features/detail/Staircase';
@@ -97,7 +98,8 @@ export function FinishScreen(p: { habitId: string }) {
 
   return (
     <Screen>
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={space.xl}
         contentContainerStyle={{ gap: space.xl, paddingTop: space.xl, paddingBottom: space['2xl'] }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -145,7 +147,7 @@ export function FinishScreen(p: { habitId: string }) {
           ) : null}
           <Button label={t('finish.complete')} tone="secondary" onPress={complete} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
