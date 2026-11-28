@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Redirect } from 'expo-router';
+import { NotificationDiagnostics } from '@/dev/NotificationDiagnostics';
 import { seedMoments } from '@/dev/seedMoments';
 import { initI18n } from '@/i18n';
 import { useStoreApi } from '@/state/store';
@@ -53,6 +54,9 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
           tone="secondary"
           onPress={() => seedMoments(store)}
         />
+
+        <SectionHeader title="Notifications" />
+        <NotificationDiagnostics />
 
         <SectionHeader title="Buttons" trailing="ends Sun" />
         <Button label="Primary" onPress={() => {}} />

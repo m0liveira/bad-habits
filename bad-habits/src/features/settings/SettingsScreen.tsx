@@ -1,8 +1,10 @@
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAppStore, type AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
@@ -16,6 +18,7 @@ export function SettingsScreen() {
   const { space } = useTheme();
   const settings = useAppStore((s) => s.settings);
   const setSetting = useAppStore((s) => s.setSetting);
+  const router = useRouter();
   const version = Constants.expoConfig?.version ?? '—';
 
   return (
@@ -66,6 +69,14 @@ export function SettingsScreen() {
             {t('settings.version')} {version}
           </Text>
         </View>
+        {/* Development builds only: the gallery holds the UI samples and the moment seed. */}
+        {__DEV__ ? (
+          <Button
+            label="Developer gallery"
+            tone="secondary"
+            onPress={() => router.push('/dev/gallery')}
+          />
+        ) : null}
       </View>
     </Screen>
   );

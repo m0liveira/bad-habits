@@ -13,6 +13,9 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   default: () => mockScheme,
 }));
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
 
 function storeWithHabit() {
@@ -42,6 +45,23 @@ describe('SettingsScreen', () => {
     expect(store.getState().settings.theme).toBe('dark');
     const style = StyleSheet.flatten(screen.getByText('Settings').props.style);
     expect(style.color).toBe(palettes.dark.ink);
+  });
+
+  it('choosing Light on a phone in dark mode recolors text to light', async () => {
+    mockScheme = 'dark';
+    try {
+      const store = storeWithHabit();
+      await renderWithProviders(<SettingsScreen />, { store });
+      expect(StyleSheet.flatten(screen.getByText('Settings').props.style).color).toBe(
+        palettes.dark.ink,
+      );
+      await fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
+      expect(store.getState().settings.theme).toBe('light');
+      const style = StyleSheet.flatten(screen.getByText('Settings').props.style);
+      expect(style.color).toBe(palettes.light.ink);
+    } finally {
+      mockScheme = 'light';
+    }
   });
 
   it('choosing Sunday changes the setting but not existing habits', async () => {
@@ -131,5 +151,11 @@ const contrast = (a: string, b: string): number => {
 describe('evening check switch contrast', () => {
   it.each(['light', 'dark'] as const)('off thumb stands out from the track in %s', (scheme) => {
     expect(contrast(palettes[scheme].inkMuted, palettes[scheme].track)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('development builds link to the developer gallery', async () => {
+    await renderWithProviders(<SettingsScreen />, { store: storeWithHabit() });
+    await fireEvent.press(screen.getByRole('button', { name: 'Developer gallery' }));
+    expect(mockPush).toHaveBeenCalledWith('/dev/gallery');
   });
 });
