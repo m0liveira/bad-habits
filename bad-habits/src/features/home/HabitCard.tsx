@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { revisionInEffect } from '@/domain/engine';
 import { useLogAction, type LogHost } from '@/features/logging/useLogAction';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore } from '@/state/store';
@@ -24,12 +25,17 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
   const { space } = useTheme();
   const router = useRouter();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
+  const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
+  const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
   const { quickLog } = useLogAction(p.habitId, p.host);
   const m = useMemo(
-    () => (habit && state ? toCardModel(habit, state, t, currency) : null),
-    [habit, state, t, currency],
+    () =>
+      habit && state && revisions
+        ? toCardModel(habit, state, revisionInEffect(revisions, today), t, currency)
+        : null,
+    [habit, state, revisions, today, t, currency],
   );
   if (!m) return null;
 
@@ -46,9 +52,14 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}
           >
             <HabitIcon icon={m.icon} />
-            <Text variant="heading" style={{ flex: 1 }} numberOfLines={2}>
-              {m.title}
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text variant="heading" numberOfLines={2}>
+                {m.title}
+              </Text>
+              <Text variant="caption" color="inkMuted" numeric>
+                {m.goalText}
+              </Text>
+            </View>
           </Touchable>
           <QuickLogButton
             glyph={m.glyph}
@@ -64,14 +75,14 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
             max={m.bar.max}
             pace={m.bar.pace}
             tone={m.bar.tone}
-            accessibilityLabel={m.statusText}
+            accessibilityLabel={[m.progressText, m.leftText].filter(Boolean).join(', ')}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
             <Text variant="caption" numeric style={{ flexShrink: 1 }}>
-              {m.statusText}
+              {m.progressText}
             </Text>
             <Text variant="caption" color="inkMuted" numeric style={{ flexShrink: 1 }}>
-              {m.levelTag}
+              {m.leftText}
             </Text>
           </View>
           {m.finishBanner ? (

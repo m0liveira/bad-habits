@@ -1,19 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Period } from '@/domain/types';
+import { streakLength } from '@/features/home/homeModel';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
-
-const UNIT_KEYS = {
-  day: 'detail.streakDay',
-  week: 'detail.streakWeek',
-  month: 'detail.streakMonth',
-} as const;
 
 /** Streak length in the habit's own unit: "4 days", "1 week". */
 export function useStreakText(period: Period): (count: number) => string {
   const { t } = useTranslation();
-  return (count) => t(UNIT_KEYS[period], { count });
+  return (count) => streakLength(period, count, t);
 }
 
 /** "Current streak 4 days · Best 7 days". */

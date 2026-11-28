@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { revisionInEffect } from '@/domain/engine';
 import type { ISODate, LogEntry } from '@/domain/types';
 import { useLogAction } from '@/features/logging/useLogAction';
 import { LevelUpSheet } from '@/features/moments/LevelUpSheet';
@@ -36,6 +37,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   const { colors, radius, size, space } = useTheme();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
+  const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
@@ -47,8 +49,11 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   // Lives here, not in the sheet, so Undo survives the sheet closing.
   const [deleted, setDeleted] = useState<{ id: number; entries: LogEntry[] } | null>(null);
   const model = useMemo(
-    () => (habit && state?.current ? toCardModel(habit, state, t, currency) : null),
-    [habit, state, t, currency],
+    () =>
+      habit && state?.current && revisions
+        ? toCardModel(habit, state, revisionInEffect(revisions, today), t, currency)
+        : null,
+    [habit, state, revisions, today, t, currency],
   );
 
   const back = (

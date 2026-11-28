@@ -95,9 +95,13 @@ describe('HomeScreen', () => {
 
   it('logs +1 from the card button and updates its text', async () => {
     await renderWithProviders(<HomeScreen />, { store: seededStore() });
-    expect(screen.getByText('1 / 3 · on pace 2')).toBeTruthy();
+    expect(screen.getByText('1 / 3')).toBeTruthy();
+    expect(screen.getByText('2 more this week')).toBeTruthy();
+    expect(screen.getByText('33% of 3 / wk')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Log 1 for Gym. 1 of 3 this week.'));
-    expect(screen.getByText('2 / 3 · on pace 2')).toBeTruthy();
+    expect(screen.getByText('2 / 3')).toBeTruthy();
+    expect(screen.getByText('1 more this week')).toBeTruthy();
+    expect(screen.getByText('67% of 3 / wk')).toBeTruthy();
   });
 
   it('lets a met daily minutes habit log more through the amount sheet', async () => {
@@ -122,7 +126,8 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     const logs = store.getState().bundles.save.logs;
     expect(logs.map((l) => l.value)).toContain(1250);
-    expect(screen.getByText('€62.50 / €200 · on pace €173')).toBeTruthy();
+    expect(screen.getByText('€62.50 / €200')).toBeTruthy();
+    expect(screen.getByText('€137.50 more this month')).toBeTruthy();
   });
 
   it('shows the empty state with a way to add a habit', async () => {
@@ -179,7 +184,9 @@ describe('HomeScreen', () => {
     expect(
       screen.getByText('Logged. A slip is just information, not a failure. More energy'),
     ).toBeTruthy();
-    expect(screen.getByText('1 / max 4 · 3 left')).toBeTruthy();
+    expect(screen.getByText('1 / 4 max')).toBeTruthy();
+    expect(screen.getByText('3 left today')).toBeTruthy();
+    expect(screen.getByText('20% toward 0')).toBeTruthy();
   });
   it('survives a habit being deleted while Home is mounted', async () => {
     const store = seededStore();

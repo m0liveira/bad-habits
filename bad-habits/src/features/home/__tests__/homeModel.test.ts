@@ -1,159 +1,277 @@
 import { t } from 'i18next';
 import { evaluate } from '@/domain/engine';
-import type { Habit, LogEntry, Revision } from '@/domain/types';
+import type { Habit, LogEntry, Period, Revision } from '@/domain/types';
 import { initI18n } from '@/i18n';
-import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import {
+  dailyLogs,
+  makeDecision,
+  makeHabit,
+  makeLog,
+  makeRevision,
+} from '../../../../test/factories';
 import { quickLogPlan, sectionTrailing, toCardModel } from '../homeModel';
 
 beforeAll(() => initI18n());
 
 const TODAY = '2026-11-26'; // a Thursday
+const THIS_WEEK = '2026-11-24'; // Tuesday of the week that started Monday Nov 23
+const EARLIER = '2026-11-02';
 
-function stateOf(habit: Habit, revision: Partial<Revision>, logs: LogEntry[] = []) {
-  const state = evaluate({
-    habit,
-    revisions: [makeRevision({ habitId: habit.id, ...revision })],
-    logs,
-    decisions: [],
-    today: TODAY,
-  });
-  return { habit, state };
+function stateOf(habit: Habit, overrides: Partial<Revision>, logs: LogEntry[] = []) {
+  const revision = makeRevision({ habitId: habit.id, ...overrides });
+  const state = evaluate({ habit, revisions: [revision], logs, decisions: [], today: TODAY });
+  return { habit, revision, state };
 }
 
-const model = (x: ReturnType<typeof stateOf>) => toCardModel(x.habit, x.state, t, 'EUR');
+type Fixture = ReturnType<typeof stateOf>;
 
-const read = () =>
-  stateOf(makeHabit({ id: 'read', name: 'Read', createdOn: TODAY }), {}, [
-    makeLog(TODAY, 6, 'read'),
-  ]);
+const model = (x: Fixture) => toCardModel(x.habit, x.state, x.revision, t, 'EUR');
 
-const gym = (logged = 1) =>
+/** Daily minutes build-up: 6 min now, 30 min final. */
+const read = (o: { logs?: number[] } = {}) =>
+  stateOf(
+    makeHabit({ id: 'read', name: 'Read', createdOn: TODAY }),
+    {},
+    (o.logs ?? []).map((v) => makeLog(TODAY, v, 'read')),
+  );
+
+/** Weekly count build-up. */
+const gym = (o: { unit?: string | null; target?: number; final?: number; logs?: number[] } = {}) =>
   stateOf(
     makeHabit({
       id: 'gym',
       name: 'Gym',
       measure: 'count',
       period: 'week',
+      unit: o.unit ?? null,
       createdOn: '2026-11-23',
     }),
-    { finalGoal: 3, startPercent: 100 },
-    logged > 0 ? [makeLog('2026-11-24', logged, 'gym')] : [],
+    { finalGoal: o.final ?? 3, startTarget: o.target ?? 3, startPercent: null },
+    (o.logs ?? []).map((v) => makeLog(THIS_WEEK, v, 'gym')),
   );
 
-const drinks = (logged: number) =>
-  stateOf(
+/** Daily count cut-down; `currentMax` is the level the ladder starts at, checked here. */
+const drinks = (o: {
+  unit?: string | null;
+  baseline: number;
+  limit: number;
+  currentMax: number;
+  logs?: number[];
+}) => {
+  const x = stateOf(
     makeHabit({
       id: 'drinks',
       name: 'Drinks',
       kind: 'cut_down',
       measure: 'count',
+      unit: o.unit ?? null,
       createdOn: TODAY,
     }),
-    { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
-    [makeLog(TODAY, logged, 'drinks')],
+    { finalGoal: null, startPercent: null, baseline: o.baseline, limit: o.limit },
+    (o.logs ?? []).map((v) => makeLog(TODAY, v, 'drinks')),
   );
+  expect(x.state.currentTarget).toBe(o.currentMax);
+  return x;
+};
 
+/** Fixed money: `week` is logged in the open period, the rest of `total` earlier. */
 const save = (
-  extra: Partial<Revision> = {},
-  logs: LogEntry[] = [makeLog('2026-11-02', 5000, 'save')],
-) =>
-  stateOf(
+  o: {
+    target?: number;
+    finalTotal?: number;
+    week?: number;
+    total?: number;
+    endless?: boolean;
+    period?: Period;
+  } = {},
+) => {
+  const week = o.week ?? 0;
+  const earlier = (o.total ?? week) - week;
+  const logs = [
+    ...(week > 0 ? [makeLog(THIS_WEEK, week, 'save')] : []),
+    ...(earlier > 0 ? [makeLog(EARLIER, earlier, 'save')] : []),
+  ];
+  return stateOf(
     makeHabit({
       id: 'save',
       name: 'Save',
       kind: 'fixed',
       measure: 'money',
-      period: 'month',
+      period: o.period ?? 'week',
       createdOn: '2026-11-01',
     }),
-    { finalGoal: null, startPercent: null, target: 20000, endless: true, ...extra },
+    {
+      finalGoal: null,
+      startPercent: null,
+      target: o.target ?? 20000,
+      finalTotal: o.finalTotal ?? null,
+      endless: o.endless ?? o.finalTotal === undefined,
+    },
     logs,
+  );
+};
+
+/** Daily yes/no habit done on each of the six days before today (a 6-day streak). */
+const floss = (o: { done: boolean }) =>
+  stateOf(
+    makeHabit({
+      id: 'floss',
+      name: 'Floss',
+      kind: 'fixed',
+      measure: 'check',
+      createdOn: '2026-11-15',
+    }),
+    { finalGoal: null, startPercent: null, target: 1, endless: true },
+    [
+      ...dailyLogs('2026-11-20', '2026-11-25', 1, 'floss'),
+      ...(o.done ? [makeLog(TODAY, 1, 'floss')] : []),
+    ],
   );
 
 describe('toCardModel', () => {
-  it('shows a met daily minutes habit with its level tag and no pace', () => {
-    const m = model(read());
-    expect(m).toMatchObject({
+  it('describes a met daily minutes habit', () => {
+    expect(model(read({ logs: [10] }))).toMatchObject({
       title: 'Read',
       icon: 'book-open',
-      glyph: 'plusAmount',
+      glyph: 'plus',
       done: true,
-      statusText: '6 / 6 min',
-      levelTag: '20% of 30 min',
+      met: true,
+      progressText: '10 / 6 min',
+      leftText: 'done today',
+      goalText: '33% of 30 min',
       finishBanner: false,
     });
-    expect(m.bar.pace).toBeUndefined();
   });
 
-  it('shows weekly count progress against pace', () => {
-    const m = model(gym());
-    expect(m.statusText).toBe('1 / 3 · on pace 2');
+  it('says how many minutes are left today', () => {
+    expect(model(read({ logs: [2] }))).toMatchObject({
+      met: false,
+      progressText: '2 / 6 min',
+      leftText: '4 min left today',
+      goalText: '7% of 30 min',
+    });
+  });
+
+  it('describes weekly count progress with its unit', () => {
+    expect(model(gym({ unit: 'sessions', target: 2, final: 3, logs: [1] }))).toMatchObject({
+      progressText: '1 / 2 sessions',
+      leftText: '1 more this week',
+      goalText: '33% of 3 / wk',
+    });
+  });
+
+  it('describes cut-down room and journey percent', () => {
+    expect(
+      model(drinks({ unit: 'drinks', baseline: 5, limit: 0, currentMax: 4, logs: [2] })),
+    ).toMatchObject({
+      progressText: '2 / 4 max drinks',
+      leftText: '2 left today',
+      goalText: '20% toward 0',
+      met: false,
+    });
+    expect(
+      model(drinks({ unit: 'drinks', baseline: 5, limit: 0, currentMax: 4, logs: [5] })).leftText,
+    ).toBe('1 over');
+  });
+
+  it('never marks a cut-down habit met, even with nothing logged', () => {
+    const m = model(drinks({ baseline: 5, limit: 0, currentMax: 4 }));
+    expect(m).toMatchObject({ met: false, done: false, progressText: '0 / 4 max' });
+  });
+
+  it('describes fixed money with and without a final total', () => {
+    expect(
+      model(save({ target: 10000, finalTotal: 200000, week: 4000, total: 64000 })),
+    ).toMatchObject({
+      progressText: '€40 / €100',
+      leftText: '€60 more this week',
+      goalText: '32% of €2,000',
+    });
+    expect(model(save({ endless: true })).goalText).toMatch(/^streak /);
+  });
+
+  it('says what is left this month', () => {
+    expect(model(save({ target: 10000, period: 'month', week: 4000 })).leftText).toBe(
+      '€60 more this month',
+    );
+  });
+
+  it('describes a yes/no habit', () => {
+    expect(model(floss({ done: true }))).toMatchObject({
+      glyph: 'check',
+      progressText: 'Completed',
+      leftText: '',
+      goalText: 'streak 6 days',
+    });
+    expect(model(floss({ done: false })).progressText).toBe('Working on it');
+  });
+
+  it('shows a count without a unit as plain numbers', () => {
+    expect(model(gym({ unit: null, target: 2, logs: [1] })).progressText).toBe('1 / 2');
+  });
+
+  it('caps the final-goal percent at 100', () => {
+    expect(model(read({ logs: [45] })).goalText).toBe('100% of 30 min');
+    expect(model(save({ target: 10000, finalTotal: 20000, total: 30000 })).goalText).toBe(
+      '100% of €200',
+    );
+  });
+
+  it('never shows NaN for a degenerate cut-down', () => {
+    expect(model(drinks({ baseline: 4, limit: 4, currentMax: 4 })).goalText).toBe('100% toward 4');
+  });
+
+  it('keeps the pace tick and tone on weekly cards only', () => {
+    const m = model(gym({ logs: [1] }));
     expect(m.bar.tone).toBe('behind');
     expect(m.bar.pace).toBeCloseTo(1.71, 2);
-    expect(m.glyph).toBe('plusOne');
     expect(m.a11yLogLabel).toBe('Log 1 for Gym. 1 of 3 this week.');
-    expect(m.levelTag).toBe('3 of 3 / wk');
-  });
-
-  it('shows cut-down room left, and over when the limit is passed', () => {
-    const under = model(drinks(1));
-    expect(under.statusText).toBe('1 / max 4 · 3 left');
-    expect(under.bar.tone).toBe('onPace');
-    expect(under.levelTag).toBe('4 → 0');
-    expect(under.bar.pace).toBeUndefined();
-    const over = model(drinks(5));
-    expect(over.bar.tone).toBe('over');
-    expect(over.statusText).toBe('5 / max 4 · 1 over');
-  });
-
-  it('shows money with a rounded pace and opens the amount sheet', () => {
-    const m = model(save());
-    expect(m.statusText).toBe('€50 / €200 · on pace €173');
-    expect(m.glyph).toBe('plusAmount');
-    expect(m.levelTag).toBe('streak 0');
-  });
-
-  it('shows the running total for a fixed habit with a final total', () => {
-    const m = model(
-      save({ endless: false, finalTotal: 200000 }, [makeLog('2026-11-02', 64000, 'save')]),
-    );
-    expect(m.levelTag).toBe('€640 of €2,000');
+    expect(model(read({ logs: [6] })).bar.pace).toBeUndefined();
   });
 
   it('flags a finished habit', () => {
-    const m = model(
-      save({ endless: false, finalTotal: 20000 }, [makeLog('2026-11-02', 20000, 'save')]),
-    );
+    const m = model(save({ endless: false, finalTotal: 20000, total: 20000 }));
     expect(m.finishBanner).toBe(true);
   });
 });
 
 describe('quickLogPlan', () => {
   it('logs 1 for count and asks for an amount for minutes and money', () => {
-    expect(quickLogPlan(gym().habit, gym().state)).toEqual({ kind: 'log', value: 1 });
-    const unread = stateOf(makeHabit({ id: 'read', createdOn: TODAY }), {});
+    const g = gym({ logs: [1] });
+    expect(quickLogPlan(g.habit, g.state)).toEqual({ kind: 'log', value: 1 });
+    const unread = read();
     expect(quickLogPlan(unread.habit, unread.state)).toEqual({ kind: 'amount' });
-    expect(quickLogPlan(save().habit, save().state)).toEqual({ kind: 'amount' });
+    const s = save();
+    expect(quickLogPlan(s.habit, s.state)).toEqual({ kind: 'amount' });
   });
 
   it('still asks for an amount once daily minutes are met, so more can be logged', () => {
-    expect(quickLogPlan(read().habit, read().state)).toEqual({ kind: 'amount' });
+    const r = read({ logs: [6] });
+    expect(quickLogPlan(r.habit, r.state)).toEqual({ kind: 'amount' });
   });
 
   it('does nothing for a daily check habit that is already met', () => {
-    const floss = makeHabit({ id: 'floss', kind: 'fixed', measure: 'check', createdOn: TODAY });
-    const met = stateOf(floss, { finalGoal: null, startPercent: null, target: 1, endless: true }, [
-      makeLog(TODAY, 1, 'floss'),
-    ]);
+    const met = floss({ done: true });
     expect(quickLogPlan(met.habit, met.state)).toEqual({ kind: 'none' });
+  });
+
+  it('keeps logging 1 for a weekly check habit, which now shows a check glyph', () => {
+    const x = stateOf(
+      makeHabit({ id: 'run', kind: 'fixed', measure: 'check', period: 'week', createdOn: TODAY }),
+      { finalGoal: null, startPercent: null, target: 1, endless: true },
+      [makeLog(TODAY, 1, 'run')],
+    );
+    expect(model(x).glyph).toBe('check');
+    expect(model(x).leftText).toBe('done this week');
+    expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'log', value: 1 });
   });
 });
 
 describe('sectionTrailing', () => {
   it('summarizes each section', () => {
-    expect(sectionTrailing('day', [read().state], t)).toBe('1/1 done');
-    expect(sectionTrailing('week', [gym().state], t)).toBe('ends Sun');
-    expect(sectionTrailing('month', [save().state], t)).toBe('ends Nov 30');
+    expect(sectionTrailing('day', [read({ logs: [6] }).state], t)).toBe('1/1 done');
+    expect(sectionTrailing('week', [gym({ logs: [1] }).state], t)).toBe('ends Sun');
+    expect(sectionTrailing('month', [save({ period: 'month' }).state], t)).toBe('ends Nov 30');
   });
 });
 
@@ -163,51 +281,46 @@ describe('logging rules by habit type', () => {
       finalGoal: null,
       startPercent: null,
       baseline: 60,
-      limit: 0,
+      limit: 30,
     });
   const weeklyMinutes = () =>
     stateOf(makeHabit({ id: 'walk', period: 'week', createdOn: '2026-11-23' }), {
       finalGoal: 100,
       startPercent: 100,
     });
-  const dailyCheck = () =>
-    stateOf(makeHabit({ id: 'floss', kind: 'fixed', measure: 'check', createdOn: TODAY }), {
-      finalGoal: null,
-      startPercent: null,
-      target: 1,
-      endless: true,
-    });
 
   it('asks for an amount for cut-down minutes instead of logging the target', () => {
     const x = cutMinutes();
-    expect(model(x).glyph).toBe('plusAmount');
+    expect(model(x).glyph).toBe('plus');
     expect(model(x).a11yLogLabel).toMatch(/^Log an amount for/);
+    expect(model(x).progressText).toBe('0 / max 54 min');
+    expect(model(x).leftText).toBe('54 min left today');
     expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'amount' });
   });
 
   it('asks for an amount for minutes outside daily habits', () => {
     const x = weeklyMinutes();
-    expect(model(x).glyph).toBe('plusAmount');
+    expect(model(x).glyph).toBe('plus');
+    expect(model(x).goalText).toBe('0% of 100 min / wk');
     expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'amount' });
   });
 
   it('logs 1 for a daily check habit', () => {
-    const x = dailyCheck();
+    const x = floss({ done: false });
     expect(model(x).glyph).toBe('check');
     expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'log', value: 1 });
   });
 
   it('keeps a daily habit on pace while its day is in progress', () => {
-    const x = stateOf(makeHabit({ id: 'read', createdOn: TODAY }), {});
-    expect(model(x).bar.tone).toBe('onPace');
+    expect(model(read()).bar.tone).toBe('onPace');
   });
 });
 
 describe('sectionTrailing for the day section', () => {
   it('leaves out cut-down habits, and shows nothing when only they remain', () => {
-    const cut = drinks(1).state;
+    const cut = drinks({ baseline: 5, limit: 0, currentMax: 4, logs: [1] }).state;
     expect(sectionTrailing('day', [cut], t)).toBeUndefined();
-    expect(sectionTrailing('day', [read().state, cut], t)).toBe('1/1 done');
+    expect(sectionTrailing('day', [read({ logs: [6] }).state, cut], t)).toBe('1/1 done');
   });
 });
 

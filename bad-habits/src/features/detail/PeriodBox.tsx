@@ -31,11 +31,16 @@ export function PeriodBox(p: { model: CardModel; period: Period; onLog?: () => v
               max={model.bar.max}
               pace={model.bar.pace}
               tone={model.bar.tone}
-              accessibilityLabel={model.statusText}
+              accessibilityLabel={[model.progressText, model.leftText].filter(Boolean).join(', ')}
             />
-            <Text variant="caption" numeric>
-              {model.statusText}
-            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+              <Text variant="caption" numeric style={{ flexShrink: 1 }}>
+                {model.progressText}
+              </Text>
+              <Text variant="caption" color="inkMuted" numeric style={{ flexShrink: 1 }}>
+                {model.leftText}
+              </Text>
+            </View>
           </View>
           {p.onLog ? (
             <QuickLogButton

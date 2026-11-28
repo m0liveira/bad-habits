@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
-import type { Habit, Period } from '@/domain/types';
+import type { Habit, Period, Revision } from '@/domain/types';
 import { formatAmount, formatISODate } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
@@ -10,23 +10,32 @@ export interface CardModel {
   id: string;
   title: string;
   icon: string;
-  glyph: 'check' | 'plusOne' | 'plusAmount';
+  /** A check mark only for Yes/No habits; "+" for every other measure. */
+  glyph: 'check' | 'plus';
   done: boolean;
+  /** Done this period; used for sorting and fading. Cut-down habits are never met. */
+  met: boolean;
   bar: { value: number; max: number; pace?: number; tone: 'onPace' | 'behind' | 'over' };
-  statusText: string;
-  levelTag: string;
+  /** Under the bar, left: "10 / 6 min", "2 / 4 max drinks", "Completed". */
+  progressText: string;
+  /** Under the bar, right: what is left in the period ("8 left today", "done this week"). */
+  leftText: string;
+  /** Under the name: the live final-goal percentage, or the streak for endless habits. */
+  goalText: string;
   a11yLogLabel: string;
   finishBanner: boolean;
 }
 
 export type QuickLogPlan = { kind: 'log'; value: number } | { kind: 'amount' } | { kind: 'none' };
 
-function glyphFor(h: Habit): CardModel['glyph'] {
-  const daily = h.period === 'day';
+/** What the quick-log button does: mark done, log one, or ask for an amount. */
+type LogAction = 'done' | 'one' | 'amount';
+
+function logActionFor(h: Habit): LogAction {
   // Minutes and money always ask for an amount: a session can be longer than the target.
-  if (h.measure === 'money' || h.measure === 'minutes') return 'plusAmount';
-  if (h.measure === 'check') return daily ? 'check' : 'plusOne';
-  return 'plusOne';
+  if (h.measure === 'money' || h.measure === 'minutes') return 'amount';
+  if (h.measure === 'check' && h.period === 'day') return 'done';
+  return 'one';
 }
 
 /**
@@ -39,77 +48,98 @@ export function isDone(s: HabitState): boolean {
 
 /** What pressing the quick-log button does right now. */
 export function quickLogPlan(h: Habit, s: HabitState): QuickLogPlan {
-  const glyph = glyphFor(h);
-  if (glyph === 'plusAmount') return { kind: 'amount' };
-  if (glyph === 'plusOne') return { kind: 'log', value: 1 };
+  const action = logActionFor(h);
+  if (action === 'amount') return { kind: 'amount' };
+  if (action === 'one') return { kind: 'log', value: 1 };
   if (isDone(s)) return { kind: 'none' };
   return { kind: 'log', value: 1 };
 }
 
-/** "6 / 6 min": the unit appears once for minutes, on both sides for money. */
-function pair(total: number, target: number, s: HabitState, t: TFunction, c: Currency): string {
-  const key = s.kind === 'cut_down' ? 'home.pairMax' : 'home.pair';
-  const left = s.measure === 'minutes' ? String(total) : formatAmount(total, s.measure, c);
-  return t(key, { total: left, target: formatAmount(target, s.measure, c) });
+const STREAK_KEYS = {
+  day: 'detail.streakDay',
+  week: 'detail.streakWeek',
+  month: 'detail.streakMonth',
+} as const;
+
+/** Streak length in the habit's own unit: "4 days", "1 week". */
+export function streakLength(period: Period, count: number, t: TFunction): string {
+  return t(STREAK_KEYS[period], { count });
 }
 
-/** Pace rounded to whole units (whole currency units for money). */
-function roundedPace(pace: number, s: HabitState): number {
-  const unit = s.measure === 'money' ? 100 : 1;
-  return Math.round(pace / unit) * unit;
-}
+const percentOf = (part: number, whole: number): number =>
+  whole > 0 ? Math.min(100, Math.max(0, Math.round((part / whole) * 100))) : 100;
 
-function statusText(s: HabitState, t: TFunction, c: Currency): string {
+/** "10 / 6 min", "€40 / €100", "12 / 20 reps", "2 / 4 max drinks", "20 / max 30 min". */
+function progressText(h: Habit, s: HabitState, t: TFunction, c: Currency): string {
   const cur = s.current;
   if (!cur) return '';
-  const base = pair(cur.total, cur.target, s, t, c);
+  if (s.measure === 'check') return t(isDone(s) ? 'home.checkDone' : 'home.checkOpen');
+  const cut = s.kind === 'cut_down';
+  if (s.measure === 'minutes') {
+    // The unit appears once, after the target.
+    const key = cut ? 'home.progressMaxMinutes' : 'home.progressPair';
+    return t(key, { total: cur.total, target: formatAmount(cur.target, 'minutes', c) });
+  }
+  const values = {
+    total: formatAmount(cur.total, s.measure, c),
+    target: formatAmount(cur.target, s.measure, c),
+  };
+  if (s.measure === 'count' && h.unit) {
+    return t(cut ? 'home.progressMaxUnit' : 'home.progressPairUnit', { ...values, unit: h.unit });
+  }
+  return t(cut ? 'home.progressMax' : 'home.progressPair', values);
+}
+
+const DONE_KEYS = { day: 'home.doneDay', week: 'home.doneWeek', month: 'home.doneMonth' } as const;
+const LEFT_KEYS = { day: 'home.leftDay', week: 'home.moreWeek', month: 'home.moreMonth' } as const;
+
+/** "done today", "4 min left today", "€60 more this week", "1 over". Counts show the number only. */
+function leftText(s: HabitState, t: TFunction, c: Currency): string {
+  const cur = s.current;
+  if (!cur) return '';
+  if (s.measure === 'check' && s.period === 'day') return '';
   const fmt = (n: number) => formatAmount(n, s.measure, c);
   if (s.kind === 'cut_down') {
     const room = cur.target - cur.total;
-    const tail =
-      room >= 0 ? t('home.left', { value: fmt(room) }) : t('home.over', { value: fmt(-room) });
-    return `${base} · ${tail}`;
+    return room >= 0
+      ? t(LEFT_KEYS[s.period], { value: fmt(room) })
+      : t('home.over', { value: fmt(-room) });
   }
-  if (s.period === 'day') return base;
-  return `${base} · ${t('home.onPace', { value: fmt(roundedPace(cur.pace, s)) })}`;
+  if (isDone(s)) return t(DONE_KEYS[s.period]);
+  return t(LEFT_KEYS[s.period], { value: fmt(cur.target - cur.total) });
 }
 
-function levelTag(s: HabitState, t: TFunction, c: Currency): string {
+const PER_KEYS = { week: 'home.unitWeek', month: 'home.unitMonth' } as const;
+
+/** "33% of 30 min", "33% of 3 / wk", "20% toward 0", "32% of €2,000", "streak 6 days". */
+function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency): string {
   const fmt = (n: number) => formatAmount(n, s.measure, c);
   const final = s.ladder[s.ladder.length - 1];
   if (s.kind === 'cut_down') {
-    return t('home.levelCut', { from: fmt(s.currentTarget), to: fmt(final) });
+    const baseline = revision.baseline ?? s.ladder[0];
+    const limit = revision.limit ?? final;
+    // A degenerate journey (baseline at the limit) has nowhere left to go: 100%.
+    const percent = percentOf(baseline - s.currentTarget, baseline - limit);
+    return t('home.cutPercent', { percent, limit: fmt(limit) });
   }
   if (s.kind === 'fixed') {
-    return s.finalTotal === null
-      ? t('home.levelStreak', { count: s.streak.current })
-      : t('home.levelTotal', { total: fmt(s.cumulativeTotal), goal: fmt(s.finalTotal) });
+    if (s.finalTotal === null) {
+      return t('home.streakText', { value: streakLength(s.period, s.streak.current, t) });
+    }
+    const percent = percentOf(s.cumulativeTotal, s.finalTotal);
+    return t('home.goalPercent', { percent, goal: fmt(s.finalTotal) });
   }
-  if (s.measure === 'count' || s.measure === 'check') {
-    const unit = { day: 'home.unitDay', week: 'home.unitWeek', month: 'home.unitMonth' } as const;
-    return t('home.levelCount', { current: s.currentTarget, final, unit: t(unit[s.period]) });
-  }
-  return t('home.levelPercent', {
-    percent: Math.round((s.currentTarget / final) * 100),
-    goal: fmt(final),
-  });
+  const goal = revision.finalGoal ?? final;
+  const percent = percentOf(s.current?.total ?? 0, goal);
+  if (s.period === 'day') return t('home.goalPercent', { percent, goal: fmt(goal) });
+  return t('home.goalPercentPer', { percent, goal: fmt(goal), unit: t(PER_KEYS[s.period]) });
 }
 
-function a11yLabel(
-  h: Habit,
-  s: HabitState,
-  glyph: CardModel['glyph'],
-  t: TFunction,
-  c: Currency,
-): string {
+function a11yLabel(h: Habit, s: HabitState, action: LogAction, t: TFunction, c: Currency): string {
   const when = { day: 'home.whenDay', week: 'home.whenWeek', month: 'home.whenMonth' } as const;
-  const keys = {
-    check: 'home.logDone',
-    plusOne: 'home.logOne',
-    plusAmount: 'home.logAmount',
-  } as const;
+  const keys = { done: 'home.logDone', one: 'home.logOne', amount: 'home.logAmount' } as const;
   const fmt = (n: number) => formatAmount(n, s.measure, c);
-  return t(keys[glyph], {
+  return t(keys[action], {
     name: h.name,
     total: fmt(s.current?.total ?? 0),
     target: fmt(s.current?.target ?? s.currentTarget),
@@ -117,10 +147,16 @@ function a11yLabel(
   });
 }
 
-export function toCardModel(h: Habit, s: HabitState, t: TFunction, currency: Currency): CardModel {
+/** `revision` is the one in effect today: it carries the cut-down baseline and the final goal. */
+export function toCardModel(
+  h: Habit,
+  s: HabitState,
+  revision: Revision,
+  t: TFunction,
+  currency: Currency,
+): CardModel {
   const cur = s.current;
   const paced = s.kind !== 'cut_down' && s.period !== 'day';
-  const glyph = glyphFor(h);
   let tone: CardModel['bar']['tone'] = 'onPace';
   if (s.kind === 'cut_down') {
     if (cur && cur.total > cur.target) tone = 'over';
@@ -128,21 +164,24 @@ export function toCardModel(h: Habit, s: HabitState, t: TFunction, currency: Cur
     // A daily habit whose day is still in progress is not "behind" yet.
     tone = 'behind';
   }
+  const done = isDone(s);
   return {
     id: h.id,
     title: h.name,
     icon: h.icon,
-    glyph,
-    done: isDone(s),
+    glyph: h.measure === 'check' ? 'check' : 'plus',
+    done,
+    met: done,
     bar: {
       value: cur?.total ?? 0,
       max: cur?.target ?? s.currentTarget,
       ...(paced && cur ? { pace: cur.pace } : {}),
       tone,
     },
-    statusText: statusText(s, t, currency),
-    levelTag: levelTag(s, t, currency),
-    a11yLogLabel: a11yLabel(h, s, glyph, t, currency),
+    progressText: progressText(h, s, t, currency),
+    leftText: leftText(s, t, currency),
+    goalText: goalText(s, revision, t, currency),
+    a11yLogLabel: a11yLabel(h, s, logActionFor(h), t, currency),
     finishBanner: s.awaitingFinishChoice,
   };
 }

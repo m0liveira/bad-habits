@@ -24,7 +24,7 @@ function useCurrencySymbol(): string {
 
 /** The 48dp circular log button. Springs from 0.92 to 1 on press and gives a light haptic. */
 export function QuickLogButton(p: {
-  glyph: 'check' | 'plusOne' | 'plusAmount';
+  glyph: 'check' | 'plus' | 'plusOne' | 'plusAmount';
   done: boolean;
   onPress(): void;
   accessibilityLabel: string;
@@ -41,6 +41,8 @@ export function QuickLogButton(p: {
   const glyph =
     p.done || p.glyph === 'check' ? (
       <Check testID="icon-check" size={size.icon} strokeWidth={1.75} color={color} />
+    ) : p.glyph === 'plus' ? (
+      <Plus testID="icon-plus" size={size.icon} strokeWidth={1.75} color={color} />
     ) : p.glyph === 'plusOne' ? (
       <Text variant="label" color={fg} numeric>
         +1
