@@ -88,6 +88,7 @@ describe('planNotifications', () => {
       });
     }
     expect(entries[0].id).toBe('reminder:read:1');
+    expect(entries[0].title).toBe('Read');
   });
 
   it('uses the habit name as the body without a when/where', () => {

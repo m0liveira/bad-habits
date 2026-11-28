@@ -54,6 +54,8 @@ describe('DetailScreen', () => {
     expect(screen.getByText('I am a reader')).toBeTruthy();
     expect(screen.getByText('Started Nov 20 · level 1 of 5')).toBeTruthy();
     expect(screen.getByText('You are here')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Read' })).toBeTruthy();
+    expect(screen.getByTestId('habit-icon-book-open', { hidden: true })).toBeTruthy();
   });
 
   it('reads level 2 of 5 after the first level-up', async () => {

@@ -26,7 +26,7 @@ export interface HabitBundle {
 }
 
 export type HabitMetaPatch = Partial<
-  Pick<Habit, 'name' | 'emoji' | 'why' | 'identity' | 'status' | 'sortOrder'>
+  Pick<Habit, 'name' | 'icon' | 'unit' | 'why' | 'identity' | 'status' | 'sortOrder'>
 >;
 
 export interface Repository {

@@ -7,6 +7,7 @@ import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Text } from '@/ui/Text';
@@ -41,9 +42,12 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
           onPress={() => router.push(`/habit/${habit.id}`)}
           style={{ flex: 1, gap: space.xs, justifyContent: 'center' }}
         >
-          <Text variant="heading" numberOfLines={2}>
-            {`${habit.emoji} ${habit.name}`}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <HabitIcon icon={habit.icon} />
+            <Text variant="heading" numberOfLines={2} style={{ flex: 1 }}>
+              {habit.name}
+            </Text>
+          </View>
           {finished ? (
             <Text variant="caption" color="inkMuted" numeric>
               {journeyText(habit, state, currency, t, completedOnOf(decisions ?? []))}

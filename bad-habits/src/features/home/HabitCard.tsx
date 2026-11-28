@@ -7,6 +7,7 @@ import { selectHabitState } from '@/state/selectors';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Card } from '@/ui/Card';
+import { HabitIcon } from '@/ui/HabitIcon';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { QuickLogButton } from '@/ui/QuickLogButton';
 import { Text } from '@/ui/Text';
@@ -44,7 +45,7 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
             onPress={open}
             style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}
           >
-            <Text variant="heading">{m.emoji}</Text>
+            <HabitIcon icon={m.icon} />
             <Text variant="heading" style={{ flex: 1 }} numberOfLines={2}>
               {m.title}
             </Text>

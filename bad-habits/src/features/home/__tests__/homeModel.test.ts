@@ -75,6 +75,7 @@ describe('toCardModel', () => {
     const m = model(read());
     expect(m).toMatchObject({
       title: 'Read',
+      icon: 'book-open',
       glyph: 'plusAmount',
       done: true,
       statusText: '6 / 6 min',

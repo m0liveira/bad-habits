@@ -6,6 +6,9 @@ import type { DraftErrorKey } from '../../domain/habitForm';
 const ERROR_KEYS: Record<DraftErrorKey, true> = {
   nameRequired: true,
   nameTooLong: true,
+  iconRequired: true,
+  unitRequired: true,
+  unitTooLong: true,
   comboNotAllowed: true,
   goalPositive: true,
   startPercentRange: true,

@@ -213,6 +213,62 @@ describe('migrations', () => {
     ]);
   });
 
+  const upToIcons = (sqlite: Database.Database) => {
+    run(sqlite, '0000_organic_taskmaster.sql');
+    run(sqlite, '0001_decision_seq.sql');
+    run(sqlite, '0002_backfill_decision_seq.sql');
+  };
+  const addIcons = (sqlite: Database.Database) => {
+    run(sqlite, '0003_even_molecule_man.sql');
+    run(sqlite, '0004_backfill_habit_icon.sql');
+  };
+
+  it('backfills icons from emoji and keeps every habit, log and decision', () => {
+    const sqlite = new Database(':memory:');
+    upToIcons(sqlite);
+    sqlite.exec(`
+      INSERT INTO habits VALUES ('a', 'Read', '📚', 'build_up', 'minutes', 'day', 1, NULL, 'a reader', '2026-11-01', 'active', 0);
+      INSERT INTO habits VALUES ('b', 'Wine', '🍷', 'cut_down', 'count', 'week', 1, NULL, NULL, '2026-11-01', 'active', 1);
+      INSERT INTO logs VALUES ('l1', 'a', '2026-11-02', 10, '2026-11-02T12:00:00.000Z');
+      INSERT INTO decisions VALUES ('d1', 'a', 'archived', '2026-11-16', NULL, 1);
+    `);
+    addIcons(sqlite);
+    expect(sqlite.prepare('SELECT id, icon, unit FROM habits ORDER BY id').all()).toEqual([
+      { id: 'a', icon: 'book-open', unit: null },
+      { id: 'b', icon: 'wine', unit: null },
+    ]);
+    expect(sqlite.prepare("SELECT identity FROM habits WHERE id = 'a'").get()).toEqual({
+      identity: 'a reader',
+    });
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM logs').get()).toEqual({ n: 1 });
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM decisions').get()).toEqual({ n: 1 });
+  });
+
+  it('backfills unknown and empty emoji to unknown', () => {
+    const sqlite = new Database(':memory:');
+    upToIcons(sqlite);
+    sqlite.exec(`
+      INSERT INTO habits VALUES ('a', 'A', '🦄', 'build_up', 'check', 'day', 1, NULL, NULL, '2026-11-01', 'active', 0);
+      INSERT INTO habits VALUES ('b', 'B', '', 'build_up', 'check', 'day', 1, NULL, NULL, '2026-11-01', 'active', 1);
+    `);
+    addIcons(sqlite);
+    const icons = sqlite
+      .prepare('SELECT icon FROM habits ORDER BY id')
+      .all()
+      .map((row) => (row as { icon: string }).icon);
+    expect(icons).toEqual(['unknown', 'unknown']);
+  });
+
+  it('round-trips icon and unit', () => {
+    const r = createRepository(createTestDb());
+    r.createHabit(
+      makeHabit({ icon: 'dumbbell', measure: 'count', unit: 'sessions' }),
+      makeRevision(),
+      null,
+    );
+    expect(r.loadAll()[0].habit).toMatchObject({ icon: 'dumbbell', unit: 'sessions' });
+  });
+
   it('round-trips decision seq and loads same-day decisions in seq order', () => {
     const r = createRepository(createTestDb());
     r.createHabit(makeHabit(), makeRevision(), null);

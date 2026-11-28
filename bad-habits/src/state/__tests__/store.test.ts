@@ -23,7 +23,7 @@ function makeClock(iso: string): Clock & { set(iso: string): void } {
 const read30: HabitDraft = {
   ...emptyDraft,
   name: ' Read ',
-  emoji: '📚',
+  icon: 'book-open',
   why: '  ',
   measure: 'minutes',
   finalGoal: 30,
@@ -38,6 +38,22 @@ function setup(iso = '2026-11-26T09:00:00') {
 }
 
 describe('app store', () => {
+  it('stores icon and a trimmed unit, and drops the unit for non-count habits', () => {
+    const { store } = setup();
+    const id = store
+      .getState()
+      .createHabit({ ...read30, icon: 'dumbbell', measure: 'count', unit: ' reps ' });
+    expect(store.getState().bundles[id].habit).toMatchObject({ icon: 'dumbbell', unit: 'reps' });
+    store
+      .getState()
+      .updateHabit(id, { ...read30, icon: 'dumbbell', measure: 'count', unit: 'sets' });
+    expect(store.getState().bundles[id].habit.unit).toBe('sets');
+    expect(store.getState().restartDraft(id)).toMatchObject({ icon: 'dumbbell', unit: 'sets' });
+    const other = store.getState().createHabit({ ...read30, icon: 'book-open', unit: 'pages' });
+    expect(store.getState().bundles[other].habit.unit).toBeNull();
+    expect(store.getState().restartDraft(other).unit).toBe('');
+  });
+
   it('creates a habit that shows in the day section with the current weekStart', () => {
     const { store } = setup();
     const id = store.getState().createHabit(read30);

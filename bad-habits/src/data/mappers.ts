@@ -23,7 +23,8 @@ type DecisionRow = typeof decisions.$inferSelect;
 export const habitFromRow = (r: HabitRow): Habit => ({
   id: r.id,
   name: r.name,
-  emoji: r.emoji,
+  icon: r.icon,
+  unit: r.unit,
   kind: r.kind as Kind,
   measure: r.measure as Measure,
   period: r.period as Period,
@@ -35,7 +36,8 @@ export const habitFromRow = (r: HabitRow): Habit => ({
   sortOrder: r.sortOrder,
 });
 
-export const habitToRow = (h: Habit): HabitRow => ({ ...h });
+/** The unused emoji column is written empty. */
+export const habitToRow = (h: Habit): HabitRow => ({ ...h, emoji: '' });
 
 export const revisionFromRow = (r: RevisionRow): Revision => ({
   id: r.id,

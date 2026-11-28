@@ -67,7 +67,8 @@ describe('CompletedScreen', () => {
   it('shows a finished habit with its journey and why', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
     expect(screen.getByText('FINISHED')).toBeTruthy();
-    expect(screen.getByText('📚 Read')).toBeTruthy();
+    expect(screen.getByText('Read')).toBeTruthy();
+    expect(screen.getByTestId('habit-icon-book-open', { hidden: true })).toBeTruthy();
     expect(screen.getByText('6 → 30 min · Nov 5 – Jan 27 · 84 days')).toBeTruthy();
     expect(screen.getByText('To be someone who reads')).toBeTruthy();
     expect(screen.queryByText('ARCHIVED')).toBeNull();

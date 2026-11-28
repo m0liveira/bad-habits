@@ -3,13 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Alert, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useRouter } from 'expo-router';
-import { NAME_MAX_LENGTH, type HabitDraft } from '@/domain/habitForm';
+import { NAME_MAX_LENGTH, UNIT_MAX_LENGTH, type HabitDraft } from '@/domain/habitForm';
+import { isHabitIcon, suggestIcons, UNKNOWN_ICON } from '@/domain/icons';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { Field } from '@/ui/Field';
+import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { Touchable } from '@/ui/Touchable';
 import { useErrorText } from './errorText';
 import { FormHeader } from './FormHeader';
 import { initialDraft } from './initialDraft';
@@ -22,15 +26,55 @@ import { useHabitForm } from './useHabitForm';
 export type HabitFormProps =
   { mode: 'create' } | { mode: 'edit'; habitId: string } | { mode: 'restart'; fromHabitId: string };
 
-/** The first `max` user-perceived characters, so a joined emoji is not cut in half. */
-function firstGraphemes(text: string, max: number): string {
-  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-    return Array.from(segmenter.segment(text), (part) => part.segment)
-      .slice(0, max)
-      .join('');
-  }
-  return Array.from(text).slice(0, max).join('');
+const ICON_CHOICES = 6;
+
+/** Icons suggested for the name, with the chosen one kept in view even when it is not suggested. */
+function iconChoices(name: string, icon: string): string[] {
+  const suggested: string[] = suggestIcons(name, ICON_CHOICES);
+  const chosen = icon !== UNKNOWN_ICON && isHabitIcon(icon) && !suggested.includes(icon);
+  return chosen ? [icon, ...suggested.slice(0, ICON_CHOICES - 1)] : suggested;
+}
+
+/** Temporary icon row: a few suggestions to pick from (the full picker comes later). */
+function IconChoices(p: {
+  icon: string;
+  name: string;
+  error?: string;
+  onPick(icon: string): void;
+}) {
+  const { t } = useTranslation();
+  const { colors, radius, space } = useTheme();
+  return (
+    <Field label={t('form.icon')} error={p.error}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('form.icon')}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}
+      >
+        {iconChoices(p.name, p.icon).map((key) => {
+          const checked = key === p.icon;
+          return (
+            <Touchable
+              key={key}
+              accessibilityRole="radio"
+              accessibilityLabel={key.replace(/-/g, ' ')}
+              accessibilityState={{ checked }}
+              onPress={() => p.onPick(key)}
+              style={{
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: radius.md,
+                borderWidth: 2,
+                borderColor: checked ? colors.primary : 'transparent',
+              }}
+            >
+              <HabitIcon icon={key} />
+            </Touchable>
+          );
+        })}
+      </View>
+    </Field>
+  );
 }
 
 export function HabitFormScreen(props: HabitFormProps) {
@@ -49,7 +93,7 @@ export function HabitFormScreen(props: HabitFormProps) {
 
 function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const { t } = useTranslation();
-  const { size, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const store = useStoreApi();
   const currency = useAppStore((s) => s.settings.currency);
@@ -118,26 +162,20 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
             {t('form.saveFailed')}
           </Text>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: space.md }}>
-          <View style={{ width: size.touchMin + 2 * space.xl }}>
-            <TextField
-              label={t('form.emoji')}
-              value={draft.emoji}
-              onChangeText={(text) => form.set('emoji', firstGraphemes(text, 2))}
-              style={{ textAlign: 'center' }}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label={t('form.name')}
-              value={draft.name}
-              onChangeText={(name) => form.set('name', name)}
-              onBlur={() => form.blur('name')}
-              maxLength={NAME_MAX_LENGTH + 10}
-              error={errorText(errors.name)}
-            />
-          </View>
-        </View>
+        <TextField
+          label={t('form.name')}
+          value={draft.name}
+          onChangeText={(name) => form.set('name', name)}
+          onBlur={() => form.blur('name')}
+          maxLength={NAME_MAX_LENGTH + 10}
+          error={errorText(errors.name)}
+        />
+        <IconChoices
+          icon={draft.icon}
+          name={draft.name}
+          error={errorText(errors.icon)}
+          onPick={(icon) => form.set('icon', icon)}
+        />
         <TextField
           label={t('form.why')}
           helper={t('form.whyHelper')}
@@ -146,6 +184,17 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
           multiline
         />
         <KindMeasurePeriod draft={draft} readOnly={editing} set={form.set} />
+        {draft.measure === 'count' ? (
+          <TextField
+            label={t('form.unit')}
+            placeholder={t('form.unitPlaceholder')}
+            value={draft.unit}
+            onChangeText={(unit) => form.set('unit', unit)}
+            onBlur={() => form.blur('unit')}
+            maxLength={UNIT_MAX_LENGTH + 10}
+            error={errorText(errors.unit)}
+          />
+        ) : null}
         <KindFields
           draft={draft}
           texts={form.texts}

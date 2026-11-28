@@ -9,8 +9,14 @@ import {
   type HabitDraft,
 } from '../habitForm';
 
-const read30: HabitDraft = { ...emptyDraft, name: 'Read', finalGoal: 30 };
-const fixedBase: HabitDraft = { ...emptyDraft, name: 'Save', kind: 'fixed', measure: 'count' };
+const read30: HabitDraft = { ...emptyDraft, name: 'Read', icon: 'book-open', finalGoal: 30 };
+const fixedBase: HabitDraft = {
+  ...emptyDraft,
+  name: 'Save',
+  icon: 'piggy-bank',
+  kind: 'fixed',
+  measure: 'count',
+};
 
 describe('previewFor', () => {
   it('previews a build-up ladder with its level-up cadence and duration', () => {
@@ -89,6 +95,21 @@ describe('validateDraft', () => {
     expect(validateDraft({ ...read30, name: 'x'.repeat(40) }).name).toBeUndefined();
   });
 
+  it('requires a real icon', () => {
+    expect(validateDraft({ ...read30, icon: 'unknown' }).icon).toBe('iconRequired');
+    expect(validateDraft({ ...read30, icon: '📚' }).icon).toBe('iconRequired');
+    expect(validateDraft({ ...read30, icon: 'book-open' }).icon).toBeUndefined();
+  });
+
+  it('requires a short counting unit for count habits only', () => {
+    const count = { ...read30, icon: 'book-open', measure: 'count' as const };
+    expect(validateDraft({ ...count, unit: '  ' }).unit).toBe('unitRequired');
+    expect(validateDraft({ ...count, unit: 'x'.repeat(21) }).unit).toBe('unitTooLong');
+    expect(validateDraft({ ...count, unit: 'x'.repeat(20) }).unit).toBeUndefined();
+    expect(validateDraft({ ...count, unit: 'pages' }).unit).toBeUndefined();
+    expect(validateDraft({ ...read30, icon: 'book-open', unit: '' }).unit).toBeUndefined();
+  });
+
   it('rejects measures and periods that do not combine', () => {
     expect(validateDraft({ ...read30, measure: 'check' }).measure).toBe('comboNotAllowed');
     const fixedCheck: HabitDraft = { ...fixedBase, measure: 'check', period: 'week', target: 1 };
@@ -103,7 +124,7 @@ describe('validateDraft', () => {
   });
 
   it('validates cut-down baseline and limit', () => {
-    const cut: HabitDraft = { ...emptyDraft, name: 'a', kind: 'cut_down', baseline: 2, limit: 2 };
+    const cut: HabitDraft = { ...read30, kind: 'cut_down', baseline: 2, limit: 2 };
     expect(validateDraft(cut).baseline).toBe('baselineAboveLimit');
     expect(validateDraft({ ...cut, baseline: 5, limit: -1 }).limit).toBe('limitNonNegative');
     expect(validateDraft({ ...cut, baseline: 5, limit: 0 })).toEqual({});

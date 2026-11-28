@@ -14,7 +14,7 @@ const reminder: PlannedNotification = {
   weekday: 1,
   hour: 21,
   minute: 0,
-  title: '📚 Read',
+  title: 'Read',
   body: 'I will read at 21:00.',
   categoryId: 'log-minutes',
   url: null,
@@ -64,7 +64,7 @@ describe('syncNotifications', () => {
     expect(calls[0]).toEqual({
       identifier: 'reminder:read:1',
       content: {
-        title: '📚 Read',
+        title: 'Read',
         body: 'I will read at 21:00.',
         data: { habitId: 'read' },
         categoryIdentifier: 'log-minutes',
@@ -74,7 +74,7 @@ describe('syncNotifications', () => {
     expect(calls[1]).toEqual({
       identifier: 'reminder:save:0',
       content: {
-        title: '📚 Read',
+        title: 'Read',
         body: 'I will read at 21:00.',
         data: { habitId: 'save', url: '/habit/save?log=1' },
       },

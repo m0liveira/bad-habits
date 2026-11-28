@@ -85,7 +85,7 @@ function reminderEntries(b: HabitBundle, t: TFunction): PlannedNotification[] {
     kind: 'reminder' as const,
     habitId: habit.id,
     ...parseTime(reminder.time),
-    title: t('notifications.reminderTitle', { emoji: habit.emoji, name: habit.name }),
+    title: t('notifications.reminderTitle', { name: habit.name }),
     body,
     categoryId: categoryFor(habit),
     url: opensAmountEntry(habit) ? `/habit/${habit.id}?log=1` : null,

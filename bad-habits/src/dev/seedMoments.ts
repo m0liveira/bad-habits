@@ -12,11 +12,12 @@ import type { AppState } from '@/state/store';
 export function seedMoments(store: { getState(): AppState }): void {
   const repo = createRepository(db);
   const today = store.getState().today;
-  const seed = (name: string, emoji: string, daysAgo: number, why: string): void => {
+  const seed = (name: string, icon: string, daysAgo: number, why: string): void => {
     const habit: Habit = {
       id: uuid(),
       name,
-      emoji,
+      icon,
+      unit: null,
       kind: 'build_up',
       measure: 'minutes',
       period: 'day',
@@ -52,7 +53,7 @@ export function seedMoments(store: { getState(): AppState }): void {
       });
     }
   };
-  seed('Seed: just levelled up', '🌱', 15, 'To see the level-up sheet');
-  seed('Seed: just finished', '🏁', 90, 'To see the finish screen');
+  seed('Seed: just levelled up', 'sprout', 15, 'To see the level-up sheet');
+  seed('Seed: just finished', 'sparkles', 90, 'To see the finish screen');
   store.getState().init();
 }

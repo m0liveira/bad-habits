@@ -105,6 +105,10 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       return start < habit.createdOn ? habit.createdOn : start;
     };
 
+    /** Only a count habit keeps a unit, trimmed. */
+    const unitFor = (measure: Measure, draft: HabitDraft): string | null =>
+      measure === 'count' ? draft.unit.trim() : null;
+
     const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
       habitId,
       enabled: draft.reminder.enabled,
@@ -176,7 +180,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         const habit: Habit = {
           id,
           name: draft.name.trim(),
-          emoji: draft.emoji,
+          icon: draft.icon,
+          unit: unitFor(draft.measure, draft),
           kind: draft.kind,
           measure: draft.measure,
           period: draft.period,
@@ -204,7 +209,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         const bundle = bundleOf(id);
         const patch = {
           name: draft.name.trim(),
-          emoji: draft.emoji,
+          icon: draft.icon,
+          unit: unitFor(bundle.habit.measure, draft),
           why: draft.why.trim() || null,
           identity: draft.identity.trim() || null,
         };
@@ -355,7 +361,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         const first = revisions[0];
         return {
           name: habit.name,
-          emoji: habit.emoji,
+          icon: habit.icon,
+          unit: habit.unit ?? '',
           why: habit.why ?? '',
           identity: habit.identity ?? '',
           kind: habit.kind,

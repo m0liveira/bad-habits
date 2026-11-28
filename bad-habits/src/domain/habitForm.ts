@@ -9,11 +9,15 @@ import {
 } from './constants';
 import { ladderFor } from './engine/ladder';
 import { periodsLeft } from './engine/streak';
+import { UNKNOWN_ICON, isHabitIcon } from './icons';
 import type { Kind, Measure, Period, Revision } from './types';
 
 export interface HabitDraft {
   name: string;
-  emoji: string;
+  /** A key from `HABIT_ICON_KEYS`; `UNKNOWN_ICON` until one is picked. */
+  icon: string;
+  /** What a count habit counts, like "pages"; ignored for other measures. */
+  unit: string;
   why: string;
   identity: string;
   kind: Kind;
@@ -34,6 +38,9 @@ export interface HabitDraft {
 export type DraftErrorKey =
   | 'nameRequired'
   | 'nameTooLong'
+  | 'iconRequired'
+  | 'unitRequired'
+  | 'unitTooLong'
   | 'comboNotAllowed'
   | 'goalPositive'
   | 'startPercentRange'
@@ -47,6 +54,7 @@ export type DraftErrorKey =
 export type DraftErrors = Partial<Record<keyof HabitDraft | 'reminder.time', DraftErrorKey>>;
 
 export const NAME_MAX_LENGTH = 40;
+export const UNIT_MAX_LENGTH = 20;
 const WEEKS_PER_MONTH = 4.345;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -55,7 +63,8 @@ export const isValidTime = (time: string): boolean => TIME_PATTERN.test(time);
 
 export const emptyDraft: HabitDraft = {
   name: '',
-  emoji: '',
+  icon: UNKNOWN_ICON,
+  unit: '',
   why: '',
   identity: '',
   kind: 'build_up',
@@ -83,6 +92,14 @@ export function validateDraft(d: HabitDraft): DraftErrors {
   const name = d.name.trim();
   if (name.length === 0) errors.name = 'nameRequired';
   else if (name.length > NAME_MAX_LENGTH) errors.name = 'nameTooLong';
+
+  if (d.icon === UNKNOWN_ICON || !isHabitIcon(d.icon)) errors.icon = 'iconRequired';
+
+  if (d.measure === 'count') {
+    const unit = d.unit.trim();
+    if (unit.length === 0) errors.unit = 'unitRequired';
+    else if (unit.length > UNIT_MAX_LENGTH) errors.unit = 'unitTooLong';
+  }
 
   if (!allowedMeasures(d.kind).includes(d.measure)) errors.measure = 'comboNotAllowed';
   else if (!allowedPeriods(d.kind, d.measure).includes(d.period)) errors.period = 'comboNotAllowed';

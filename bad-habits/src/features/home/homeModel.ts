@@ -9,7 +9,7 @@ type Currency = AppSettings['currency'];
 export interface CardModel {
   id: string;
   title: string;
-  emoji: string;
+  icon: string;
   glyph: 'check' | 'plusOne' | 'plusAmount';
   done: boolean;
   bar: { value: number; max: number; pace?: number; tone: 'onPace' | 'behind' | 'over' };
@@ -131,7 +131,7 @@ export function toCardModel(h: Habit, s: HabitState, t: TFunction, currency: Cur
   return {
     id: h.id,
     title: h.name,
-    emoji: h.emoji,
+    icon: h.icon,
     glyph,
     done: isDone(s),
     bar: {

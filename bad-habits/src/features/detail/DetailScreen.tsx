@@ -10,6 +10,7 @@ import { toCardModel } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Snackbar } from '@/ui/Snackbar';
@@ -79,8 +80,9 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           {back}
+          <HabitIcon icon={habit.icon} />
           <Text variant="title" numberOfLines={2} accessibilityRole="header" style={{ flex: 1 }}>
-            {`${habit.emoji} ${habit.name}`}
+            {habit.name}
           </Text>
           {p.readOnly ? null : (
             <Touchable

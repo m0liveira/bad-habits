@@ -27,6 +27,7 @@ function seededStore(opts: { finalTotal?: number } = {}): StoreApi<AppState> {
     makeHabit({
       id: 'gym',
       name: 'Gym',
+      icon: 'dumbbell',
       measure: 'count',
       period: 'week',
       createdOn: '2026-11-23',
@@ -89,6 +90,7 @@ describe('HomeScreen', () => {
     expect(screen.getByText('1/1 done')).toBeTruthy();
     expect(screen.getByText('ends Sun')).toBeTruthy();
     expect(screen.getByText('ends Nov 30')).toBeTruthy();
+    expect(screen.getByTestId('habit-icon-dumbbell', { hidden: true })).toBeTruthy();
   });
 
   it('logs +1 from the card button and updates its text', async () => {

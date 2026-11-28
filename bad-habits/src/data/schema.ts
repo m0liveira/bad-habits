@@ -3,7 +3,11 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 export const habits = sqliteTable('habits', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  /** Unused since icons replaced emoji; kept so no migration has to rebuild the table. */
   emoji: text('emoji').notNull(),
+  icon: text('icon').notNull().default('unknown'),
+  /** What a count habit counts, like "pages"; null for other measures. */
+  unit: text('unit'),
   kind: text('kind').notNull(),
   measure: text('measure').notNull(),
   period: text('period').notNull(),

@@ -22,6 +22,20 @@
       "when": 1795726118553,
       "tag": "0002_backfill_decision_seq",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795881356342,
+      "tag": "0003_even_molecule_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795881364305,
+      "tag": "0004_backfill_habit_icon",
+      "breakpoints": true
     }
   ]
 }
