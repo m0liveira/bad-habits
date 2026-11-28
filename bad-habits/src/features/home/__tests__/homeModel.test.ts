@@ -174,6 +174,38 @@ describe('toCardModel', () => {
     ).toBe('1 over');
   });
 
+  it('says what room is left in a weekly cut-down, never "more"', () => {
+    const weekly = (logged: number) =>
+      stateOf(
+        makeHabit({
+          id: 'sweets',
+          kind: 'cut_down',
+          measure: 'count',
+          period: 'week',
+          createdOn: '2026-11-23',
+        }),
+        { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+        [makeLog(THIS_WEEK, logged, 'sweets')],
+      );
+    expect(model(weekly(2)).leftText).toBe('2 left this week');
+    expect(model(weekly(5)).leftText).toBe('1 over');
+  });
+
+  it('shows a short streak on weekly cards', () => {
+    const x = stateOf(
+      makeHabit({
+        id: 'stretch',
+        kind: 'fixed',
+        measure: 'count',
+        period: 'week',
+        createdOn: '2026-11-09',
+      }),
+      { finalGoal: null, startPercent: null, target: 1, endless: true },
+      [makeLog('2026-11-10', 1, 'stretch'), makeLog('2026-11-17', 1, 'stretch')],
+    );
+    expect(model(x).goalText).toBe('streak 2 wk');
+  });
+
   it('never marks a cut-down habit met, even with nothing logged', () => {
     const m = model(drinks({ baseline: 5, limit: 0, currentMax: 4 }));
     expect(m).toMatchObject({ met: false, done: false, progressText: '0 / 4 max' });

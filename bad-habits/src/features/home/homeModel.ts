@@ -92,6 +92,8 @@ function progressText(h: Habit, s: HabitState, t: TFunction, c: Currency): strin
 
 const DONE_KEYS = { day: 'home.doneDay', week: 'home.doneWeek', month: 'home.doneMonth' } as const;
 const LEFT_KEYS = { day: 'home.leftDay', week: 'home.moreWeek', month: 'home.moreMonth' } as const;
+// Cut-down room never says "more": it would read as a nudge to drink or scroll more.
+const ROOM_KEYS = { day: 'home.leftDay', week: 'home.leftWeek', month: 'home.leftMonth' } as const;
 
 /** "done today", "4 min left today", "€60 more this week", "1 over". Counts show the number only. */
 function leftText(s: HabitState, t: TFunction, c: Currency): string {
@@ -102,7 +104,7 @@ function leftText(s: HabitState, t: TFunction, c: Currency): string {
   if (s.kind === 'cut_down') {
     const room = cur.target - cur.total;
     return room >= 0
-      ? t(LEFT_KEYS[s.period], { value: fmt(room) })
+      ? t(ROOM_KEYS[s.period], { value: fmt(room) })
       : t('home.over', { value: fmt(-room) });
   }
   if (isDone(s)) return t(DONE_KEYS[s.period]);
@@ -110,6 +112,11 @@ function leftText(s: HabitState, t: TFunction, c: Currency): string {
 }
 
 const PER_KEYS = { week: 'home.unitWeek', month: 'home.unitMonth' } as const;
+const CARD_STREAK_KEYS = {
+  day: 'home.streakDays',
+  week: 'home.streakWeeks',
+  month: 'home.streakMonths',
+} as const;
 
 /** "33% of 30 min", "33% of 3 / wk", "20% toward 0", "32% of €2,000", "streak 6 days". */
 function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency): string {
@@ -124,7 +131,9 @@ function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency):
   }
   if (s.kind === 'fixed') {
     if (s.finalTotal === null) {
-      return t('home.streakText', { value: streakLength(s.period, s.streak.current, t) });
+      // The card abbreviates ("2 wk"); Detail's streak row spells it out.
+      const value = t(CARD_STREAK_KEYS[s.period], { count: s.streak.current });
+      return t('home.streakText', { value });
     }
     const percent = percentOf(s.cumulativeTotal, s.finalTotal);
     return t('home.goalPercent', { percent, goal: fmt(s.finalTotal) });
