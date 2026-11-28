@@ -23,9 +23,8 @@ export type QuickLogPlan = { kind: 'log'; value: number } | { kind: 'amount' } |
 
 function glyphFor(h: Habit): CardModel['glyph'] {
   const daily = h.period === 'day';
-  if (h.measure === 'money') return 'plusAmount';
-  // A cut-down minutes log is an amount of the thing being cut, never a fixed "Done".
-  if (h.measure === 'minutes') return daily && h.kind !== 'cut_down' ? 'check' : 'plusAmount';
+  // Minutes and money always ask for an amount: a session can be longer than the target.
+  if (h.measure === 'money' || h.measure === 'minutes') return 'plusAmount';
   if (h.measure === 'check') return daily ? 'check' : 'plusOne';
   return 'plusOne';
 }
@@ -44,7 +43,7 @@ export function quickLogPlan(h: Habit, s: HabitState): QuickLogPlan {
   if (glyph === 'plusAmount') return { kind: 'amount' };
   if (glyph === 'plusOne') return { kind: 'log', value: 1 };
   if (isDone(s)) return { kind: 'none' };
-  return { kind: 'log', value: h.measure === 'minutes' ? s.currentTarget : 1 };
+  return { kind: 'log', value: 1 };
 }
 
 /** "6 / 6 min": the unit appears once for minutes, on both sides for money. */

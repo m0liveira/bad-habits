@@ -153,7 +153,9 @@ describe('DetailScreen', () => {
     await fireEvent.press(screen.getByLabelText('Edit'));
     expect(mockPush).toHaveBeenCalledWith('/habit/read/edit');
     await fireEvent.press(screen.getByTestId('detail-log'));
-    expect(store.getState().bundles.read.logs).toHaveLength(1);
+    await fireEvent.changeText(screen.getByLabelText('Minutes'), '12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([12]);
   });
 
   it('remembers the tapped day', async () => {

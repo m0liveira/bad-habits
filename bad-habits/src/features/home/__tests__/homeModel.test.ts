@@ -75,7 +75,7 @@ describe('toCardModel', () => {
     const m = model(read());
     expect(m).toMatchObject({
       title: 'Read',
-      glyph: 'check',
+      glyph: 'plusAmount',
       done: true,
       statusText: '6 / 6 min',
       levelTag: '20% of 30 min',
@@ -128,15 +128,23 @@ describe('toCardModel', () => {
 });
 
 describe('quickLogPlan', () => {
-  it('logs 1 for count, the target for daily minutes, and asks for an amount otherwise', () => {
+  it('logs 1 for count and asks for an amount for minutes and money', () => {
     expect(quickLogPlan(gym().habit, gym().state)).toEqual({ kind: 'log', value: 1 });
     const unread = stateOf(makeHabit({ id: 'read', createdOn: TODAY }), {});
-    expect(quickLogPlan(unread.habit, unread.state)).toEqual({ kind: 'log', value: 6 });
+    expect(quickLogPlan(unread.habit, unread.state)).toEqual({ kind: 'amount' });
     expect(quickLogPlan(save().habit, save().state)).toEqual({ kind: 'amount' });
   });
 
-  it('does nothing for a daily habit that is already met', () => {
-    expect(quickLogPlan(read().habit, read().state)).toEqual({ kind: 'none' });
+  it('still asks for an amount once daily minutes are met, so more can be logged', () => {
+    expect(quickLogPlan(read().habit, read().state)).toEqual({ kind: 'amount' });
+  });
+
+  it('does nothing for a daily check habit that is already met', () => {
+    const floss = makeHabit({ id: 'floss', kind: 'fixed', measure: 'check', createdOn: TODAY });
+    const met = stateOf(floss, { finalGoal: null, startPercent: null, target: 1, endless: true }, [
+      makeLog(TODAY, 1, 'floss'),
+    ]);
+    expect(quickLogPlan(met.habit, met.state)).toEqual({ kind: 'none' });
   });
 });
 

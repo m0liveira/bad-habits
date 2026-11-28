@@ -165,7 +165,7 @@ Editing a habit's goal settings creates a **revision** effective from the start 
 ## 6. Logging
 
 - **Log anytime**, from the home card button, the detail screen, or a notification action.
-  - `check`: ✓ toggles today. `count`: +1. `minutes`: enter minutes, or "Done" logs the current target. `money`: amount entry.
+  - `check`: ✓ toggles today. `count`: +1. `minutes`: enter minutes (the in-app button always asks, since a session can run past the target; the notification "Done" still logs the current target). `money`: amount entry.
 - **Multiple entries** per day are summed. Each entry is stored separately with its timestamp.
 - **Undo / edit / delete**: tap a calendar day on the detail screen to see that day's entries and change them.
 - **Backfill**: any past day since creation can receive entries; the engine recomputes.

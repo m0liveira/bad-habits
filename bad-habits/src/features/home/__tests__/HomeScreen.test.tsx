@@ -98,11 +98,18 @@ describe('HomeScreen', () => {
     expect(screen.getByText('2 / 3 · on pace 2')).toBeTruthy();
   });
 
-  it('does not log again for a daily habit that is already met', async () => {
+  it('lets a met daily minutes habit log more through the amount sheet', async () => {
     const store = seededStore();
     await renderWithProviders(<HomeScreen />, { store });
-    await fireEvent.press(screen.getByLabelText('Mark Read done. 6 min of 6 min today.'));
-    expect(store.getState().bundles.read.logs).toHaveLength(1);
+    await fireEvent.press(screen.getByLabelText('Log an amount for Read. 6 min of 6 min today.'));
+    await fireEvent.changeText(screen.getByLabelText('Minutes'), '10');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    expect(
+      store
+        .getState()
+        .bundles.read.logs.map((l) => l.value)
+        .sort((a, b) => a - b),
+    ).toEqual([6, 10]);
   });
 
   it('opens the amount sheet for money and logs cents', async () => {
@@ -193,12 +200,12 @@ describe('HomeScreen', () => {
     expect(store.getState().bundles.floss.logs.map((l) => l.value)).toEqual([1]);
   });
 
-  it('logs a daily minutes habit once even when pressed twice', async () => {
+  it('asks for the minutes of a daily minutes habit instead of logging the target', async () => {
     const store = singleHabitStore({ id: 'read', name: 'Read' }, {});
     await renderWithProviders(<HomeScreen />, { store });
     await fireEvent.press(screen.getByTestId('quick-log-read'));
-    await fireEvent.press(screen.getByTestId('quick-log-read'));
-    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([6]);
+    expect(store.getState().bundles.read.logs).toHaveLength(0);
+    expect(screen.getByLabelText('Minutes')).toBeTruthy();
   });
 
   it('opens the amount sheet for cut-down minutes and does not log the target', async () => {
