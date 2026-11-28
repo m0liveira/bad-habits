@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
 import type { Habit, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
@@ -188,6 +188,16 @@ describe('HomeScreen', () => {
     expect(
       screen.getByRole('button', { name: 'Log an amount for Read. 6 min of 6 min today.' }),
     ).toBeTruthy();
+  });
+
+  it('keeps the log button outside the card press target, so screen readers reach both', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    const card = screen.getByTestId('habit-card-read');
+    // VoiceOver hides the children of an accessible element: the button must not be one of them.
+    expect(within(card).queryByTestId('quick-log-read')).toBeNull();
+    expect(screen.getByTestId('quick-log-read')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('quick-log-read'));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('logs +1 from the card button and updates its text', async () => {

@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -19,12 +19,16 @@ const MET_OPACITY = 0.72;
 
 /**
  * One habit on the home list (layout B). The whole card is one press target that opens the habit
- * (or its finish choice) and reads its goal and progress; the quick-log button is its own target.
+ * (or its finish choice) and reads its goal and progress. The quick-log button is a sibling laid
+ * over the card's first row, not a child of the card's pressable: VoiceOver does not expose the
+ * children of an accessible element, so nesting it would hide the button from screen readers.
  * Renders nothing if the habit was just deleted.
  */
 export const HabitCard = memo(function HabitCard(p: { habitId: string; host: LogHost }) {
   const { t } = useTranslation();
-  const { space } = useTheme();
+  const { space, size } = useTheme();
+  // Row 1's height, so the overlaid button is centred on it like a row child would be.
+  const [rowHeight, setRowHeight] = useState<number>(size.quickLog);
   const router = useRouter();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
@@ -56,7 +60,10 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
     <View testID={`habit-fade-${m.id}`} style={{ opacity: m.met ? MET_OPACITY : 1 }}>
       <Card testID={`habit-card-${m.id}`} onPress={open} accessibilityLabel={label}>
         <View style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+            onLayout={(e) => setRowHeight(e.nativeEvent.layout.height)}
+          >
             <HabitIcon icon={m.icon} size="sm" />
             <View style={{ flex: 1 }}>
               <Text variant="heading" numberOfLines={2}>
@@ -66,13 +73,8 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
                 {m.goalText}
               </Text>
             </View>
-            <QuickLogButton
-              glyph={m.glyph}
-              done={m.done}
-              onPress={quickLog}
-              accessibilityLabel={m.a11yLogLabel}
-              testID={`quick-log-${m.id}`}
-            />
+            {/* Keeps the name clear of the button laid over this row. */}
+            <View style={{ width: size.quickLog, height: size.quickLog }} />
           </View>
           <View style={{ gap: space.sm }}>
             <ProgressBar
@@ -98,6 +100,22 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
           ) : null}
         </View>
       </Card>
+      <View
+        style={{
+          position: 'absolute',
+          // The card's border (1dp) and padding, then centred on row 1.
+          top: 1 + space.lg + Math.max(0, (rowHeight - size.quickLog) / 2),
+          right: 1 + space.lg,
+        }}
+      >
+        <QuickLogButton
+          glyph={m.glyph}
+          done={m.done}
+          onPress={quickLog}
+          accessibilityLabel={m.a11yLogLabel}
+          testID={`quick-log-${m.id}`}
+        />
+      </View>
     </View>
   );
 });

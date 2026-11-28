@@ -255,6 +255,8 @@ Reload the dev build first (`npx expo start --dev-client -c`, then shake → Rel
   - **How:** Font size at 130% (see Phone setup), then open Home.
 - [ ] TalkBack reads the tabs as "Daily, 1/3" (selected / not selected), and each card and its button separately: the card as "Read, 33% of 30 min, 10 / 6 min, done today", then the button as "Log an amount for Read. …"
   - **How:** turn TalkBack on, swipe right through the header, tabs and the first card.
+- [ ] iOS (Expo Go): VoiceOver reaches the card and its log button as two separate items (card label as above, then "Log an amount for Read. …"), and double-tapping the button logs without opening the habit
+  - **How:** on the iPhone, Settings → Accessibility → VoiceOver on (or triple-click the side button if the shortcut is set), open Home in Expo Go and swipe right through the first card.
 
 ### iOS smoke (Expo Go)
 
