@@ -1,6 +1,6 @@
 export const en = {
   tabs: {
-    habits: 'Habits',
+    today: 'Today',
     completed: 'Completed',
     settings: 'Settings',
   },

@@ -42,7 +42,7 @@ function renderApp() {
 describe('app navigation', () => {
   it('shows the three tabs on the initial route', async () => {
     await renderApp();
-    expect(screen.getByText('Habits')).toBeTruthy();
+    expect(screen.getByText('Today')).toBeTruthy();
     expect(screen.getByText('Completed')).toBeTruthy();
     expect(screen.getByText('Settings')).toBeTruthy();
     expect(screen).toHavePathname('/');

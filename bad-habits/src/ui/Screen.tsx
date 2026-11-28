@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useBottomSpace } from './useBottomSpace';
 
 export function Screen({
   children,
@@ -14,7 +15,7 @@ export function Screen({
   testID?: string;
 }) {
   const { colors, space } = useTheme();
-  const insets = useSafeAreaInsets();
+  const bottomSpace = useBottomSpace();
   const padding = { paddingHorizontal: space.xl };
   return (
     <SafeAreaView
@@ -27,7 +28,8 @@ export function Screen({
           bottomOffset={space.xl}
           keyboardShouldPersistTaps="handled"
           style={styles.fill}
-          contentContainerStyle={[padding, { paddingBottom: insets.bottom + space.xl }]}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[padding, { paddingBottom: bottomSpace }]}
         >
           {children}
         </KeyboardAwareScrollView>

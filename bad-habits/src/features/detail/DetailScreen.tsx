@@ -75,7 +75,11 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ gap: space.xl, paddingTop: space.sm, paddingBottom: space['2xl'] }}
+        contentContainerStyle={{
+          gap: space['2xl'],
+          paddingTop: space.sm,
+          paddingBottom: space['2xl'],
+        }}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

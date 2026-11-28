@@ -78,7 +78,14 @@ export const typography = Object.fromEntries(
 export const space = numbers<'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'>(raw.space);
 export const radius = numbers<'sm' | 'md' | 'lg' | 'pill'>(raw.radius);
 export const size = numbers<
-  'touchMin' | 'quickLog' | 'icon' | 'progressBar' | 'paceTickW' | 'paceTickH' | 'calendarCellMin'
+  | 'touchMin'
+  | 'navBarHeight'
+  | 'quickLog'
+  | 'icon'
+  | 'progressBar'
+  | 'paceTickW'
+  | 'paceTickH'
+  | 'calendarCellMin'
 >(raw.size);
 export const duration = numbers<'fast' | 'log' | 'sheetEnter' | 'sheetExit' | 'reducedCrossfade'>(
   raw.duration,

@@ -14,6 +14,7 @@ import { useScreenFocused } from '@/lib/useScreenFocused';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Snackbar } from '@/ui/Snackbar';
@@ -41,6 +42,7 @@ export function HomeScreen() {
   const router = useRouter();
   const store = useStoreApi();
   const { colors, size, space, radius } = useTheme();
+  const bottomSpace = useBottomSpace();
   const ids = useAppStore(selectHomeSections);
   const bundles = useAppStore((s) => s.bundles);
   const today = useAppStore((s) => s.today);
@@ -123,7 +125,10 @@ export function HomeScreen() {
           renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
           ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
           stickySectionHeadersEnabled={false}
-          contentContainerStyle={{ paddingBottom: space['2xl'] }}
+          SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
+            leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
+          }
+          contentContainerStyle={{ paddingBottom: bottomSpace }}
           showsVerticalScrollIndicator={false}
         />
       )}

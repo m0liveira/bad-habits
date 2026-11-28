@@ -7,6 +7,7 @@ import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { useBottomSpace } from '@/ui/useBottomSpace';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
@@ -73,6 +74,7 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
 export function CompletedScreen() {
   const { t } = useTranslation();
   const { space } = useTheme();
+  const bottomSpace = useBottomSpace();
   const finished = useAppStore(selectCompleted);
   const archived = useAppStore(selectArchived);
   const sections: Section[] = [
@@ -85,7 +87,7 @@ export function CompletedScreen() {
       <SectionList<string, Section>
         sections={sections}
         keyExtractor={(id) => id}
-        contentContainerStyle={{ paddingTop: space.lg, paddingBottom: space.xl }}
+        contentContainerStyle={{ paddingTop: space.lg, paddingBottom: bottomSpace }}
         ListHeaderComponent={<Text variant="display">{t('completed.title')}</Text>}
         ListEmptyComponent={
           <Text variant="body" color="inkMuted" style={{ paddingTop: space.lg }}>
@@ -98,6 +100,9 @@ export function CompletedScreen() {
         renderItem={({ item, section }) => <ShelfCard habitId={item} kind={section.kind} />}
         ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
         stickySectionHeadersEnabled={false}
+        SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
+          leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
+        }
       />
     </Screen>
   );
