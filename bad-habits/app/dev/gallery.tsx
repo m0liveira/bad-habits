@@ -9,12 +9,15 @@ import { initI18n } from '@/i18n';
 import { useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { EmptyState } from '@/ui/EmptyState';
 import { Field } from '@/ui/Field';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { QuickLogButton } from '@/ui/QuickLogButton';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { SegmentedControl } from '@/ui/SegmentedControl';
+import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Sheet } from '@/ui/Sheet';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
@@ -38,6 +41,8 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
   const [done, setDone] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [snack, setSnack] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [tab, setTab] = useState<Period>('day');
   const [name, setName] = useState('');
 
   return (
@@ -120,7 +125,31 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
         <TextField label="Name" value={name} onChangeText={setName} helper="A short, kind name." />
         <TextField label="With error" value="" error="Give it a short name." />
 
+        <SectionHeader title="Tabs and empty states" />
+        <SegmentedTabs
+          accessibilityLabel="Period"
+          value={tab}
+          onChange={(v: Period) => setTab(v)}
+          tabs={[
+            { value: 'day', label: 'Daily', count: '1 of 3 met' },
+            { value: 'week', label: 'Weekly', count: '2 of 2 met' },
+            { value: 'month', label: 'Monthly' },
+          ]}
+        />
+        <EmptyState
+          illustration="journal"
+          title="Nothing here yet"
+          body="Start with one small habit."
+          action={<Button label="Add a habit" onPress={() => {}} />}
+        />
+        <EmptyState
+          illustration="shelf"
+          title="The shelf is quiet"
+          body="Finished habits rest here."
+        />
+
         <SectionHeader title="Overlays" />
+        <Button label="Open confirm dialog" tone="secondary" onPress={() => setConfirm(true)} />
         <Button label="Open sheet" tone="secondary" onPress={() => setSheet(true)} />
         <Button label="Show snackbar" tone="secondary" onPress={() => setSnack(true)} />
       </View>
@@ -128,6 +157,16 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
         <Text>Sheet content</Text>
         <Button label="Close" onPress={() => setSheet(false)} />
       </Sheet>
+      <ConfirmDialog
+        open={confirm}
+        title="Delete this habit?"
+        body="Its history goes with it."
+        cancelLabel="Cancel"
+        confirmLabel="Delete"
+        destructive
+        onCancel={() => setConfirm(false)}
+        onConfirm={() => setConfirm(false)}
+      />
       <Snackbar
         message="Entry deleted"
         actionLabel="Undo"
