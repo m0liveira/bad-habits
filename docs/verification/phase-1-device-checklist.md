@@ -237,12 +237,12 @@ Use a habit marked completed in Task 19 and the archived Gym from section A.
 - Money input "1.234" currently parses as 1.23 (a single "." is a decimal separator); euro or pt-BR users may mean 1234. Decide whether to change it.
   - Don't change. 
 - Amounts without a leading digit (",50", ".5") are rejected as invalid instead of read as 0.50. Decide whether to accept them.
- - Accept and replace with a 0 at the start.
+ - Accept and replace with a 0 at the start. **Done** (d3930b4).
 - For minutes and counts, "1.000" is read as 1 (the "." is a decimal point and the value is whole), not 1000. Decide whether a grouping separator should be allowed there.
  - No.
 - There is no upper bound on a logged amount or a goal (e.g. 99999 minutes in one log is accepted). Decide whether to cap it.
- - Yes, cap it.
+ - Yes, cap it. **Done** (d3930b4): one entry up to 999 counts, 1,440 minutes or 1,000,000 money; goals the same, with minutes scaled to the period.
 - Hermes: check that a money amount shows as "€14.29" (symbol, two decimals, no stray narrow space) on Home, Detail and the day sheet.
  - Can't test that.
 - The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch (your notes say yes).
- - Yes ask on first app launch and disable / enable by the user allowence.
+ - Yes ask on first app launch and disable / enable by the user allowence. **Done** (10be12f).
