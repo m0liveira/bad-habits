@@ -259,6 +259,31 @@ describe('migrations', () => {
     expect(icons).toEqual(['unknown', 'unknown']);
   });
 
+  it('backfills emoji variants by their base emoji', () => {
+    const sqlite = new Database(':memory:');
+    upToIcons(sqlite);
+    const variants = ['✍', '✍️', '☕️', '💪🏽', '🏃‍♀️', '📚✍️', '', '🦄'];
+    const insert = sqlite.prepare(
+      "INSERT INTO habits VALUES (?, 'H', ?, 'build_up', 'check', 'day', 1, NULL, NULL, '2026-11-01', 'active', ?)",
+    );
+    variants.forEach((emoji, i) => insert.run(`h${i}`, emoji, i));
+    addIcons(sqlite);
+    const icons = sqlite
+      .prepare('SELECT icon FROM habits ORDER BY sort_order')
+      .all()
+      .map((row) => (row as { icon: string }).icon);
+    expect(icons).toEqual([
+      'pen-line',
+      'pen-line',
+      'coffee',
+      'dumbbell',
+      'footprints',
+      'book-open',
+      'unknown',
+      'unknown',
+    ]);
+  });
+
   it('round-trips icon and unit', () => {
     const r = createRepository(createTestDb());
     r.createHabit(
