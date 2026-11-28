@@ -68,6 +68,18 @@ describe('FinishScreen', () => {
     expect(screen.getByText('Pick a goal above 30 min.')).toBeTruthy();
   });
 
+  it('refuses a goal above what the app tracks', async () => {
+    const store = storeWith({}, { finalGoal: 30 }, 30);
+    const spy = jest.spyOn(store.getState(), 'chooseLevelUp');
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    await fireEvent.changeText(screen.getByDisplayValue('60'), '1441');
+    await fireEvent.press(screen.getByRole('button', { name: 'Level up' }));
+    expect(spy).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("That's more than the app can track. Try a smaller number."),
+    ).toBeTruthy();
+  });
+
   it('offers keep guarding and no level up for a cut-down habit', async () => {
     const store = storeWith(
       { kind: 'cut_down', measure: 'count' },

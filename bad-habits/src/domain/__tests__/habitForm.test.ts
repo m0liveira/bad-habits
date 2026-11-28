@@ -198,4 +198,35 @@ describe('implementationIntention', () => {
       implementationIntention({ ...read30, reminder: { ...reminder, enabled: false } }),
     ).toBeNull();
   });
+
+  it('caps goals at what the app tracks, with minutes scaled to the period', () => {
+    expect(validateDraft({ ...read30, finalGoal: 1440 }).finalGoal).toBeUndefined();
+    expect(validateDraft({ ...read30, finalGoal: 1441 }).finalGoal).toBe('goalTooLarge');
+    const weekly = { ...read30, period: 'week' as const };
+    expect(validateDraft({ ...weekly, finalGoal: 10080 }).finalGoal).toBeUndefined();
+    expect(validateDraft({ ...weekly, finalGoal: 10081 }).finalGoal).toBe('goalTooLarge');
+    const monthly = { ...read30, period: 'month' as const };
+    expect(validateDraft({ ...monthly, finalGoal: 44640 }).finalGoal).toBeUndefined();
+    expect(validateDraft({ ...read30, measure: 'count', finalGoal: 1000 }).finalGoal).toBe(
+      'goalTooLarge',
+    );
+    const cut: HabitDraft = {
+      ...read30,
+      kind: 'cut_down',
+      measure: 'count',
+      baseline: 1000,
+      limit: 0,
+    };
+    expect(validateDraft(cut).baseline).toBe('goalTooLarge');
+    const money: HabitDraft = { ...fixedBase, measure: 'money', target: 100_000_001 };
+    expect(validateDraft(money).target).toBe('goalTooLarge');
+    const total: HabitDraft = {
+      ...fixedBase,
+      measure: 'money',
+      target: 10_000,
+      endless: false,
+      finalTotal: 100_000_001,
+    };
+    expect(validateDraft(total).finalTotal).toBe('goalTooLarge');
+  });
 });

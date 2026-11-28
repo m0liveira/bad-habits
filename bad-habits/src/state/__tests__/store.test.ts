@@ -290,4 +290,13 @@ describe('app store', () => {
       expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([6]);
     },
   );
+
+  it('rejects a log value above the cap for its measure', () => {
+    const { store } = setup();
+    const id = store.getState().createHabit(read30);
+    expect(() => store.getState().logEntry(id, 1441)).toThrow(RangeError);
+    const entry = store.getState().logEntry(id, 1440);
+    expect(() => store.getState().editLog(id, entry.id, 1441)).toThrow(RangeError);
+    expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([1440]);
+  });
 });

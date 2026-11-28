@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Trash2 } from 'lucide-react-native';
 import type { LogEntry, Measure } from '@/domain/types';
-import { amountToEditText, formatAmount, parseAmountInput } from '@/lib/format';
+import { readLogAmount } from '@/features/logging/readAmount';
+import { amountToEditText, formatAmount } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
@@ -31,9 +32,9 @@ export function DayEntryRow(p: {
   const time = `${pad(created.getHours())}:${pad(created.getMinutes())}`;
 
   const commit = () => {
-    const value = parseAmountInput(text, p.measure);
-    if (value === null) {
-      setError(t('errors.amountInvalid'));
+    const { value, error: message } = readLogAmount(text, p.measure, t);
+    if (value === undefined) {
+      setError(message);
       return;
     }
     setError(undefined);

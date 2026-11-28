@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { maxGoalValue } from '@/domain/constants';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -74,6 +75,10 @@ export function FinishScreen(p: { habitId: string }) {
     const value = parseAmountInput(text, state.measure);
     if (value === null || value <= current) {
       setError(t('finish.nextGoalError', { current: fmt(current) }));
+      return;
+    }
+    if (value > maxGoalValue(state.measure, state.period)) {
+      setError(t('errors.goalTooLarge'));
       return;
     }
     once(() => {

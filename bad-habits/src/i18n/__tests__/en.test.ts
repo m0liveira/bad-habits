@@ -14,6 +14,7 @@ const ERROR_KEYS: Record<DraftErrorKey, true> = {
   targetPositive: true,
   finalTotalAboveTarget: true,
   timeInvalid: true,
+  goalTooLarge: true,
 };
 
 function collect(node: unknown, prefix: string, out: [string, string][]): [string, string][] {

@@ -68,6 +68,7 @@ Approach A from the spec: **all habit state is recomputed from history.**
 Rules the code relies on:
 - Dates are local `YYYY-MM-DD` strings. Date math uses `Date.UTC`/`getUTC*` on calendar dates, never by adding milliseconds, so results don't depend on the device timezone.
 - Minutes are stored as integers and money as integer cents. Currency is display only.
+- Caps live in `src/domain/constants.ts`: `MAX_LOG_VALUE` per log entry (count 999, minutes 1,440, money 1,000,000) and `maxGoalValue` for goals (minutes scale with the period). The store refuses larger logs; screens read typed amounts through `features/logging/readAmount.ts`.
 - State is derived only by `evaluate()`; never persist or cache derived fields. Every write goes through `Repository`.
 - Migrations come only from `npm run db:generate`; never hand-edit `drizzle/`.
 - Engine thresholds and ladder rules live in `src/domain/constants.ts` and spec §5. Change them there, with tests.

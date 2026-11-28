@@ -5,6 +5,7 @@ import {
   START_PERCENT_MAX,
   START_PERCENT_MIN,
   START_PERCENT_STEP,
+  maxGoalValue,
 } from './constants';
 import { ladderFor } from './engine/ladder';
 import { periodsLeft } from './engine/streak';
@@ -40,7 +41,8 @@ export type DraftErrorKey =
   | 'limitNonNegative'
   | 'targetPositive'
   | 'finalTotalAboveTarget'
-  | 'timeInvalid';
+  | 'timeInvalid'
+  | 'goalTooLarge';
 
 export type DraftErrors = Partial<Record<keyof HabitDraft | 'reminder.time', DraftErrorKey>>;
 
@@ -103,6 +105,14 @@ export function validateDraft(d: HabitDraft): DraftErrors {
     if (!isPositive(d.target)) errors.target = 'targetPositive';
     else if (!d.endless && d.finalTotal !== undefined && d.finalTotal < d.target) {
       errors.finalTotal = 'finalTotalAboveTarget';
+    }
+  }
+
+  const max = maxGoalValue(d.measure, d.period);
+  for (const field of ['finalGoal', 'baseline', 'limit', 'target', 'finalTotal'] as const) {
+    const value = d[field];
+    if (errors[field] === undefined && value !== undefined && value > max) {
+      errors[field] = 'goalTooLarge';
     }
   }
 

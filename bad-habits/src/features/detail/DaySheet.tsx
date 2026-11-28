@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import type { ISODate, LogEntry } from '@/domain/types';
-import { amountLabel, formatISODate, parseAmountInput } from '@/lib/format';
+import { readLogAmount } from '@/features/logging/readAmount';
+import { amountLabel, formatISODate } from '@/lib/format';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
@@ -56,8 +57,8 @@ export function DaySheet(p: {
     }
   };
   const submit = () => {
-    const value = parseAmountInput(text, measure);
-    if (value === null) setError(t('errors.amountInvalid'));
+    const { value, error: message } = readLogAmount(text, measure, t);
+    if (value === undefined) setError(message);
     else add(value);
   };
   const label = amountLabel(measure, currency, t);

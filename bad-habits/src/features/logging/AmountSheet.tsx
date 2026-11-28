@@ -4,8 +4,9 @@ import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 import { TextField } from '@/ui/TextField';
 import type { Measure } from '@/domain/types';
-import { amountLabel, parseAmountInput } from '@/lib/format';
+import { amountLabel } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
+import { readLogAmount } from './readAmount';
 
 /** Asks for an amount (minutes, a count or money) and reports it in storage units. */
 export function AmountSheet(p: {
@@ -25,9 +26,9 @@ export function AmountSheet(p: {
   };
 
   const submit = () => {
-    const value = parseAmountInput(text, p.measure);
-    if (value === null) {
-      setError(t('errors.amountInvalid'));
+    const { value, error: message } = readLogAmount(text, p.measure, t);
+    if (value === undefined) {
+      setError(message);
       return;
     }
     reset();

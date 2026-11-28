@@ -24,6 +24,14 @@ describe('formatAmount', () => {
 });
 
 describe('parseAmountInput', () => {
+  it('reads a leading separator as a leading zero', () => {
+    expect(parseAmountInput(',50', 'money')).toBe(50);
+    expect(parseAmountInput('.5', 'money')).toBe(50);
+    expect(parseAmountInput(',5', 'minutes')).toBeNull();
+    expect(parseAmountInput(',', 'money')).toBeNull();
+    expect(parseAmountInput('.', 'money')).toBeNull();
+  });
+
   it('parses money into cents with either decimal separator', () => {
     expect(parseAmountInput('12,50', 'money')).toBe(1250);
     expect(parseAmountInput('12.50', 'money')).toBe(1250);

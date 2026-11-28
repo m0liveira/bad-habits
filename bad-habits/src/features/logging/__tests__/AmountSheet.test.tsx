@@ -34,4 +34,21 @@ describe('AmountSheet', () => {
     await type('12,50');
     expect(onSubmit).toHaveBeenCalledWith(1250);
   });
+
+  it('refuses an entry above the cap with a kind message', async () => {
+    const onSubmit = await setup();
+    await type('1441');
+    expect(
+      screen.getByText("That's more than one entry can hold. Try a smaller number."),
+    ).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await type('1440');
+    expect(onSubmit).toHaveBeenCalledWith(1440);
+  });
+
+  it('accepts ",50" as 0.50', async () => {
+    const onSubmit = await setup('money');
+    await type(',50');
+    expect(onSubmit).toHaveBeenCalledWith(50);
+  });
 });

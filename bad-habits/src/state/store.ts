@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactElement, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { DEFAULT_START_PERCENT } from '@/domain/constants';
+import { DEFAULT_START_PERCENT, MAX_LOG_VALUE } from '@/domain/constants';
 import { periodRangeFor, revisionInEffect } from '@/domain/engine';
 import { draftToRevisionFields, emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import type {
@@ -12,6 +12,7 @@ import type {
   HabitStatus,
   ISODate,
   LogEntry,
+  Measure,
   Reminder,
   Revision,
   Weekday,
@@ -47,7 +48,7 @@ export interface AppState {
   refreshToday(): void;
   createHabit(draft: HabitDraft): string;
   updateHabit(id: string, draft: HabitDraft): void;
-  /** logEntry, editLog and restoreLog throw a RangeError unless the value is a positive integer. */
+  /** logEntry, editLog and restoreLog throw a RangeError unless the value is a positive integer within MAX_LOG_VALUE. */
   logEntry(habitId: string, value: number, date?: ISODate): LogEntry;
   editLog(habitId: string, logId: string, value: number): void;
   deleteLog(habitId: string, logId: string): LogEntry;
@@ -65,10 +66,13 @@ export interface AppState {
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
 
-/** Log values are whole storage units (minutes, counts, cents) above zero. */
-function assertLogValue(value: number): void {
+/** Log values are whole storage units (minutes, counts, cents) above zero and within the cap. */
+function assertLogValue(value: number, measure: Measure): void {
   if (!Number.isInteger(value) || value <= 0) {
     throw new RangeError(`A log value must be a positive integer, got ${value}`);
+  }
+  if (value > MAX_LOG_VALUE[measure]) {
+    throw new RangeError(`A ${measure} log value can be at most ${MAX_LOG_VALUE[measure]}`);
   }
 }
 
@@ -227,10 +231,10 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
 
       logEntry(habitId, value, date) {
         // A resumed app may still hold yesterday; log on the real today.
-        assertLogValue(value);
         get().refreshToday();
         const bundle = get().bundles[habitId];
         if (!bundle) throw new RangeError(`Unknown habit: ${habitId}`);
+        assertLogValue(value, bundle.habit.measure);
         const on = date ?? get().today;
         if (on < bundle.habit.createdOn || on > get().today) {
           throw new RangeError(`Cannot log on ${on}`);
@@ -248,8 +252,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       editLog(habitId, logId, value) {
-        assertLogValue(value);
         const bundle = bundleOf(habitId);
+        assertLogValue(value, bundle.habit.measure);
         if (!bundle.logs.some((l) => l.id === logId)) throw new Error(`Unknown log: ${logId}`);
         repo.updateLog(logId, value);
         putBundle({
@@ -268,8 +272,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       restoreLog(entry) {
-        assertLogValue(entry.value);
         const bundle = bundleOf(entry.habitId);
+        assertLogValue(entry.value, bundle.habit.measure);
         repo.addLog(entry);
         putBundle({ ...bundle, logs: [...bundle.logs, entry].sort(byDate) });
       },

@@ -33,7 +33,9 @@ export function formatAmount(
  * non-positive or (for non-money) fractional input.
  */
 export function parseAmountInput(text: string, measure: Measure): number | null {
-  const raw = text.trim();
+  const trimmed = text.trim();
+  // ",50" and ".5" mean 0.50.
+  const raw = /^[.,]\d/.test(trimmed) ? `0${trimmed}` : trimmed;
   if (!/^\d[\d.,]*$/.test(raw)) return null;
 
   const lastComma = raw.lastIndexOf(',');
