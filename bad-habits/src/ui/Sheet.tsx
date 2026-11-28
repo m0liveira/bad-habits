@@ -24,10 +24,20 @@ export function Sheet(p: { open: boolean; onClose(): void; title?: string; child
   const motion = useMotion();
   const animationConfigs = useBottomSheetTimingConfigs({ duration: motion.enter });
 
+  // Only dismiss a sheet this component presented. In @gorhom/bottom-sheet v5, dismiss() on a
+  // sheet that never opened leaves it "dismissing" for good, and every later present() is
+  // ignored: a sheet that starts closed would never open.
+  const presented = useRef(false);
+
   useEffect(() => {
     wantsOpen.current = p.open;
-    if (p.open) ref.current?.present();
-    else ref.current?.dismiss();
+    if (p.open) {
+      presented.current = true;
+      ref.current?.present();
+    } else if (presented.current) {
+      presented.current = false;
+      ref.current?.dismiss();
+    }
   }, [p.open]);
 
   const backdrop = useCallback(
@@ -49,6 +59,7 @@ export function Sheet(p: { open: boolean; onClose(): void; title?: string; child
       enableDynamicSizing
       animationConfigs={animationConfigs}
       onDismiss={() => {
+        presented.current = false;
         if (wantsOpen.current) p.onClose();
       }}
       backdropComponent={backdrop}

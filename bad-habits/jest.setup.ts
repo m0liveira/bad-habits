@@ -50,7 +50,8 @@ jest.mock('expo-crypto', () => ({
 // @gorhom/bottom-sheet cannot render under jest. This stand-in mounts the sheet
 // content only between present() and dismiss(), and like the real modal it calls
 // onDismiss after any dismissal. The 'sheet-user-dismiss' button simulates a drag
-// or scrim dismissal.
+// or scrim dismissal. Like the real modal (v5), dismiss() on a sheet that is not open
+// leaves it stuck in "dismissing": every later present() is ignored.
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { View, Pressable, TextInput, ScrollView } =
@@ -63,6 +64,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
   ) {
     const [open, setOpen] = React.useState(false);
     const openRef = React.useRef(false);
+    const stuck = React.useRef(false);
     const onDismiss = React.useRef(props.onDismiss);
     React.useEffect(() => {
       onDismiss.current = props.onDismiss;
@@ -75,10 +77,14 @@ jest.mock('@gorhom/bottom-sheet', () => {
     };
     React.useImperativeHandle(ref, () => ({
       present: () => {
+        if (stuck.current) return;
         openRef.current = true;
         setOpen(true);
       },
-      dismiss: close,
+      dismiss: () => {
+        if (!openRef.current) stuck.current = true;
+        close();
+      },
     }));
     return open
       ? React.createElement(
