@@ -89,18 +89,8 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
             onPress={() => setDone(!done)}
             accessibilityLabel="Toggle check"
           />
-          <QuickLogButton
-            glyph="plusOne"
-            done={false}
-            onPress={() => {}}
-            accessibilityLabel="Plus one"
-          />
-          <QuickLogButton
-            glyph="plusAmount"
-            done={false}
-            onPress={() => {}}
-            accessibilityLabel="Plus amount"
-          />
+          <QuickLogButton glyph="plus" done={false} onPress={() => {}} accessibilityLabel="Plus" />
+          <QuickLogButton glyph="plus" done onPress={() => {}} accessibilityLabel="Plus done" />
           <QuickLogButton glyph="check" done onPress={() => {}} accessibilityLabel="Done" />
         </View>
 

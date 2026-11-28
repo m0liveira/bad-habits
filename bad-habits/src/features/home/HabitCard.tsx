@@ -12,12 +12,14 @@ import { HabitIcon } from '@/ui/HabitIcon';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { QuickLogButton } from '@/ui/QuickLogButton';
 import { Text } from '@/ui/Text';
-import { Touchable } from '@/ui/Touchable';
 import { toCardModel } from './homeModel';
 
+/** How much a met card fades once it has sunk below the open ones (spec §5.4). */
+const MET_OPACITY = 0.72;
+
 /**
- * One habit on the home list. The title row and the body both open the habit
- * (or its finish choice); the quick-log button is a separate target.
+ * One habit on the home list (layout B). The whole card is one press target that opens the habit
+ * (or its finish choice) and reads its goal and progress; the quick-log button is its own target.
  * Renders nothing if the habit was just deleted.
  */
 export const HabitCard = memo(function HabitCard(p: { habitId: string; host: LogHost }) {
@@ -40,18 +42,22 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
   if (!m) return null;
 
   const open = () => router.push(m.finishBanner ? `/habit/${m.id}/finish` : `/habit/${m.id}`);
+  const label = [
+    m.title,
+    m.goalText,
+    m.progressText,
+    m.leftText,
+    m.finishBanner ? t('home.finishBanner') : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
-    <Card testID={`habit-card-${m.id}`}>
-      <View style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Touchable
-            accessibilityRole="button"
-            accessibilityLabel={m.title}
-            onPress={open}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}
-          >
-            <HabitIcon icon={m.icon} />
+    <View testID={`habit-fade-${m.id}`} style={{ opacity: m.met ? MET_OPACITY : 1 }}>
+      <Card testID={`habit-card-${m.id}`} onPress={open} accessibilityLabel={label}>
+        <View style={{ gap: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <HabitIcon icon={m.icon} size="sm" />
             <View style={{ flex: 1 }}>
               <Text variant="heading" numberOfLines={2}>
                 {m.title}
@@ -60,38 +66,38 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
                 {m.goalText}
               </Text>
             </View>
-          </Touchable>
-          <QuickLogButton
-            glyph={m.glyph}
-            done={m.done}
-            onPress={quickLog}
-            accessibilityLabel={m.a11yLogLabel}
-            testID={`quick-log-${m.id}`}
-          />
-        </View>
-        <Touchable accessible={false} onPress={open} style={{ gap: space.sm }}>
-          <ProgressBar
-            value={m.bar.value}
-            max={m.bar.max}
-            pace={m.bar.pace}
-            tone={m.bar.tone}
-            accessibilityLabel={[m.progressText, m.leftText].filter(Boolean).join(', ')}
-          />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-            <Text variant="caption" numeric style={{ flexShrink: 1 }}>
-              {m.progressText}
-            </Text>
-            <Text variant="caption" color="inkMuted" numeric style={{ flexShrink: 1 }}>
-              {m.leftText}
-            </Text>
+            <QuickLogButton
+              glyph={m.glyph}
+              done={m.done}
+              onPress={quickLog}
+              accessibilityLabel={m.a11yLogLabel}
+              testID={`quick-log-${m.id}`}
+            />
+          </View>
+          <View style={{ gap: space.sm }}>
+            <ProgressBar
+              value={m.bar.value}
+              max={m.bar.max}
+              pace={m.bar.pace}
+              tone={m.bar.tone}
+              accessibilityLabel={[m.progressText, m.leftText].filter(Boolean).join(', ')}
+            />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+              <Text variant="caption" numeric style={{ flexShrink: 1 }}>
+                {m.progressText}
+              </Text>
+              <Text variant="caption" color="inkMuted" numeric style={{ flexShrink: 1 }}>
+                {m.leftText}
+              </Text>
+            </View>
           </View>
           {m.finishBanner ? (
             <Text variant="label" color="primary">
               {t('home.finishBanner')}
             </Text>
           ) : null}
-        </Touchable>
-      </View>
-    </Card>
+        </View>
+      </Card>
+    </View>
   );
 });

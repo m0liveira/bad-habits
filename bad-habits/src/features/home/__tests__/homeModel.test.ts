@@ -9,7 +9,7 @@ import {
   makeLog,
   makeRevision,
 } from '../../../../test/factories';
-import { quickLogPlan, sectionTrailing, toCardModel } from '../homeModel';
+import { quickLogPlan, toCardModel } from '../homeModel';
 
 beforeAll(() => initI18n());
 
@@ -299,14 +299,6 @@ describe('quickLogPlan', () => {
   });
 });
 
-describe('sectionTrailing', () => {
-  it('summarizes each section', () => {
-    expect(sectionTrailing('day', [read({ logs: [6] }).state], t)).toBe('1/1 done');
-    expect(sectionTrailing('week', [gym({ logs: [1] }).state], t)).toBe('ends Sun');
-    expect(sectionTrailing('month', [save({ period: 'month' }).state], t)).toBe('ends Nov 30');
-  });
-});
-
 describe('logging rules by habit type', () => {
   const cutMinutes = () =>
     stateOf(makeHabit({ id: 'scroll', kind: 'cut_down', measure: 'minutes', createdOn: TODAY }), {
@@ -345,14 +337,6 @@ describe('logging rules by habit type', () => {
 
   it('keeps a daily habit on pace while its day is in progress', () => {
     expect(model(read()).bar.tone).toBe('onPace');
-  });
-});
-
-describe('sectionTrailing for the day section', () => {
-  it('leaves out cut-down habits, and shows nothing when only they remain', () => {
-    const cut = drinks({ baseline: 5, limit: 0, currentMax: 4, logs: [1] }).state;
-    expect(sectionTrailing('day', [cut], t)).toBeUndefined();
-    expect(sectionTrailing('day', [read({ logs: [6] }).state, cut], t)).toBe('1/1 done');
   });
 });
 

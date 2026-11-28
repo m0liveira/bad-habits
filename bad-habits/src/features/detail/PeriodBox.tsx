@@ -10,9 +10,9 @@ import { SectionHeader } from '@/ui/SectionHeader';
 import { Text } from '@/ui/Text';
 
 const TITLE_KEYS = {
-  day: 'home.sectionToday',
-  week: 'home.sectionWeek',
-  month: 'home.sectionMonth',
+  day: 'detail.periodDay',
+  week: 'detail.periodWeek',
+  month: 'detail.periodMonth',
 } as const;
 
 /** The open period: progress, its status line and (unless read only) the log button. */

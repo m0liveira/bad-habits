@@ -112,9 +112,10 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Only bottom sheets an
 ## 5. Components
 
 **Habit card (Home)**: `surface`, `md` radius, `lg` padding, 1dp border.
-- Row 1: emoji + name (`heading`) on the left; quick-log button on the right (48dp circle, `primarySoft` background, `primary` glyph: ✓ / +1 / +€). When done today: `primary` fill with an `onPrimary` ✓.
+- The whole card is one press target (one ripple, clipped to its corners); the quick-log button is its own target. Met cards sit below the open ones at 72% opacity (UI polish spec §5.4).
+- Row 1: `HabitIcon` (sm tile) + name (`heading`) with the final-goal percentage under it (`caption`, `inkMuted`); quick-log button on the right (44dp rounded square, `md` radius, 48dp target via `hitSlop`, `primarySoft` background, `primary` glyph: "+" for every measure, ✓ for Yes/No). When the period is done: `primary` fill with an `onPrimary` glyph.
 - Row 2: progress bar 8dp tall, `pill`. Fill is `primary` when on pace and `behind` when behind. The pace tick is a 2×14dp mark in `ink` at 60% opacity, centered on the bar. A cut-down bar fills up toward the limit and turns `miss` once the limit is passed.
-- Row 3: `label` in `inkMuted`. Left: period status ("1/3 · on pace 2"). Right: level tag ("3 of 5 / wk", "€640 of €2,000").
+- Row 3: `caption`. Left, in `ink`: done / goal with the unit ("10 / 6 min"). Right, in `inkMuted`: what is left in the period ("8 left today").
 - No *why* on home cards.
 
 **Section header**: `overline` in `inkMuted`, with the period end on the right ("ends Sun").

@@ -225,6 +225,36 @@ Use a habit marked completed in Task 19 and the archived Gym from section A.
   - **How:** use the 🏁 habit you levelled up in Task 19 → **Edit**.
   - **Reason:** Start at slider wasn't replaced.
 
+### Polish round: Home and navbar (development build; light and dark)
+
+Reload the dev build first (`npx expo start --dev-client -c`, then shake → Reload). Have at least: one daily Build up habit, one daily Cut down habit, one weekly habit and one Fixed habit, and no monthly habits.
+
+**Before you start, for older habits:** habits migrated from an emoji whose icon became "?" and older Count habits without a **Counting** unit must be given one on their first edit: **Save** shows a soft-red error ("Pick an icon for your habit." / "Say what you are counting, like pages.") and does not save until you pick an icon and, for Count habits, type what you count. Fix those first so the cards read as intended below.
+
+- [ ] Tabs **Daily / Weekly / Monthly** under the header; the app opens on Daily; each tab shows its met count (e.g. "Daily 1/3"), cut-down habits left out of the count
+  - **How:** open the app fresh (swipe it away from Recents, open it again). Tap Weekly, then Monthly, then Daily.
+- [ ] A tab with no habits still shows: the open-journal drawing, "No monthly habits yet", "Add one when you are ready. Small is fine." and an **Add a habit** button that opens the form
+  - **How:** tap **Monthly** (with no monthly habit), then the button.
+- [ ] Inside a tab, headings **Build up / Cut down / Fixed** in that order, only for kinds that have habits; Build up and Fixed show "1 / 2 DONE" on the right, Cut down shows no count
+  - **How:** look at Daily and Weekly.
+- [ ] Met habits sink to the bottom of their heading and are slightly faded; logging below the target again brings it back up (e.g. after deleting the entry)
+  - **How:** with two unmet daily Build up habits, log the top one to its target with its button. It moves below the other one and fades.
+- [ ] Header fade: "My habits", the date, + and the tabs stay put; cards scroll under them and fade out just below the tabs, with no hard edge and no grey band
+  - **How:** with enough habits to scroll (add a few if needed), scroll the Daily list slowly up and down. Check in Light and in Dark.
+- [ ] Card labels match the spec examples: under the name the final-goal percentage ("33% of 30 min", "33% of 3 / wk", "20% toward 0", "32% of €2,000", "streak 2 wk", "streak 6 days"); under the bar left "done / goal" with the unit ("10 / 6 min", "€40 / €100", "12 / 20 pages", "2 / 4 max drinks", "Completed" / "Working on it") and right what is left ("done today", "8 left today", "1 more this week", "2 left today", "1 over")
+  - **How:** compare each card against spec §5.4. Weekly and monthly cards show the pace tick on the bar; the words never say "behind".
+- [ ] The log button is a rounded square (not a circle), "+" for every measure and a check mark only for Yes/No; it fills dark green once the period is done; it is easy to hit with the thumb
+  - **How:** look at a Minutes, a Count, a Money and a Yes/No card; log the Yes/No one.
+- [ ] Whole-card ripple: pressing anywhere on a card (icon, name, bar, the text under it) shows one soft-green ripple clipped to the card's rounded corners and opens the habit; pressing the button shows only the button's own ripple and logs, without opening the habit
+  - **How:** press-and-hold different spots of a card, then the button.
+- [ ] The navbar floats about the cards' width, with rounded corners like the cards, above the gesture area; the last card can be scrolled fully above it
+  - **How:** scroll to the bottom of the longest tab.
+- [ ] Both themes: Light and Dark look right (tabs, headings, faded cards, the drawing, the fade strip matches the page colour)
+  - **How:** Settings → Theme → Light, then Dark, and repeat the look at Home.
+- [ ] Font scale 1.3x: tab labels with their counts, headings and card texts don't clip or overlap; long names wrap to two lines
+  - **How:** Font size at 130% (see Phone setup), then open Home.
+- [ ] TalkBack reads the tabs as "Daily, 1/3" (selected / not selected), and each card and its button separately: the card as "Read, 33% of 30 min, 10 / 6 min, done today", then the button as "Log an amount for Read. …"
+  - **How:** turn TalkBack on, swipe right through the header, tabs and the first card.
 
 ### iOS smoke (Expo Go)
 

@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
 import type { Habit, Period, Revision } from '@/domain/types';
-import { formatAmount, formatISODate } from '@/lib/format';
+import { formatAmount } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 type Currency = AppSettings['currency'];
@@ -193,25 +193,4 @@ export function toCardModel(
     a11yLogLabel: a11yLabel(h, s, logActionFor(h), t, currency),
     finishBanner: s.awaitingFinishChoice,
   };
-}
-
-/** The trailing text of a section header: "1/1 done", "ends Sun", "ends Nov 30". */
-export function sectionTrailing(
-  period: Period,
-  states: HabitState[],
-  t: TFunction,
-): string | undefined {
-  if (period === 'day') {
-    // Cut-down habits have no "done", so they stay out of the count.
-    const counted = states.filter((s) => s.kind !== 'cut_down');
-    if (counted.length === 0) return undefined;
-    return t('home.doneCount', { done: counted.filter(isDone).length, total: counted.length });
-  }
-  const end = states.find((s) => s.current)?.current?.range.end;
-  if (!end) return undefined;
-  const when =
-    period === 'week'
-      ? formatISODate(end, { weekday: 'short' })
-      : formatISODate(end, { month: 'short', day: 'numeric' });
-  return t('home.ends', { when });
 }
