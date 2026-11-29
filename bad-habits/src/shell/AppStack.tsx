@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** The root stack: tabs, the habit detail, and the modal routes. Must render inside ThemeProvider. */
+/** The root stack: tabs, the habit detail, and the modal routes (including a shared habit's link). Must render inside ThemeProvider. */
 export function AppStack() {
   const { colors } = useTheme();
   return (
@@ -14,6 +14,7 @@ export function AppStack() {
       <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
       <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
       <Stack.Screen name="habit/[id]/finish" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="share" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

@@ -319,6 +319,15 @@ export const en = {
     restored: 'Backup restored. Your previous data is saved on this phone.',
     failed: 'Something went wrong and nothing was changed. Try again.',
   },
+  share: {
+    action: 'Share',
+    scan: "Scan with your phone's camera to add this habit in Bad Habits",
+    qrLabel: 'QR code for {{name}}',
+    tooLong: 'This habit has too much text for a QR code. Send the link instead.',
+    sendLink: 'Send link',
+    unreadable: "This link couldn't be read. Ask for a new one.",
+    goToToday: 'Go to Today',
+  },
   notifications: {
     eveningCheck_one: '{{count}} habit left today.',
     eveningCheck_other: '{{count}} habits left today.',

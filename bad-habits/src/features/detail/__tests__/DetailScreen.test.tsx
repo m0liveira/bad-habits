@@ -339,4 +339,21 @@ describe('DetailScreen', () => {
     expect(screen.getByLabelText('Delete entry 3 pages')).toBeTruthy();
     expect(screen.getByText('30 pages')).toBeTruthy();
   });
+
+  it('offers Share on active and completed habits, not archived ones', async () => {
+    for (const status of ['active', 'completed'] as const) {
+      const store = storeWith({ status }, {});
+      const view = await renderWithProviders(
+        <DetailScreen habitId="read" readOnly={status !== 'active'} />,
+        { store },
+      );
+      await fireEvent.press(screen.getByLabelText('Share'));
+      expect(screen.getByTestId('share-qr')).toBeTruthy();
+      expect(screen.getByLabelText('Send link')).toBeTruthy();
+      await view.unmount();
+    }
+    const archived = storeWith({ status: 'archived' }, {});
+    await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store: archived });
+    expect(screen.queryByLabelText('Share')).toBeNull();
+  });
 });

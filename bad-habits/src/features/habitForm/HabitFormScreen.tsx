@@ -23,8 +23,12 @@ import { PreviewBox } from './PreviewBox';
 import { ReminderFields } from './ReminderFields';
 import { useHabitForm } from './useHabitForm';
 
+/** `shared` starts from a draft that came in by link and saves like `create`. */
 export type HabitFormProps =
-  { mode: 'create' } | { mode: 'edit'; habitId: string } | { mode: 'restart'; fromHabitId: string };
+  | { mode: 'create' }
+  | { mode: 'shared'; draft: HabitDraft }
+  | { mode: 'edit'; habitId: string }
+  | { mode: 'restart'; fromHabitId: string };
 
 export function HabitFormScreen(props: HabitFormProps) {
   const store = useStoreApi();
@@ -51,6 +55,10 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const editing = props.mode === 'edit';
   const habitId = props.mode === 'edit' ? props.habitId : null;
 
+  // A link opened while the app was closed starts on this form with nothing behind it.
+  const leave = () =>
+    props.mode === 'shared' && !router.canGoBack() ? router.replace('/') : router.back();
+
   const errorText = useErrorText();
   const saved = useRef(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -74,7 +82,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
       AccessibilityInfo.announceForAccessibility(t('form.saveFailed'));
       return;
     }
-    router.back();
+    leave();
   };
   const leaveToHome = () => router.replace('/');
 
@@ -89,7 +97,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
     <Screen>
       <FormHeader
         title={t(editing ? 'form.editTitle' : 'form.createTitle')}
-        onCancel={() => router.back()}
+        onCancel={leave}
         onSave={save}
       />
       {/* Scrolls the focused field above the keyboard; Android's edge-to-edge window no longer
