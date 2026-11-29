@@ -15,7 +15,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
  * One logged entry: its time (after `day` when given) and value, an inline edit field and a
- * delete button. `input` swaps the text input, e.g. a sheet-aware one inside a bottom sheet.
+ * delete button. A Yes/No entry is always 1, so it has no edit field, only delete. `input`
+ * swaps the text input, e.g. a sheet-aware one inside a bottom sheet.
  */
 export function DayEntryRow(p: {
   entry: LogEntry;
@@ -32,7 +33,8 @@ export function DayEntryRow(p: {
   const [text, setText] = useState(amountToEditText(p.entry.value, p.measure));
   const [error, setError] = useState<string | undefined>();
   const created = new Date(p.entry.createdAt);
-  const shown = formatAmount(p.entry.value, p.measure, p.currency);
+  const check = p.measure === 'check';
+  const shown = check ? t('day.doneEntry') : formatAmount(p.entry.value, p.measure, p.currency);
   const time = `${pad(created.getHours())}:${pad(created.getMinutes())}`;
 
   const commit = () => {
@@ -61,21 +63,23 @@ export function DayEntryRow(p: {
           <Trash2 size={size.icon} strokeWidth={1.75} color={colors.inkMuted} />
         </Touchable>
       </View>
-      <TextField
-        input={p.input}
-        label={p.label}
-        accessibilityLabel={t('day.editEntry', { value: shown })}
-        value={text}
-        onChangeText={(next) => {
-          setText(next);
-          setError(undefined);
-        }}
-        onBlur={commit}
-        onSubmitEditing={commit}
-        error={error}
-        keyboardType={p.measure === 'money' ? 'decimal-pad' : 'number-pad'}
-        returnKeyType="done"
-      />
+      {check ? null : (
+        <TextField
+          input={p.input}
+          label={p.label}
+          accessibilityLabel={t('day.editEntry', { value: shown })}
+          value={text}
+          onChangeText={(next) => {
+            setText(next);
+            setError(undefined);
+          }}
+          onBlur={commit}
+          onSubmitEditing={commit}
+          error={error}
+          keyboardType={p.measure === 'money' ? 'decimal-pad' : 'number-pad'}
+          returnKeyType="done"
+        />
+      )}
     </View>
   );
 }

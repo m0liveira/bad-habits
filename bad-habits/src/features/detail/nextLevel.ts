@@ -31,8 +31,8 @@ function trailingMisses(state: HabitState, today: ISODate): number {
 /**
  * The plain sentence under the next-level bar of a levelled habit. In priority order: a level
  * just dropped names the new target; a counter just reset is a fresh start; a used miss says
- * the open period counts; otherwise how many good periods move up (or finish), and that one
- * miss won't reset this.
+ * the open period counts; otherwise how many good periods move up (for cut down: step the
+ * limit down) or finish, and that one miss won't reset this.
  */
 export function nextLevelSentence(
   s: HabitState,
@@ -64,5 +64,12 @@ export function nextLevelSentence(
   }
   return isLast
     ? t('detail.nextFinishIn', { n, unit })
-    : t('detail.nextUp', { n, unit, target, single: t(UNIT_KEYS[s.period], { count: 1 }) });
+    : t('detail.nextUp', {
+        n,
+        unit,
+        target,
+        single: t(UNIT_KEYS[s.period], { count: 1 }),
+        // Cut down levels lower the limit, so "move up" would name a smaller number.
+        context: s.kind === 'cut_down' ? 'cut_down' : undefined,
+      });
 }

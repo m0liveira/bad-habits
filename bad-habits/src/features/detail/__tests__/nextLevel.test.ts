@@ -88,6 +88,18 @@ describe('nextLevelSentence', () => {
     );
   });
 
+  it('says the limit steps down for a cut-down habit', () => {
+    // Ladder 8, 6, 4, 2, 0 drinks; Nov 22-25 at zero are four good days at the first level.
+    const state = stateFor(
+      { createdOn: '2026-11-22', kind: 'cut_down', measure: 'count', name: 'Drinks' },
+      { finalGoal: null, startPercent: null, baseline: 10, limit: 0 },
+      [],
+    );
+    expect(nextLevelSentence(state, TODAY, t, 'EUR')).toBe(
+      "10 more good days and your limit steps down to 6. Missing one day won't reset this.",
+    );
+  });
+
   it('uses the level-drop and reset wording when those just happened', () => {
     // 14 good days level up on Nov 18; four more good days; three misses drop back.
     const dropped = stateFor(

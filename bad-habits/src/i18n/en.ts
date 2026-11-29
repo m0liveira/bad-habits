@@ -73,6 +73,7 @@ export const en = {
     undo: 'Undo',
     deleteEntry: 'Delete entry {{value}}',
     editEntry: 'Edit entry {{value}}',
+    doneEntry: 'done',
     empty: 'Nothing logged on this day yet.',
     cannotLog: 'That day cannot be logged.',
   },
@@ -122,6 +123,8 @@ export const en = {
     whenMonth: 'this month',
     nextUp:
       "{{n}} more good {{unit}} and you move up to {{target}}. Missing one {{single}} won't reset this.",
+    nextUp_cut_down:
+      "{{n}} more good {{unit}} and your limit steps down to {{target}}. Missing one {{single}} won't reset this.",
     nextFinishIn: '{{n}} more good {{unit}} and you finish.',
     missUsedNext: 'Miss used, {{when}} counts. {{n}} more good {{unit}} to {{target}}.',
     missUsedFinish: 'Miss used, {{when}} counts. {{n}} more good {{unit}} to finish.',

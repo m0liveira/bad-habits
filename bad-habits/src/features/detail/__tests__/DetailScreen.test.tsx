@@ -167,6 +167,20 @@ describe('DetailScreen', () => {
     expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
   });
 
+  it('lists a Yes/No entry with delete only and offers Undo', async () => {
+    const store = storeWith(
+      { measure: 'check', kind: 'fixed' },
+      { finalGoal: null, startPercent: null, target: 1, endless: true },
+      [makeLog('2026-11-26', 1)],
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.queryByLabelText(/^Edit entry/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Delete entry done'));
+    expect(store.getState().bundles.read.logs).toEqual([]);
+    expect(screen.queryByLabelText('Delete entry done')).toBeNull();
+    expect(screen.getByText('Undo')).toBeTruthy();
+  });
+
   it('lists only the open period’s entries', async () => {
     const store = storeWith({ createdOn: '2026-11-20' }, {}, [
       makeLog('2026-11-25', 7),

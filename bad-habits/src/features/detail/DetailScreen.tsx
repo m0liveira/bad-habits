@@ -91,7 +91,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
     );
   }
 
-  const showEntries = !p.readOnly && habit.measure !== 'check' && periodEntries.length > 0;
+  const showEntries = !p.readOnly && periodEntries.length > 0;
 
   return (
     <Screen>
