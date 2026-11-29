@@ -71,6 +71,22 @@ export function parseAmountInput(text: string, measure: Measure): number | null 
   return Number.isInteger(n) ? n : null;
 }
 
+/**
+ * An amount with the habit's unit when it counts something ("8 pages"). Minutes and money already
+ * carry their own unit, and a count habit without a (non-blank) unit stays a bare number.
+ */
+export function formatAmountUnit(
+  value: number,
+  measure: Measure,
+  currency: AppSettings['currency'],
+  unit: string | null | undefined,
+  t: TFunction,
+): string {
+  const amount = formatAmount(value, measure, currency);
+  const name = measure === 'count' ? unit?.trim() : undefined;
+  return name ? t('common.amountWithUnit', { amount, unit: name }) : amount;
+}
+
 /** The text a stored value is edited as: cents become currency units, whole amounts drop decimals. */
 export function amountToEditText(value: number, measure: Measure): string {
   if (measure !== 'money') return String(value);

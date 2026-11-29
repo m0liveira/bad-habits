@@ -4,6 +4,7 @@ import {
   amountLabel,
   amountToEditText,
   formatAmount,
+  formatAmountUnit,
   formatISODate,
   parseAmountInput,
 } from '../format';
@@ -87,5 +88,23 @@ describe('formatISODate', () => {
     expect(formatISODate('2026-11-26', { weekday: 'long', month: 'short', day: 'numeric' })).toBe(
       'Thursday, Nov 26',
     );
+  });
+});
+
+describe('formatAmountUnit', () => {
+  it('adds the unit to count amounts', () => {
+    expect(formatAmountUnit(8, 'count', 'EUR', 'pages', t)).toBe('8 pages');
+    expect(formatAmountUnit(8, 'count', 'EUR', ' pages ', t)).toBe('8 pages');
+  });
+
+  it('treats a blank or missing unit as no unit', () => {
+    expect(formatAmountUnit(8, 'count', 'EUR', '   ', t)).toBe('8');
+    expect(formatAmountUnit(8, 'count', 'EUR', null, t)).toBe('8');
+    expect(formatAmountUnit(8, 'count', 'EUR', undefined, t)).toBe('8');
+  });
+
+  it('leaves minutes and money untouched', () => {
+    expect(formatAmountUnit(8, 'minutes', 'EUR', 'pages', t)).toBe('8 min');
+    expect(formatAmountUnit(800, 'money', 'EUR', 'pages', t)).toBe('€8');
   });
 });

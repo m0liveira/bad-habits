@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
 import type { ISODate } from '@/domain/types';
-import { formatAmount } from '@/lib/format';
+import { formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 const UNIT_KEYS = {
@@ -39,14 +39,16 @@ export function nextLevelSentence(
   today: ISODate,
   t: TFunction,
   currency: AppSettings['currency'],
+  countUnit?: string | null,
 ): string {
+  const amount = (n: number): string => formatAmountUnit(n, s.measure, currency, countUnit, t);
   const misses = trailingMisses(s, today);
   const context = s.period === 'day' ? undefined : s.period;
   if (misses >= 2) {
     const lastClosed = s.periods.filter((p) => p.range.end < today).at(-1);
     if (lastClosed?.event === 'level_down') {
       return t('moments.levelDrop', {
-        target: formatAmount(s.currentTarget, s.measure, currency),
+        target: amount(s.currentTarget),
       });
     }
     return t('moments.counterReset', { context });
@@ -55,7 +57,7 @@ export function nextLevelSentence(
   if (s.finishReached || n <= 0) return t('detail.goalReached');
   const unit = t(UNIT_KEYS[s.period], { count: n });
   const isLast = s.levelIndex >= s.ladder.length - 1;
-  const target = isLast ? '' : formatAmount(s.ladder[s.levelIndex + 1], s.measure, currency);
+  const target = isLast ? '' : amount(s.ladder[s.levelIndex + 1]);
   if (misses === 1) {
     const when = t(WHEN_KEYS[s.period]);
     return isLast

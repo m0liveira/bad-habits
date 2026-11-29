@@ -351,6 +351,7 @@ export const en = {
     unknown: 'No icon yet',
   },
   common: {
+    amountWithUnit: '{{amount}} {{unit}}',
     ok: 'OK',
     cancel: 'Cancel',
     save: 'Save',

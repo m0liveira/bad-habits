@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
 import type { Habit, Period, Revision } from '@/domain/types';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 type Currency = AppSettings['currency'];
@@ -147,11 +147,11 @@ function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency):
 function a11yLabel(h: Habit, s: HabitState, action: LogAction, t: TFunction, c: Currency): string {
   const when = { day: 'home.whenDay', week: 'home.whenWeek', month: 'home.whenMonth' } as const;
   const keys = { done: 'home.logDone', one: 'home.logOne', amount: 'home.logAmount' } as const;
-  const fmt = (n: number) => formatAmount(n, s.measure, c);
+  // "1 of 2 sessions": like the card, a count's unit is said once, after the target.
   return t(keys[action], {
     name: h.name,
-    total: fmt(s.current?.total ?? 0),
-    target: fmt(s.current?.target ?? s.currentTarget),
+    total: formatAmount(s.current?.total ?? 0, s.measure, c),
+    target: formatAmountUnit(s.current?.target ?? s.currentTarget, s.measure, c, h.unit, t),
     when: t(when[s.period]),
   });
 }

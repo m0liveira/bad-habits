@@ -139,4 +139,15 @@ describe('nextLevelSentence', () => {
       'Fresh start on this level. One good day gets you going.',
     );
   });
+
+  it('names the unit of a count habit', () => {
+    const pages = stateFor(
+      { createdOn: '2026-11-08', measure: 'count', unit: 'pages' },
+      {},
+      dailyLogs('2026-11-08', '2026-11-25', 30),
+    );
+    expect(nextLevelSentence(pages, TODAY, t, 'EUR', 'pages')).toBe(
+      "10 more good days and you move up to 18 pages. Missing one day won't reset this.",
+    );
+  });
 });

@@ -370,3 +370,11 @@ describe('restore day', () => {
     expect(quickLogPlan(habit, state)).toEqual({ kind: 'none' });
   });
 });
+
+describe('units in the log button label', () => {
+  it('names the unit for a count habit that has one', () => {
+    expect(model(gym({ unit: 'sessions', target: 2, logs: [1] })).a11yLogLabel).toBe(
+      'Log 1 for Gym. 1 of 2 sessions this week.',
+    );
+  });
+});
