@@ -1,6 +1,6 @@
 import { and, asc, eq, notInArray } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { DEVICE_SETTING_KEYS, type BackupData } from '@/backup/backupFile';
+import { DEVICE_SETTING_KEYS, isIncludedSettingKey, type BackupData } from '@/backup/backupFile';
 import type { Decision, Habit, LogEntry, Reminder, Revision } from '@/domain/types';
 import {
   decisionFromRow,
@@ -46,7 +46,8 @@ export interface Repository {
   setSetting<T>(key: string, value: T): void;
   /**
    * Replaces every habit row and every setting except `DEVICE_SETTING_KEYS` with `data`, in one
-   * transaction: on any failure nothing changes. `data` must already be validated (`parseBackup`).
+   * transaction: on any failure nothing changes. Only the settings a backup includes are written
+   * (`isIncludedSettingKey`); other keys in `data.settings` are ignored. `data` must already be validated (`parseBackup`).
    */
   replaceAll(data: BackupData): void;
   transaction<T>(fn: () => T): T;
@@ -176,8 +177,9 @@ export function createRepository(db: Db): Repository {
         db.delete(settings)
           .where(notInArray(settings.key, [...DEVICE_SETTING_KEYS]))
           .run();
+        const habitIds = new Set(data.habits.map((h) => h.id));
         for (const [key, value] of Object.entries(data.settings)) {
-          if (DEVICE_SETTING_KEYS.includes(key)) continue;
+          if (!isIncludedSettingKey(key, habitIds)) continue;
           db.insert(settings)
             .values({ key, value: JSON.stringify(value) })
             .run();

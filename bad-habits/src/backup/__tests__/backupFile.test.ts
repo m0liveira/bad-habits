@@ -3,6 +3,7 @@ import { createRepository, type Repository } from '@/data/repository';
 import type { Reminder } from '@/domain/types';
 import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { createTestDb } from '../../../test/testDb';
+import { MAX_LOG_VALUE } from '@/domain/constants';
 import {
   backupFileName,
   MAX_BACKUP_BYTES,
@@ -166,6 +167,27 @@ describe('parseBackup', () => {
 
   const withData = (patch: Partial<BackupFile['data']>): string =>
     JSON.stringify({ ...file, data: { ...file.data, ...patch } });
+  const withSettings = (patch: Record<string, unknown>): string =>
+    withData({ settings: { ...file.data.settings, ...patch } });
+
+  it('accepts the largest log values and edge times', () => {
+    const text = withData({
+      logs: [{ ...file.data.logs[0], value: MAX_LOG_VALUE.minutes }],
+      reminders: [{ ...reminder, time: '23:59', daysMask: 127 }],
+      settings: { 'settings.eveningCheck': { enabled: true, time: '00:00' } },
+    });
+    expect(parseBackup(text).ok).toBe(true);
+  });
+
+  it('ignores settings a backup does not include', () => {
+    const text = withSettings({
+      foo: 'bar',
+      'settings.unknown': 1,
+      'ack.gone': 'anything',
+      'notifications.handled': 'not a list',
+    });
+    expect(parseBackup(text).ok).toBe(true);
+  });
 
   it('summarises habits and entries', () => {
     const parsed = parseBackup(JSON.stringify(file));
@@ -288,6 +310,87 @@ describe('parseBackup', () => {
         withData({
           decisions: [{ ...file.data.decisions[0], payload: { newFinalGoal: 'many' } as never }],
         }),
+      'invalid',
+    ],
+    [
+      'an exportedAt that is not a time',
+      () => JSON.stringify({ ...file, exportedAt: 'soon' }),
+      'invalid',
+    ],
+    [
+      'a habit without revisions',
+      () => withData({ revisions: file.data.revisions.filter((r) => r.habitId !== 'wine') }),
+      'invalid',
+    ],
+    ['a currency the app lacks', () => withSettings({ 'settings.currency': 'JPY' }), 'invalid'],
+    ['a week starting on Wednesday', () => withSettings({ 'settings.weekStart': 3 }), 'invalid'],
+    ['an unknown theme', () => withSettings({ 'settings.theme': 'blue' }), 'invalid'],
+    [
+      'an evening check without enabled',
+      () => withSettings({ 'settings.eveningCheck': { time: '21:30' } }),
+      'invalid',
+    ],
+    [
+      'an evening check at 25:00',
+      () => withSettings({ 'settings.eveningCheck': { enabled: true, time: '25:00' } }),
+      'invalid',
+    ],
+    ['an acknowledgement that is text', () => withSettings({ 'ack.read': 'seen' }), 'invalid'],
+    [
+      'an acknowledgement with negative level-ups',
+      () => withSettings({ 'ack.read': { levelUpsSeen: -1, finishSeen: false } }),
+      'invalid',
+    ],
+    [
+      'an impossible createdOn',
+      () =>
+        withData({
+          habits: [{ ...file.data.habits[0], createdOn: '2026-02-30' }, file.data.habits[1]],
+        }),
+      'invalid',
+    ],
+    [
+      'an unpadded effectiveFrom',
+      () =>
+        withData({
+          revisions: file.data.revisions.map((r) => ({ ...r, effectiveFrom: '2026-1-5' })),
+        }),
+      'invalid',
+    ],
+    [
+      'a log date that is not a date',
+      () => withData({ logs: [{ ...file.data.logs[0], date: 'yesterday' }] }),
+      'invalid',
+    ],
+    [
+      'a decision in month 13',
+      () => withData({ decisions: [{ ...file.data.decisions[0], at: '2026-13-01' }] }),
+      'invalid',
+    ],
+    [
+      'a reminder at 7:30',
+      () => withData({ reminders: [{ ...reminder, time: '7:30' }] }),
+      'invalid',
+    ],
+    [
+      'a reminder at 24:00',
+      () => withData({ reminders: [{ ...reminder, time: '24:00' }] }),
+      'invalid',
+    ],
+    [
+      'a reminder on an eighth day',
+      () => withData({ reminders: [{ ...reminder, daysMask: 128 }] }),
+      'invalid',
+    ],
+    ['a log of zero', () => withData({ logs: [{ ...file.data.logs[0], value: 0 }] }), 'invalid'],
+    [
+      'a minutes log over a day',
+      () => withData({ logs: [{ ...file.data.logs[0], value: MAX_LOG_VALUE.minutes + 1 }] }),
+      'invalid',
+    ],
+    [
+      'a count log over the cap',
+      () => withData({ logs: [{ ...file.data.logs[2], value: MAX_LOG_VALUE.count + 1 }] }),
       'invalid',
     ],
     ['a newer format', () => JSON.stringify({ ...file, format: 2 }), 'newer'],

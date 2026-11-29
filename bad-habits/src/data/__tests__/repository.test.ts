@@ -213,6 +213,25 @@ describe('replaceAll', () => {
     expect(repo.getSetting('notifications.handled')).toEqual(['x']);
   });
 
+  it('writes only the settings a backup includes', () => {
+    seedOld(repo);
+    repo.replaceAll({
+      ...otherData,
+      settings: {
+        foo: 'bar',
+        'settings.unknown': 1,
+        'settings.theme': 'light',
+        'ack.tea': { levelUpsSeen: 1, finishSeen: false },
+        'ack.gone': { levelUpsSeen: 1, finishSeen: false },
+      },
+    });
+    expect(repo.getSetting('foo')).toBeUndefined();
+    expect(repo.getSetting('settings.unknown')).toBeUndefined();
+    expect(repo.getSetting('ack.gone')).toBeUndefined();
+    expect(repo.getSetting('settings.theme')).toBe('light');
+    expect(repo.getSetting('ack.tea')).toEqual({ levelUpsSeen: 1, finishSeen: false });
+  });
+
   it('replaces with empty data', () => {
     seedOld(repo);
     repo.replaceAll({

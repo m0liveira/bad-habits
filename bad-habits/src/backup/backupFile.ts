@@ -1,5 +1,6 @@
 import type { Repository } from '@/data/repository';
-import type { Decision, Habit, LogEntry, Reminder, Revision } from '@/domain/types';
+import { MAX_LOG_VALUE } from '@/domain/constants';
+import type { Decision, Habit, LogEntry, Measure, Reminder, Revision } from '@/domain/types';
 import { todayISO } from '@/lib/clock';
 import { ackKey } from '@/state/acknowledgements';
 import type { AppSettings } from '@/state/store';
@@ -40,6 +41,15 @@ const APP_SETTING_KEYS = Object.keys({
   theme: true,
   eveningCheck: true,
 } satisfies Record<keyof AppSettings, true>);
+
+/**
+ * Whether a backup carries this setting: a user choice, or the acknowledgements of a habit in the
+ * backup. Every other key (device bookkeeping, stale or unknown keys) stays out of export and import.
+ */
+export function isIncludedSettingKey(key: string, habitIds: ReadonlySet<string>): boolean {
+  if (key.startsWith('settings.')) return APP_SETTING_KEYS.includes(key.slice('settings.'.length));
+  return key.startsWith('ack.') && habitIds.has(key.slice('ack.'.length));
+}
 
 /** The whole of the person's data, in the shapes `loadAll()` and `getSetting` return. */
 export function snapshot(repo: Repository, exportedAt: Date): BackupFile {
@@ -86,7 +96,7 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, reason: 'invalid' };
   }
   if (raw.format > BACKUP_FORMAT) return { ok: false, reason: 'newer' };
-  if (typeof raw.exportedAt !== 'string' || !isBackupData(raw.data)) {
+  if (!isTimestamp(raw.exportedAt) || !isBackupData(raw.data)) {
     return { ok: false, reason: 'invalid' };
   }
   const file: BackupFile = {
@@ -146,6 +156,21 @@ const oneOf =
   (v) =>
     values.includes(v);
 
+/** A real calendar date written as `YYYY-MM-DD`; the engine's date math relies on it. */
+const isISODate: Check = (v) => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+};
+const isTime: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const isTimestamp = (v: unknown): v is string =>
+  typeof v === 'string' && !Number.isNaN(Date.parse(v));
+const intIn =
+  (min: number, max: number): Check =>
+  (v) =>
+    isInt(v) && v >= min && v <= max;
+
 const shape =
   (fields: Record<string, Check>): Check =>
   (v) =>
@@ -162,7 +187,7 @@ const isHabit = shape({
   weekStart: oneOf(0, 1, 2, 3, 4, 5, 6),
   why: nullable(isStr),
   identity: nullable(isStr),
-  createdOn: isStr,
+  createdOn: isISODate,
   status: oneOf('active', 'completed', 'archived'),
   sortOrder: isInt,
 });
@@ -170,7 +195,7 @@ const isHabit = shape({
 const isRevision = shape({
   id: isStr,
   habitId: isStr,
-  effectiveFrom: isStr,
+  effectiveFrom: isISODate,
   finalGoal: nullable(isInt),
   startPercent: nullable(isInt),
   startTarget: nullable(isInt),
@@ -184,21 +209,52 @@ const isRevision = shape({
 const isReminder = shape({
   habitId: isStr,
   enabled: isBool,
-  time: isStr,
-  daysMask: isInt,
+  time: isTime,
+  daysMask: intIn(0, 0b1111111),
   whenWhere: nullable(isStr),
 });
 
-const isLog = shape({ id: isStr, habitId: isStr, date: isStr, value: isInt, createdAt: isStr });
+/** The value is checked against the habit's measure separately, in `isBackupData`. */
+const isLog = shape({ id: isStr, habitId: isStr, date: isISODate, value: isInt, createdAt: isStr });
 
 const isDecision = shape({
   id: isStr,
   habitId: isStr,
   type: oneOf('level_up_goal', 'keep_guarding', 'completed', 'archived', 'restored'),
-  at: isStr,
+  at: isISODate,
   payload: nullable(shape({ newFinalGoal: optional(isInt), newFinalTotal: optional(isInt) })),
   seq: isInt,
 });
+
+/** The values the store reads back, checked as strictly as Settings could have written them. */
+const SETTING_CHECKS: Record<keyof AppSettings, Check> = {
+  currency: oneOf(
+    ...Object.keys({ EUR: true, USD: true, GBP: true, BRL: true } satisfies Record<
+      AppSettings['currency'],
+      true
+    >),
+  ),
+  // Settings offers Monday or Sunday only.
+  weekStart: oneOf(0, 1),
+  theme: oneOf(
+    ...Object.keys({ system: true, light: true, dark: true } satisfies Record<
+      AppSettings['theme'],
+      true
+    >),
+  ),
+  eveningCheck: shape({ enabled: isBool, time: isTime }),
+};
+
+const isAck = shape({ levelUpsSeen: intIn(0, Number.MAX_SAFE_INTEGER), finishSeen: isBool });
+
+/** Checks the included settings; other keys are ignored here and never written by a replace. */
+function areSettingsValid(settings: Obj, habitIds: ReadonlySet<string>): boolean {
+  return Object.entries(settings).every(([key, value]) => {
+    if (!isIncludedSettingKey(key, habitIds)) return true;
+    if (key.startsWith('ack.')) return isAck(value);
+    return SETTING_CHECKS[key.slice('settings.'.length) as keyof AppSettings](value);
+  });
+}
 
 const listOf = (v: unknown, check: Check): v is Obj[] => Array.isArray(v) && v.every(check);
 
@@ -227,8 +283,22 @@ function isBackupData(v: unknown): v is BackupData {
   ) {
     return false;
   }
-  const habitIds = new Set(habits.map((h) => h.id));
-  return [revisions, reminders, logs, decisions].every((rows) =>
-    rows.every((row) => habitIds.has(row.habitId)),
-  );
+  const habitIds = new Set(habits.map((h) => h.id as string));
+  if (
+    ![revisions, reminders, logs, decisions].every((rows) =>
+      rows.every((row) => habitIds.has(row.habitId as string)),
+    )
+  ) {
+    return false;
+  }
+  // evaluate() needs at least one revision per habit.
+  const withRevisions = new Set(revisions.map((r) => r.habitId));
+  if (!habits.every((h) => withRevisions.has(h.id))) return false;
+  // The same caps the store enforces when a log is entered.
+  const measures = new Map(habits.map((h) => [h.id, h.measure as Measure]));
+  const logsInRange = logs.every((log) => {
+    const max = MAX_LOG_VALUE[measures.get(log.habitId) as Measure];
+    return intIn(1, max)(log.value);
+  });
+  return logsInRange && areSettingsValid(v.settings, habitIds);
 }
