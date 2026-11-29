@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import type { HabitState } from '@/domain/engine';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useMotion } from '@/ui/motion';
@@ -24,21 +24,30 @@ export function Staircase(p: {
   state: HabitState;
   currency: AppSettings['currency'];
   animate?: boolean;
+  /** What a count habit counts: shown once, on the last step, and in every step's label. */
+  unit?: string | null;
 }) {
   const motion = useMotion();
   const { t } = useTranslation();
   const { colors, radius, space } = useTheme();
   const { ladder, levelIndex, kind, measure } = p.state;
   const dot = space.md + 2 * DOT_RING;
+  // Every bar stands in a frame as tall as the tallest bar, so the bars share one floor even when
+  // a label below wraps to two lines ("30 pages", "€1,000" at a large font).
+  const floor = space['2xl'] + (ladder.length - 1) * space.lg;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingTop: dot }}>
+    <View
+      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingTop: dot }}
+    >
       {ladder.map((target, i) => {
         const here = i === levelIndex;
         const rank = kind === 'cut_down' ? ladder.length - 1 - i : i;
-        const text = formatAmount(target, measure, p.currency);
+        const isLast = i === ladder.length - 1;
+        const withUnit = formatAmountUnit(target, measure, p.currency, p.unit, t);
+        const text = isLast ? withUnit : formatAmount(target, measure, p.currency);
         const label = t(here ? 'detail.stepLabelHere' : 'detail.stepLabel', {
           level: i + 1,
-          target: text,
+          target: withUnit,
         });
         return (
           <View
@@ -47,43 +56,48 @@ export function Staircase(p: {
             accessibilityLabel={label}
             style={{ flex: 1, alignItems: 'center', gap: space.xs }}
           >
-            <Animated.View
-              testID={`step-${i}`}
-              entering={
-                p.animate
-                  ? FadeIn.delay(
-                      motion.reduced ? 0 : Math.min(i * STAGGER_MS, MAX_TOTAL_MS - motion.enter),
-                    ).duration(motion.enter)
-                  : undefined
-              }
-              style={{
-                alignSelf: 'stretch',
-                height: space['2xl'] + rank * space.lg,
-                borderRadius: radius.sm,
-                backgroundColor: here
-                  ? colors.primary
-                  : i < levelIndex
-                    ? colors.primarySoft
-                    : colors.track,
-              }}
+            <View
+              testID={`step-floor-${i}`}
+              style={{ alignSelf: 'stretch', height: floor, justifyContent: 'flex-end' }}
             >
-              {here ? (
-                <View
-                  testID="step-dot"
-                  style={{
-                    position: 'absolute',
-                    top: -(dot - DOT_RING),
-                    alignSelf: 'center',
-                    width: dot,
-                    height: dot,
-                    borderRadius: radius.pill,
-                    borderWidth: DOT_RING,
-                    borderColor: colors.bg,
-                    backgroundColor: colors.primary,
-                  }}
-                />
-              ) : null}
-            </Animated.View>
+              <Animated.View
+                testID={`step-${i}`}
+                entering={
+                  p.animate
+                    ? FadeIn.delay(
+                        motion.reduced ? 0 : Math.min(i * STAGGER_MS, MAX_TOTAL_MS - motion.enter),
+                      ).duration(motion.enter)
+                    : undefined
+                }
+                style={{
+                  alignSelf: 'stretch',
+                  height: space['2xl'] + rank * space.lg,
+                  borderRadius: radius.sm,
+                  backgroundColor: here
+                    ? colors.primary
+                    : i < levelIndex
+                      ? colors.primarySoft
+                      : colors.track,
+                }}
+              >
+                {here ? (
+                  <View
+                    testID="step-dot"
+                    style={{
+                      position: 'absolute',
+                      top: -(dot - DOT_RING),
+                      alignSelf: 'center',
+                      width: dot,
+                      height: dot,
+                      borderRadius: radius.pill,
+                      borderWidth: DOT_RING,
+                      borderColor: colors.bg,
+                      backgroundColor: colors.primary,
+                    }}
+                  />
+                ) : null}
+              </Animated.View>
+            </View>
             <Text
               variant="caption"
               color={here ? 'ink' : 'inkMuted'}

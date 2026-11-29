@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { addDays, type HabitState } from '@/domain/engine';
 import type { Decision, Habit, ISODate } from '@/domain/types';
 import { journeySummary } from '@/features/moments/momentsModel';
-import { formatAmount, formatISODate } from '@/lib/format';
+import { formatAmount, formatAmountUnit, formatISODate } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 /** "6 → 30 min · Nov 5 – Feb 1 · 88 days": where a finished habit began and ended. */
@@ -20,7 +20,7 @@ export function journeyText(
   return t('completed.journey', {
     // The unit is said once, after the final amount.
     start: state.measure === 'minutes' ? String(j.startTarget) : fmt(j.startTarget),
-    final: fmt(final),
+    final: formatAmountUnit(final, state.measure, currency, habit.unit, t),
     from: formatISODate(j.startedOn, day),
     to: formatISODate(addDays(j.startedOn, j.days - 1), day),
     count: j.days,

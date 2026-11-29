@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
 import type { Habit, Period, Revision } from '@/domain/types';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 type Currency = AppSettings['currency'];
@@ -119,8 +119,15 @@ const CARD_STREAK_KEYS = {
 } as const;
 
 /** "33% of 30 min", "33% of 3 / wk", "20% toward 0", "32% of €2,000", "streak 6 days". */
-function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency): string {
-  const fmt = (n: number) => formatAmount(n, s.measure, c);
+function goalText(
+  s: HabitState,
+  revision: Revision,
+  t: TFunction,
+  c: Currency,
+  unit: string | null,
+): string {
+  // "33% of 30 pages": the goal names what a count habit counts.
+  const fmt = (n: number) => formatAmountUnit(n, s.measure, c, unit, t);
   const final = s.ladder[s.ladder.length - 1];
   if (s.kind === 'cut_down') {
     const baseline = revision.baseline ?? s.ladder[0];
@@ -147,11 +154,11 @@ function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency):
 function a11yLabel(h: Habit, s: HabitState, action: LogAction, t: TFunction, c: Currency): string {
   const when = { day: 'home.whenDay', week: 'home.whenWeek', month: 'home.whenMonth' } as const;
   const keys = { done: 'home.logDone', one: 'home.logOne', amount: 'home.logAmount' } as const;
-  const fmt = (n: number) => formatAmount(n, s.measure, c);
+  // "1 of 2 sessions": like the card, a count's unit is said once, after the target.
   return t(keys[action], {
     name: h.name,
-    total: fmt(s.current?.total ?? 0),
-    target: fmt(s.current?.target ?? s.currentTarget),
+    total: formatAmount(s.current?.total ?? 0, s.measure, c),
+    target: formatAmountUnit(s.current?.target ?? s.currentTarget, s.measure, c, h.unit, t),
     when: t(when[s.period]),
   });
 }
@@ -189,7 +196,7 @@ export function toCardModel(
     },
     progressText: progressText(h, s, t, currency),
     leftText: leftText(s, t, currency),
-    goalText: goalText(s, revision, t, currency),
+    goalText: goalText(s, revision, t, currency, h.unit),
     a11yLogLabel: a11yLabel(h, s, logActionFor(h), t, currency),
     finishBanner: s.awaitingFinishChoice,
   };

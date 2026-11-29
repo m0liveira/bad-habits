@@ -190,7 +190,6 @@ export const en = {
     startAtValue: '{{percent}}% → {{amount}}',
     startAtPercent: '{{percent}}%',
     startBubble: '{{percent}}% · {{amount}}',
-    amountWithUnit: '{{amount}} {{unit}}',
     continuesFromLevel: 'Continues from your current level.',
     baseline: 'Current amount',
     limit: 'Limit',
@@ -351,6 +350,7 @@ export const en = {
     unknown: 'No icon yet',
   },
   common: {
+    amountWithUnit: '{{amount}} {{unit}}',
     ok: 'OK',
     cancel: 'Cancel',
     save: 'Save',

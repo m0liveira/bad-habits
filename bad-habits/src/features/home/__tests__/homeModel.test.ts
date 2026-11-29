@@ -156,7 +156,7 @@ describe('toCardModel', () => {
     expect(model(gym({ unit: 'sessions', target: 2, final: 3, logs: [1] }))).toMatchObject({
       progressText: '1 / 2 sessions',
       leftText: '1 more this week',
-      goalText: '33% of 3 / wk',
+      goalText: '33% of 3 sessions / wk',
     });
   });
 
@@ -166,7 +166,7 @@ describe('toCardModel', () => {
     ).toMatchObject({
       progressText: '2 / 4 max drinks',
       leftText: '2 left today',
-      goalText: '20% toward 0',
+      goalText: '20% toward 0 drinks',
       met: false,
     });
     expect(
@@ -368,5 +368,27 @@ describe('restore day', () => {
     });
     expect(state.current?.result).toBe('warmup');
     expect(quickLogPlan(habit, state)).toEqual({ kind: 'none' });
+  });
+});
+
+describe('units in the log button label', () => {
+  it('names the unit for a count habit that has one', () => {
+    expect(model(gym({ unit: 'sessions', target: 2, logs: [1] })).a11yLogLabel).toBe(
+      'Log 1 for Gym. 1 of 2 sessions this week.',
+    );
+  });
+});
+
+describe('units in the goal line', () => {
+  it("names a count habit's unit in its final-goal percent", () => {
+    expect(model(gym({ unit: 'sessions', target: 2, final: 3, logs: [1] })).goalText).toBe(
+      '33% of 3 sessions / wk',
+    );
+  });
+
+  it('keeps a count habit without a unit as a bare number', () => {
+    expect(model(gym({ unit: null, target: 2, final: 3, logs: [1] })).goalText).toBe(
+      '33% of 3 / wk',
+    );
   });
 });

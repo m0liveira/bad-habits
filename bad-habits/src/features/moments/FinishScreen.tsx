@@ -6,7 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { Staircase } from '@/features/detail/Staircase';
-import { amountToEditText, formatAmount, formatISODate, parseAmountInput } from '@/lib/format';
+import { amountToEditText, formatAmountUnit, formatISODate, parseAmountInput } from '@/lib/format';
 import { hapticSuccess } from '@/lib/feedback';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi } from '@/state/store';
@@ -61,7 +61,8 @@ export function FinishScreen(p: { habitId: string }) {
   }
   if (!waiting) return null;
 
-  const fmt = (n: number) => formatAmount(n, state.measure, currency);
+  // Every amount here sits in a sentence, so a count habit names its unit each time.
+  const fmt = (n: number) => formatAmountUnit(n, state.measure, currency, habit.unit, t);
   const current = currentFinalGoal(state);
   const canLevelUp =
     state.kind === 'build_up' || (state.kind === 'fixed' && state.finalTotal !== null);
@@ -118,7 +119,9 @@ export function FinishScreen(p: { habitId: string }) {
             })}
           </Text>
           {habit.why ? <Text variant="why">{habit.why}</Text> : null}
-          {state.kind === 'fixed' ? null : <Staircase state={state} currency={currency} animate />}
+          {state.kind === 'fixed' ? null : (
+            <Staircase state={state} currency={currency} unit={habit.unit} animate />
+          )}
         </Animated.View>
         <View style={{ gap: space.md }}>
           {canLevelUp ? (

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { periodsLeft, type HabitState } from '@/domain/engine';
 import type { Habit } from '@/domain/types';
-import { formatAmount, formatISODate } from '@/lib/format';
+import { formatAmount, formatAmountUnit, formatISODate } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -37,11 +37,13 @@ export function Journey(p: { habit: Habit; state: HabitState; currency: AppSetti
             total: state.ladder.length,
           })}
         />
-        <Staircase state={state} currency={currency} />
+        <Staircase state={state} currency={currency} unit={p.habit.unit} />
       </View>
     );
   }
   const fmt = (n: number) => formatAmount(n, state.measure, currency);
+  // "120 of 300 pages": a count's unit is said once, after the goal.
+  const goal = (n: number) => formatAmountUnit(n, state.measure, currency, p.habit.unit, t);
   const { finalTotal } = state;
   let summary: string = t('detail.streak', { value: streakText(state.streak.current) });
   if (finalTotal !== null) {
@@ -51,10 +53,10 @@ export function Journey(p: { habit: Habit; state: HabitState; currency: AppSetti
       left > 0
         ? t('detail.overall', {
             total,
-            goal: fmt(finalTotal),
+            goal: goal(finalTotal),
             left: t(LEFT_KEYS[state.period], { count: left }),
           })
-        : t('detail.overallDone', { total, goal: fmt(finalTotal) });
+        : t('detail.overallDone', { total, goal: goal(finalTotal) });
   }
   return (
     <View style={{ gap: space.sm }}>

@@ -330,4 +330,13 @@ describe('DetailScreen', () => {
     await act(async () => store.getState().deleteHabit('read'));
     expect(screen.getByText('This habit could not be found.')).toBeTruthy();
   });
+
+  it("names a count habit's unit on today's entries and the last step", async () => {
+    const store = storeWith({ measure: 'count', unit: 'pages' }, {}, [
+      makeLog('2026-11-26', 3, 'read'),
+    ]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByLabelText('Delete entry 3 pages')).toBeTruthy();
+    expect(screen.getByText('30 pages')).toBeTruthy();
+  });
 });

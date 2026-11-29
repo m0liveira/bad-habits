@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useScreenFocused } from '@/lib/useScreenFocused';
-import { formatAmount } from '@/lib/format';
+import { formatAmountUnit } from '@/lib/format';
 import { hapticSuccess } from '@/lib/feedback';
 import { getAck, noAcknowledgement } from '@/state/acknowledgements';
 import { selectHabitState } from '@/state/selectors';
@@ -31,6 +31,7 @@ export function LevelUpSheet(p: { habitId: string | null; onAcknowledged?(): voi
   const { t } = useTranslation();
   const { space } = useTheme();
   const currency = useAppStore((s) => s.settings.currency);
+  const unit = useAppStore((s) => (p.habitId ? s.bundles[p.habitId]?.habit.unit : null));
   const state = useAppStore((s) =>
     p.habitId && s.bundles[p.habitId]?.habit.status === 'active'
       ? selectHabitState(s, p.habitId)
@@ -61,13 +62,13 @@ export function LevelUpSheet(p: { habitId: string | null; onAcknowledged?(): voi
   if (!m || !s) return null;
   const title = t('moments.levelUpTitle', {
     level: m.level,
-    target: formatAmount(m.target, s.measure, currency),
+    target: formatAmountUnit(m.target, s.measure, currency, unit, t),
     context: s.period,
   });
   return (
     <Sheet open={open} onClose={close} title={title}>
       <View style={{ gap: space.lg }}>
-        <Staircase state={s} currency={currency} animate />
+        <Staircase state={s} currency={currency} unit={unit} animate />
         <Button label={t('moments.keepGoing')} onPress={close} />
       </View>
     </Sheet>
