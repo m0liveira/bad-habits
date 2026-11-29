@@ -53,7 +53,12 @@ describe('initI18n', () => {
   it('is idempotent and resolves keys, plurals and interpolation', () => {
     initI18n();
     initI18n();
-    expect(t('moments.afterMiss')).toBe('Missed yesterday. Today keeps your streak alive.');
+    expect(t('moments.counterReset')).toBe(
+      'Fresh start on this level. One good day gets you going.',
+    );
+    expect(t('moments.counterReset', { context: 'week' })).toBe(
+      'Fresh start on this level. One good week gets you going.',
+    );
     expect(t('notifications.eveningCheck', { count: 1 })).toBe('1 habit left today.');
     expect(t('notifications.eveningCheck', { count: 2 })).toBe('2 habits left today.');
     expect(t('form.intention', { action: 'read', time: '21:00', whenWhere: ' after dinner' })).toBe(
