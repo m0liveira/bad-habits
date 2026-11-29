@@ -1,26 +1,22 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SectionList, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { selectArchived, selectCompleted, selectHabitState } from '@/state/selectors';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
-import { SectionHeader } from '@/ui/SectionHeader';
+import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { completedOnOf, journeyText } from './completedModel';
 
 type Kind = 'finished' | 'archived';
-interface Section {
-  kind: Kind;
-  data: string[];
-}
-
 /** One shelf card. Renders nothing if the habit was just deleted. */
 const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
   const { t } = useTranslation();
@@ -70,40 +66,55 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
   );
 });
 
-/** A quiet shelf of finished habits (open, restart) and archived ones (restore). */
+/** A quiet shelf with finished habits (open, restart) and archived ones (restore) in two tabs. */
 export function CompletedScreen() {
   const { t } = useTranslation();
   const { space } = useTheme();
   const bottomSpace = useBottomSpace();
   const finished = useAppStore(selectCompleted);
   const archived = useAppStore(selectArchived);
-  const sections: Section[] = [
-    { kind: 'finished' as const, data: finished },
-    { kind: 'archived' as const, data: archived },
-  ].filter((s) => s.data.length > 0);
+  const [tab, setTab] = useState<Kind>('finished');
+  const ids = tab === 'finished' ? finished : archived;
 
   return (
     <Screen>
-      <SectionList<string, Section>
-        sections={sections}
-        keyExtractor={(id) => id}
-        contentContainerStyle={{ paddingTop: space.lg, paddingBottom: bottomSpace }}
-        ListHeaderComponent={<Text variant="display">{t('completed.title')}</Text>}
-        ListEmptyComponent={
-          <Text variant="body" color="inkMuted" style={{ paddingTop: space.lg }}>
-            {t('completed.empty')}
-          </Text>
-        }
-        renderSectionHeader={({ section }) => (
-          <SectionHeader title={t(`completed.${section.kind}`)} />
-        )}
-        renderItem={({ item, section }) => <ShelfCard habitId={item} kind={section.kind} />}
-        ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
-        stickySectionHeadersEnabled={false}
-        SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
-          leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
-        }
-      />
+      <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.lg }}>
+        <Text variant="display">{t('completed.title')}</Text>
+        <SegmentedTabs<Kind>
+          tabs={[
+            {
+              value: 'finished',
+              label: t('completed.tabCompleted'),
+              count: String(finished.length),
+            },
+            {
+              value: 'archived',
+              label: t('completed.tabArchived'),
+              count: String(archived.length),
+            },
+          ]}
+          value={tab}
+          onChange={setTab}
+          accessibilityLabel={t('completed.tabsLabel')}
+        />
+      </View>
+      {ids.length === 0 ? (
+        <View style={{ paddingTop: space['2xl'] }}>
+          <EmptyState
+            illustration="shelf"
+            title={t(tab === 'finished' ? 'completed.emptyCompleted' : 'completed.emptyArchived')}
+          />
+        </View>
+      ) : (
+        <FlatList
+          data={ids}
+          keyExtractor={(id) => id}
+          contentContainerStyle={{ paddingTop: space.sm, paddingBottom: bottomSpace }}
+          renderItem={({ item }) => <ShelfCard habitId={item} kind={tab} />}
+          ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </Screen>
   );
 }

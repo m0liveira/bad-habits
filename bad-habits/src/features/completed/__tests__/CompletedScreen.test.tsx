@@ -66,12 +66,10 @@ describe('CompletedScreen', () => {
 
   it('shows a finished habit with its journey and why', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
-    expect(screen.getByText('FINISHED')).toBeTruthy();
     expect(screen.getByText('Read')).toBeTruthy();
     expect(screen.getByTestId('habit-icon-book-open', { hidden: true })).toBeTruthy();
     expect(screen.getByText('6 → 30 min · Nov 5 – Jan 27 · 84 days')).toBeTruthy();
     expect(screen.getByText('To be someone who reads')).toBeTruthy();
-    expect(screen.queryByText('ARCHIVED')).toBeNull();
   });
 
   it('opens the habit and restarts it', async () => {
@@ -88,7 +86,7 @@ describe('CompletedScreen', () => {
   it('restores an archived habit back to Home', async () => {
     const store = storeWith({ archived: true });
     await renderWithProviders(<CompletedScreen />, { store });
-    expect(screen.getByText('ARCHIVED')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
     expect(selectHomeSections(store.getState()).week).toEqual([]);
     const before = selectHabitState(store.getState(), 'gym');
     await fireEvent.press(screen.getByText('Restore'));
@@ -102,9 +100,29 @@ describe('CompletedScreen', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('shows the empty state when nothing is finished or archived', async () => {
-    await renderWithProviders(<CompletedScreen />, { store: storeWith({}) });
-    expect(screen.getByText('Finished habits will appear here.')).toBeTruthy();
+  it('splits finished and archived habits into tabs', async () => {
+    await renderWithProviders(<CompletedScreen />, {
+      store: storeWith({ completed: true, archived: true }),
+    });
+    const completedTab = screen.getByRole('tab', { name: /^Completed/ });
+    expect(completedTab.props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('tab', { name: /^Archived/ })).toBeTruthy();
+    expect(screen.getByText('Restart')).toBeTruthy();
+    expect(screen.queryByText('Restore')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
+    expect(screen.getByText('Restore')).toBeTruthy();
+    expect(screen.queryByText('Restart')).toBeNull();
+  });
+
+  it('shows the shelf when a tab is empty', async () => {
+    await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
+    expect(screen.getByText('Nothing archived. Archive a habit to pause it.')).toBeTruthy();
+  });
+
+  it('shows the shelf when nothing is finished', async () => {
+    await renderWithProviders(<CompletedScreen />, { store: storeWith({ archived: true }) });
+    expect(screen.getByText('Finished habits will rest here.')).toBeTruthy();
   });
 
   describe('journey text', () => {

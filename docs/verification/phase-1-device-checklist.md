@@ -306,6 +306,23 @@ Reload the dev build first (`npx expo start --dev-client -c`, then shake → Rel
 - [x] Font scale 1.3x: the icon row wraps, the identity's typed part drops under "I am someone who" instead of squeezing, the dialog's buttons wrap instead of overflowing (pass)
   - **How:** Font size at 130% (see Phone setup), then repeat the form and the delete dialog.
 
+### Polish round: Completed and final pass (development build; light and dark)
+
+Reload the dev build first. Have at least one finished habit and one archived habit (e.g. the archived Gym).
+
+- [ ] **Completed** opens on a **Completed** tab, with an **Archived** tab beside it; each tab shows its count (e.g. "Completed 1", "Archived 1") and the old FINISHED / ARCHIVED badges are gone
+  - **How:** open the Completed screen from the navbar.
+- [ ] Completed tab: each card has the icon and name, the journey line, the why in italics and **Restart**; Archived tab: icon and name with **Restore**, which puts the habit back on Home at the same level
+  - **How:** look at both tabs, then restore the archived habit.
+- [ ] An empty tab shows the shelf drawing: "Finished habits will rest here." / "Nothing archived. Archive a habit to pause it."
+  - **How:** switch to Archived after restoring the last archived habit.
+- [ ] Header and tabs stay put while a long list scrolls; the last card scrolls fully above the floating navbar
+  - **How:** archive a few habits and scroll the Archived tab.
+- [ ] Both themes, font scale 1.3x and TalkBack ("Completed, 1, selected") all look and read right on this screen
+  - **How:** Settings → Theme → Light / Dark; Font size at 130%; TalkBack on.
+- [ ] Final pass: walk every "Polish round" section above once more in Light and in Dark, and the icon and counting-unit prompts on older habits
+  - **How:** Home, Detail, New / Edit habit, Delete dialog, Completed, Settings.
+
 ### iOS smoke (Expo Go)
 
 - [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) (not checked)
