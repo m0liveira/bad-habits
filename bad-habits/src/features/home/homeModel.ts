@@ -119,8 +119,15 @@ const CARD_STREAK_KEYS = {
 } as const;
 
 /** "33% of 30 min", "33% of 3 / wk", "20% toward 0", "32% of €2,000", "streak 6 days". */
-function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency): string {
-  const fmt = (n: number) => formatAmount(n, s.measure, c);
+function goalText(
+  s: HabitState,
+  revision: Revision,
+  t: TFunction,
+  c: Currency,
+  unit: string | null,
+): string {
+  // "33% of 30 pages": the goal names what a count habit counts.
+  const fmt = (n: number) => formatAmountUnit(n, s.measure, c, unit, t);
   const final = s.ladder[s.ladder.length - 1];
   if (s.kind === 'cut_down') {
     const baseline = revision.baseline ?? s.ladder[0];
@@ -189,7 +196,7 @@ export function toCardModel(
     },
     progressText: progressText(h, s, t, currency),
     leftText: leftText(s, t, currency),
-    goalText: goalText(s, revision, t, currency),
+    goalText: goalText(s, revision, t, currency, h.unit),
     a11yLogLabel: a11yLabel(h, s, logActionFor(h), t, currency),
     finishBanner: s.awaitingFinishChoice,
   };

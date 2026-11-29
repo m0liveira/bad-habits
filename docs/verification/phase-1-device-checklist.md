@@ -343,4 +343,6 @@ Use a count habit with a "Counting" unit (e.g. Read, counting "pages") and one c
 - [ ] Form preview ends with the unit and updates while you type the Counting field ("6 → … → 30 pages/day")
 - [ ] Home: TalkBack on the log button reads "… 3 of 8 pages today."
 - [ ] A long unit (e.g. "push-ups sets") on the last step at font size 130% wraps to two lines without overflowing
+- [ ] When the last step's label wraps, its bar still lines up with the others on one floor (also check a money habit with "€1,000" at 130%)
+- [ ] Home card: the goal line under the name names the unit ("33% of 30 pages", "20% toward 0 drinks")
 - [ ] The count habit without a unit, and minutes and money habits, look exactly as before
