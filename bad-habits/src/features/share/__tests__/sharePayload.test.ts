@@ -104,6 +104,92 @@ describe('share link', () => {
     expect(readShareParam(b64({ v: 1, ...draft, finalGoal: 'x' }))).toBeNull();
     expect(readShareParam(b64({ v: 1, ...draft, reminder: { enabled: true } }))).toBeNull();
   });
+
+  // Anything a link brings in must be a value a backup of this phone accepts later.
+  it.each([
+    ['a fractional goal', { finalGoal: 2.5 }],
+    ['a fractional amount of cents', { target: 150.7 }],
+    ['a negative baseline', { baseline: -3 }],
+    ['a fractional start percent', { startPercent: 20.5 }],
+    ['a negative limit', { limit: -1 }],
+    ['a fractional final total', { finalTotal: 0.1 }],
+  ])('rejects %s', (_, patch) => {
+    expect(readShareParam(b64({ v: 1, ...draft, ...patch }))).toBeNull();
+  });
+
+  it.each([
+    ['an eighth day', 128],
+    ['a huge mask', 999],
+    ['a negative mask', -1],
+    ['a fractional mask', 3.5],
+  ])('rejects reminder days with %s', (_, daysMask) => {
+    expect(
+      readShareParam(b64({ v: 1, ...draft, reminder: { ...draft.reminder, daysMask } })),
+    ).toBeNull();
+  });
+
+  it('accepts every day and no day', () => {
+    for (const daysMask of [0, 127]) {
+      const d = { ...draft, reminder: { ...draft.reminder, daysMask } };
+      expect(readShareParam(paramOf(shareLink(d)))).toEqual(d);
+    }
+  });
+});
+
+describe('UTF-8 in links', () => {
+  /** A valid payload whose name is replaced by the given raw bytes. */
+  const withNameBytes = (bytes: number[]): string => {
+    const json = Buffer.from(JSON.stringify({ v: 1, ...draft, name: '@@' }), 'utf8');
+    const at = json.indexOf('@@');
+    return Buffer.concat([
+      json.subarray(0, at),
+      Buffer.from(bytes),
+      json.subarray(at + 2),
+    ]).toString('base64url');
+  };
+
+  it.each(['Ler ✨', 'Dormir é melhor', 'Ler 📚 à noite', '中文 🧘‍♀️'])('round-trips %s', (text) => {
+    const d = { ...draft, name: text, why: text, identity: text };
+    const link = shareLink(d);
+    expect(readShareParam(paramOf(link))).toEqual(d);
+    // The link carries standard UTF-8, so another phone (or Node) reads it the same way.
+    expect(JSON.parse(Buffer.from(paramOf(link), 'base64url').toString('utf8')).why).toBe(text);
+  });
+
+  it('reads a link encoded elsewhere', () => {
+    expect(readShareParam(b64({ v: 1, ...draft, name: 'Ler ✨ 📚' }))?.name).toBe('Ler ✨ 📚');
+  });
+
+  it.each([
+    ['a stray continuation byte', [0x80]],
+    ['an invalid byte', [0xff]],
+    ['a truncated sequence', [0xe2, 0x9c]],
+    ['an overlong encoding', [0xc0, 0x80]],
+    ['an encoded surrogate', [0xed, 0xa0, 0x80]],
+    ['a code point past U+10FFFF', [0xf4, 0x90, 0x80, 0x80]],
+  ])('rejects %s', (_, bytes) => {
+    expect(readShareParam(withNameBytes(bytes))).toBeNull();
+  });
+
+  describe('without TextEncoder and TextDecoder', () => {
+    const { TextEncoder: encoder, TextDecoder: decoder } = globalThis;
+    beforeEach(() => {
+      delete (globalThis as { TextEncoder?: unknown }).TextEncoder;
+      delete (globalThis as { TextDecoder?: unknown }).TextDecoder;
+    });
+    afterEach(() => {
+      globalThis.TextEncoder = encoder;
+      globalThis.TextDecoder = decoder;
+    });
+
+    it('still makes, reads and measures links', () => {
+      const d = { ...draft, name: 'Ler ✨', why: 'Dormir é melhor 📚' };
+      const link = shareLink(d);
+      expect(readShareParam(paramOf(link))).toEqual(d);
+      expect(readShareParam(withNameBytes([0xff]))).toBeNull();
+      expect(fitsQr(link)).toBe(true);
+    });
+  });
 });
 
 describe('fitsQr', () => {

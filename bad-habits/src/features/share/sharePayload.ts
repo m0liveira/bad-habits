@@ -57,17 +57,85 @@ export function shareDraft(bundle: HabitBundle, today: ISODate): HabitDraft {
   };
 }
 
-function toBase64Url(text: string): string {
-  let binary = '';
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/**
+ * Text as a string of UTF-8 bytes (one char per byte), for `btoa`. Written out by hand because the
+ * app runtime has no TextEncoder to rely on. A lone surrogate becomes U+FFFD, as TextEncoder does.
+ */
+function utf8Bytes(text: string): string {
+  let bytes = '';
+  for (const char of text) {
+    let code = char.codePointAt(0) as number;
+    if (code >= 0xd800 && code <= 0xdfff) code = 0xfffd;
+    if (code < 0x80) bytes += String.fromCharCode(code);
+    else if (code < 0x800) bytes += String.fromCharCode(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+    else if (code < 0x10000) {
+      bytes += String.fromCharCode(
+        0xe0 | (code >> 12),
+        0x80 | ((code >> 6) & 0x3f),
+        0x80 | (code & 0x3f),
+      );
+    } else {
+      bytes += String.fromCharCode(
+        0xf0 | (code >> 18),
+        0x80 | ((code >> 12) & 0x3f),
+        0x80 | ((code >> 6) & 0x3f),
+        0x80 | (code & 0x3f),
+      );
+    }
+  }
+  return bytes;
 }
 
-function fromBase64Url(param: string): string {
+/**
+ * For a lead byte that starts a 2–4 byte sequence: its length and the allowed range of the second
+ * byte, which shuts out overlong forms, surrogates and code points past U+10FFFF.
+ */
+function sequenceOf(lead: number): [length: number, lo: number, hi: number] | null {
+  if (lead >= 0xc2 && lead <= 0xdf) return [2, 0x80, 0xbf];
+  if (lead === 0xe0) return [3, 0xa0, 0xbf];
+  if (lead === 0xed) return [3, 0x80, 0x9f];
+  if (lead >= 0xe1 && lead <= 0xef) return [3, 0x80, 0xbf];
+  if (lead === 0xf0) return [4, 0x90, 0xbf];
+  if (lead >= 0xf1 && lead <= 0xf3) return [4, 0x80, 0xbf];
+  if (lead === 0xf4) return [4, 0x80, 0x8f];
+  return null;
+}
+
+/** Decodes a string of UTF-8 bytes (from `atob`); null when the bytes aren't valid UTF-8. */
+function fromUtf8Bytes(bytes: string): string | null {
+  let text = '';
+  for (let i = 0; i < bytes.length;) {
+    const lead = bytes.charCodeAt(i);
+    if (lead < 0x80) {
+      text += bytes[i];
+      i += 1;
+      continue;
+    }
+    const sequence = sequenceOf(lead);
+    if (!sequence) return null;
+    const [length, lo, hi] = sequence;
+    if (i + length > bytes.length) return null;
+    let code = lead & (0xff >> (length + 1));
+    for (let k = 1; k < length; k++) {
+      const next = bytes.charCodeAt(i + k);
+      const [min, max] = k === 1 ? [lo, hi] : [0x80, 0xbf];
+      if (next < min || next > max) return null;
+      code = (code << 6) | (next & 0x3f);
+    }
+    text += String.fromCodePoint(code);
+    i += length;
+  }
+  return text;
+}
+
+function toBase64Url(text: string): string {
+  return btoa(utf8Bytes(text)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Null when the text isn't base64url of valid UTF-8; `atob` throws on bad base64. */
+function fromBase64Url(param: string): string | null {
   const base64 = param.replace(/-/g, '+').replace(/_/g, '/');
-  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  return fromUtf8Bytes(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
 }
 
 export function shareLink(draft: HabitDraft): string {
@@ -77,9 +145,13 @@ export function shareLink(draft: HabitDraft): string {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function isNumberOrAbsent(value: unknown): boolean {
-  return value === undefined || (typeof value === 'number' && Number.isFinite(value));
+/** Every amount the app stores is a whole number of minutes, counts, cents or percent. */
+function isAmountOrAbsent(value: unknown): boolean {
+  return value === undefined || (Number.isInteger(value) && (value as number) >= 0);
 }
+
+const isDaysMask = (value: unknown): boolean =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 0b1111111;
 
 function isDraft(value: Record<string, unknown>): boolean {
   const r = value.reminder;
@@ -93,12 +165,12 @@ function isDraft(value: Record<string, unknown>): boolean {
     KINDS.includes(value.kind as Kind) &&
     MEASURES.includes(value.measure as Measure) &&
     PERIODS.includes(value.period as Period) &&
-    OPTIONAL_NUMBERS.every((key) => isNumberOrAbsent(value[key])) &&
+    OPTIONAL_NUMBERS.every((key) => isAmountOrAbsent(value[key])) &&
     (value.endless === undefined || typeof value.endless === 'boolean') &&
     isRecord(r) &&
     typeof r.enabled === 'boolean' &&
     typeof r.time === 'string' &&
-    typeof r.daysMask === 'number' &&
+    isDaysMask(r.daysMask) &&
     typeof r.whenWhere === 'string'
   );
 }
@@ -106,7 +178,9 @@ function isDraft(value: Record<string, unknown>): boolean {
 /** Reads the `h` parameter of a share link; null when it is damaged or not understood. */
 export function readShareParam(h: string): HabitDraft | null {
   try {
-    const parsed: unknown = JSON.parse(fromBase64Url(h));
+    const json = fromBase64Url(h);
+    if (json === null) return null;
+    const parsed: unknown = JSON.parse(json);
     if (!isRecord(parsed) || parsed.v !== SHARE_VERSION || !isDraft(parsed)) return null;
     // A shared start is always a fresh one, so a carried-over level never comes in.
     const { v: _version, startTarget: _carried, ...draft } = parsed;
@@ -117,5 +191,5 @@ export function readShareParam(h: string): HabitDraft | null {
 }
 
 export function fitsQr(link: string): boolean {
-  return new TextEncoder().encode(link).length <= QR_MAX_LINK_BYTES;
+  return utf8Bytes(link).length <= QR_MAX_LINK_BYTES;
 }
