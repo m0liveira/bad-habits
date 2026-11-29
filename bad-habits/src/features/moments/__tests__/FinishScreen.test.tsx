@@ -156,4 +156,11 @@ describe('FinishScreen', () => {
     expect(screen.queryByText('Mark as completed')).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith('/habit/h');
   });
+
+  it("names a count habit's unit in the journey and the goal helper", async () => {
+    const store = storeWith({ measure: 'count', unit: 'pages' }, { finalGoal: 30 }, 30);
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    expect(screen.getByText(/you reached 30 pages a day\./)).toBeTruthy();
+    expect(screen.getByText('Aim a little higher than 30 pages.')).toBeTruthy();
+  });
 });

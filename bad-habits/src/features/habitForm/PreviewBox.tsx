@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { previewFor, type HabitDraft } from '@/domain/habitForm';
 import type { Measure, Period } from '@/domain/types';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
@@ -14,11 +14,16 @@ const LEVEL_UP = {
   month: 'form.levelUpMonth',
 } as const;
 
-/** "6 min/day": an amount with its period. */
+/** "6 min/day", "9 pages/day": an amount (with a count habit's unit) and its period. */
 export function useAmountPerPeriod() {
   const { t } = useTranslation();
-  return (value: number, measure: Measure, period: Period, currency: AppSettings['currency']) =>
-    `${formatAmount(value, measure, currency)}${t(PER[period])}`;
+  return (
+    value: number,
+    measure: Measure,
+    period: Period,
+    currency: AppSettings['currency'],
+    unit?: string | null,
+  ) => `${formatAmountUnit(value, measure, currency, unit, t)}${t(PER[period])}`;
 }
 
 /** The ladder, level-up cadence and rough duration for the draft, updating as it changes. */
@@ -32,10 +37,13 @@ export function PreviewBox(p: { draft: HabitDraft; currency: AppSettings['curren
   let lines: string[] = [];
   if (preview) {
     const last = preview.ladder.length - 1;
+    // The unit is said once, on the last step: "6 → … → 30 min", "9 → … → 30 pages".
     const steps = preview.ladder.map((value, i) =>
-      draft.measure === 'minutes' && i < last
-        ? String(value)
-        : formatAmount(value, draft.measure, p.currency),
+      i < last
+        ? draft.measure === 'minutes'
+          ? String(value)
+          : formatAmount(value, draft.measure, p.currency)
+        : formatAmountUnit(value, draft.measure, p.currency, draft.unit, t),
     );
     const estimate = t('form.estimateWeeks', { count: preview.estimatedWeeks });
     lines = [
@@ -46,7 +54,7 @@ export function PreviewBox(p: { draft: HabitDraft; currency: AppSettings['curren
     ];
   } else if (draft.kind === 'fixed' && draft.endless && (draft.target ?? 0) > 0) {
     lines = [
-      perPeriod(draft.target ?? 0, draft.measure, draft.period, p.currency),
+      perPeriod(draft.target ?? 0, draft.measure, draft.period, p.currency, draft.unit),
       t('form.previewEndless'),
     ];
   } else {

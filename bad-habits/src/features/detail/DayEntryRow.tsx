@@ -4,7 +4,7 @@ import { View, type TextInputProps } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import type { LogEntry, Measure } from '@/domain/types';
 import { readLogAmount } from '@/features/logging/readAmount';
-import { amountToEditText, formatAmount } from '@/lib/format';
+import { amountToEditText, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
@@ -22,6 +22,8 @@ export function DayEntryRow(p: {
   entry: LogEntry;
   measure: Measure;
   currency: AppSettings['currency'];
+  /** What a count habit counts, named in the entry and its TalkBack labels. */
+  unit?: string | null;
   label: string;
   day?: string;
   input?: ComponentType<TextInputProps>;
@@ -43,7 +45,9 @@ export function DayEntryRow(p: {
   }
   const created = new Date(p.entry.createdAt);
   const check = p.measure === 'check';
-  const shown = check ? t('day.doneEntry') : formatAmount(p.entry.value, p.measure, p.currency);
+  const shown = check
+    ? t('day.doneEntry')
+    : formatAmountUnit(p.entry.value, p.measure, p.currency, p.unit, t);
   const time = `${pad(created.getHours())}:${pad(created.getMinutes())}`;
 
   const commit = () => {

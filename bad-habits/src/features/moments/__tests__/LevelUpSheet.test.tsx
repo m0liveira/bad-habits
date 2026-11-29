@@ -10,10 +10,10 @@ jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 
 const clock = { now: () => new Date(2026, 10, 20, 9, 0, 0) };
 
-function leveledStore() {
+function leveledStore(habit: { measure?: 'count'; unit?: string } = {}) {
   const repo = createFakeRepository();
   repo.createHabit(
-    makeHabit({ id: 'h', createdOn: '2026-11-05' }),
+    makeHabit({ id: 'h', createdOn: '2026-11-05', ...habit }),
     makeRevision({ habitId: 'h', effectiveFrom: '2026-11-05', finalGoal: 30 }),
     null,
   );
@@ -32,5 +32,14 @@ describe('LevelUpSheet', () => {
     expect(getAck(store.getState(), 'h').levelUpsSeen).toBe(1);
     await view.rerender(<LevelUpSheet habitId="h" />);
     expect(screen.queryByRole('button', { name: 'Keep going' })).toBeNull();
+  });
+
+  it("names a count habit's unit in the title, the last step and every step label", async () => {
+    const store = leveledStore({ measure: 'count', unit: 'pages' });
+    await renderWithProviders(<LevelUpSheet habitId="h" />, { store });
+    expect(screen.getByText('Level 2: 12 pages a day')).toBeTruthy();
+    expect(screen.getByText('30 pages')).toBeTruthy();
+    expect(screen.getByText('6')).toBeTruthy();
+    expect(screen.getByLabelText('Level 1: 6 pages')).toBeTruthy();
   });
 });

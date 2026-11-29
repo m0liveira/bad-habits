@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import type { HabitState } from '@/domain/engine';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useMotion } from '@/ui/motion';
@@ -24,6 +24,8 @@ export function Staircase(p: {
   state: HabitState;
   currency: AppSettings['currency'];
   animate?: boolean;
+  /** What a count habit counts: shown once, on the last step, and in every step's label. */
+  unit?: string | null;
 }) {
   const motion = useMotion();
   const { t } = useTranslation();
@@ -35,10 +37,12 @@ export function Staircase(p: {
       {ladder.map((target, i) => {
         const here = i === levelIndex;
         const rank = kind === 'cut_down' ? ladder.length - 1 - i : i;
-        const text = formatAmount(target, measure, p.currency);
+        const isLast = i === ladder.length - 1;
+        const withUnit = formatAmountUnit(target, measure, p.currency, p.unit, t);
+        const text = isLast ? withUnit : formatAmount(target, measure, p.currency);
         const label = t(here ? 'detail.stepLabelHere' : 'detail.stepLabel', {
           level: i + 1,
-          target: text,
+          target: withUnit,
         });
         return (
           <View
@@ -88,6 +92,7 @@ export function Staircase(p: {
               variant="caption"
               color={here ? 'ink' : 'inkMuted'}
               numeric
+              numberOfLines={isLast ? 2 : 1}
               style={[{ textAlign: 'center' }, here ? { fontWeight: '600' } : null]}
             >
               {text}

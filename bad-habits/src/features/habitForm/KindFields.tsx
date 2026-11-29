@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { START_PERCENT_MAX, START_PERCENT_MIN, START_PERCENT_STEP } from '@/domain/constants';
 import { previewFor, type DraftErrors } from '@/domain/habitForm';
-import { formatAmount } from '@/lib/format';
+import { formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Field } from '@/ui/Field';
@@ -185,15 +185,13 @@ export function KindFields(p: Props) {
   if (draft.kind === 'build_up') {
     const percent = draft.startPercent ?? START_PERCENT_MIN;
     const first = previewFor(draft)?.ladder[0];
-    const unit = draft.measure === 'count' ? draft.unit.trim() : '';
     let spoken: string = t('form.startAtPercent', { percent });
     let bubble: string = spoken;
     if (first !== undefined) {
-      const value = formatAmount(first, draft.measure, p.currency);
-      const shown = unit ? t('form.amountWithUnit', { amount: value, unit }) : value;
+      const shown = formatAmountUnit(first, draft.measure, p.currency, draft.unit, t);
       spoken = t('form.startAtValue', {
         percent,
-        amount: perPeriod(first, draft.measure, draft.period, p.currency),
+        amount: perPeriod(first, draft.measure, draft.period, p.currency, draft.unit),
       });
       bubble = t('form.startBubble', { percent, amount: shown });
     }

@@ -532,4 +532,14 @@ describe('HabitFormScreen', () => {
     expect(store.getState().bundles.read.habit).toMatchObject({ icon: 'book-open', unit: 'pages' });
     expect(mockBack).toHaveBeenCalled();
   });
+
+  it('preview shows the unit as it is typed', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Count' }));
+    await fireEvent.changeText(screen.getByLabelText('Final goal, required'), '30');
+    await fireEvent.changeText(screen.getByLabelText('Counting, required'), 'pages');
+    expect(screen.getByText('6 → 12 → 18 → 24 → 30 pages/day')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Counting, required'), 'reps');
+    expect(screen.getByText('6 → 12 → 18 → 24 → 30 reps/day')).toBeOnTheScreen();
+  });
 });

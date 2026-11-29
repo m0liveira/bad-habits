@@ -328,3 +328,19 @@ Reload the dev build first. Have at least one finished habit and one archived ha
  - Can't test that.
 - The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch (your notes say yes).
  - Yes ask on first app launch and disable / enable by the user allowence. **Done** (10be12f).
+
+### Units everywhere (development build; light and dark)
+
+Use a count habit with a "Counting" unit (e.g. Read, counting "pages") and one count habit without a unit.
+
+- [ ] Detail: the next-level sentence names the unit ("… move up to 18 pages.")
+- [ ] Detail: the staircase shows the unit once, on the last step ("30 pages"); the other steps stay bare numbers
+- [ ] TalkBack on a staircase step reads the unit ("Level 1: 6 pages")
+- [ ] Detail: today's entries show the unit, and TalkBack reads "Delete entry 3 pages"
+- [ ] Level-up sheet title names the unit ("Level 2: 12 pages a day") (seed from Settings → Developer gallery, or wait for a real level-up)
+- [ ] Finish screen sentences and the Level up helper name the unit ("… reached 30 pages a day", "Aim a little higher than 30 pages.")
+- [ ] Completed: the journey line ends with the unit ("6 → 30 pages · …")
+- [ ] Form preview ends with the unit and updates while you type the Counting field ("6 → … → 30 pages/day")
+- [ ] Home: TalkBack on the log button reads "… 3 of 8 pages today."
+- [ ] A long unit (e.g. "push-ups sets") on the last step at font size 130% wraps to two lines without overflowing
+- [ ] The count habit without a unit, and minutes and money habits, look exactly as before

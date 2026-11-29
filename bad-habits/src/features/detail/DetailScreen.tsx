@@ -150,6 +150,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
                     entry={entry}
                     measure={habit.measure}
                     currency={currency}
+                    unit={habit.unit}
                     label={amountLabel(habit.measure, currency, t)}
                     day={
                       state.period === 'day'
