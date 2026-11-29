@@ -17,6 +17,8 @@ import type {
   Revision,
   Weekday,
 } from '@/domain/types';
+import { applyBackup, exportBackup } from '@/backup/backupService';
+import type { BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
@@ -62,6 +64,10 @@ export interface AppState {
   restartDraft(habitId: string): HabitDraft;
   setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void;
   acknowledge(habitId: string, ack: Acknowledgement): void;
+  /** Opens the share sheet with a backup of everything. */
+  exportBackup(): Promise<void>;
+  /** Replaces all data with the backup (safety copy first), then reloads everything. */
+  applyBackup(file: BackupFile): Promise<void>;
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
@@ -394,6 +400,13 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       acknowledge(habitId, ack) {
         repo.setSetting(ackKey(habitId), ack);
         set((s) => ({ acks: { ...s.acks, [habitId]: ack } }));
+      },
+
+      exportBackup: () => exportBackup(repo, clock.now()),
+
+      async applyBackup(file) {
+        await applyBackup(repo, file, clock.now());
+        get().init();
       },
     };
   });

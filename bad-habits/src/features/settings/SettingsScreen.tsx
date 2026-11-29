@@ -9,6 +9,7 @@ import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 import { Text } from '@/ui/Text';
+import { BackupSection } from './BackupSection';
 import { EveningCheckRow } from './EveningCheckRow';
 
 const CURRENCIES: AppSettings['currency'][] = ['EUR', 'USD', 'GBP', 'BRL'];
@@ -60,6 +61,7 @@ export function SettingsScreen() {
           />
         </Field>
         <EveningCheckRow />
+        <BackupSection />
         <View
           accessible
           accessibilityLabel={`${t('settings.about')}: ${t('settings.version')} ${version}`}

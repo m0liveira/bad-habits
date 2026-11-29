@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
   findNodeHandle,
@@ -12,6 +12,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from './Button';
 import { useMotion } from './motion';
 import { Text } from './Text';
+import { TextField } from './TextField';
 
 /** Centred confirmation. Scrim tap and Android Back both cancel; `destructive` turns confirm red. */
 export function ConfirmDialog(p: {
@@ -21,11 +22,22 @@ export function ConfirmDialog(p: {
   cancelLabel: string;
   confirmLabel: string;
   destructive?: boolean;
+  /** A word the person must type (trimmed, any case) before confirm turns on. */
+  requireTyped?: string;
+  typedLabel?: string;
   onCancel(): void;
   onConfirm(): void;
 }) {
   const { colors, radius, space } = useTheme();
   const { reduced } = useMotion();
+  const [typed, setTyped] = useState('');
+  const matches =
+    p.requireTyped === undefined ||
+    typed.trim().toLowerCase() === p.requireTyped.trim().toLowerCase();
+  const close = (action: () => void) => () => {
+    setTyped('');
+    action();
+  };
   const title = useRef<ComponentRef<typeof RNText>>(null);
   // TalkBack otherwise stays on the screen behind; start it on the title once the dialog shows.
   const focusTitle = () => {
@@ -39,7 +51,7 @@ export function ConfirmDialog(p: {
       visible={p.open}
       transparent
       animationType={reduced ? 'none' : 'fade'}
-      onRequestClose={p.onCancel}
+      onRequestClose={close(p.onCancel)}
       onShow={focusTitle}
       statusBarTranslucent
     >
@@ -50,7 +62,7 @@ export function ConfirmDialog(p: {
         <Pressable
           testID="confirm-scrim"
           importantForAccessibility="no"
-          onPress={p.onCancel}
+          onPress={close(p.onCancel)}
           style={{
             position: 'absolute',
             top: 0,
@@ -72,6 +84,15 @@ export function ConfirmDialog(p: {
             {p.title}
           </Text>
           <Text color="inkMuted">{p.body}</Text>
+          {p.requireTyped !== undefined ? (
+            <TextField
+              label={p.typedLabel ?? p.requireTyped}
+              value={typed}
+              onChangeText={setTyped}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          ) : null}
           <View
             testID="confirm-actions"
             style={{
@@ -81,11 +102,12 @@ export function ConfirmDialog(p: {
               gap: space.sm,
             }}
           >
-            <Button label={p.cancelLabel} tone="secondary" onPress={p.onCancel} />
+            <Button label={p.cancelLabel} tone="secondary" onPress={close(p.onCancel)} />
             <Button
               label={p.confirmLabel}
               tone={p.destructive ? 'danger' : 'primary'}
-              onPress={p.onConfirm}
+              disabled={!matches}
+              onPress={close(p.onConfirm)}
             />
           </View>
         </View>

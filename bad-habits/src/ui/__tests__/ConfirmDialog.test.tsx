@@ -73,4 +73,30 @@ describe('ConfirmDialog', () => {
     await setup(false);
     expect(screen.queryByText('Delete habit?')).toBeNull();
   });
+
+  it('keeps confirm disabled until the typed word matches', async () => {
+    const onConfirm = jest.fn();
+    await renderWithProviders(
+      <ConfirmDialog
+        open
+        title="Replace?"
+        body="Body"
+        cancelLabel="Cancel"
+        confirmLabel="Replace"
+        requireTyped="replace"
+        typedLabel="Type replace"
+        onCancel={jest.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+    const confirm = () => screen.getByRole('button', { name: 'Replace' });
+    await fireEvent.press(confirm());
+    expect(onConfirm).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Type replace'), 'repla');
+    await fireEvent.press(confirm());
+    expect(onConfirm).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Type replace'), '  Replace ');
+    await fireEvent.press(confirm());
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
 });
