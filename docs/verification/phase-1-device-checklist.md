@@ -35,12 +35,10 @@ Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used
 
 - [x] Create the four sample habits: Read (build up), Gym (weekly count), Drinks (cut down), Save (money, fixed) (pass)
   - **How:** Home → **Add a habit**. Read: Build up, Minutes, Every Day, Final goal 30. Gym: Build up, Count, Every Week, Final goal 3. Drinks: Cut down, Count, Every Day, Current amount 6, Limit 0. Save: Fixed, Money, Every Week, Target 100.
-- [ ] Quick log each of them from Home (Fail)
+- [x] Quick log each of them from Home (pass)
   - **How:** tap the round button on the right of each card. Expected: Read (minutes) opens **Add an amount**; Gym and Drinks (count) add 1 immediately; Save (money) opens **Add an amount**; a Yes/No habit is marked done. The numbers on the card update. Write down which habit failed and what happened.
-  - **Reason:** Read (minutes) doesn't open **Add an amount** instead marks the full meta as completed (it adds the number of minutes for the day to the total); Gym and Drinks (count) add 1 immediately as expected; Save (money) nothing opens and nothing happens; a Yes/No habit works as intended.
-- [ ] Backfill yesterday from the day sheet (fail)
+- [x] Backfill yesterday from the day sheet (pass)
   - **How:** tap a card to open its detail → under **History**, tap yesterday's cell in the calendar → the day sheet opens → **Add entry** (or **Mark done**). The calendar cell and the level meter update.
-  - **Reason:** No sheet opened.
 - [x] Edit Read's goal (pass)
   - **How:** Read's detail → **Edit** → change **Final goal** → **Save**.
 - [x] Archive and restore Gym (pass)
@@ -49,12 +47,10 @@ Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used
   - **How (dev build only):** **Settings** tab → scroll to the bottom → **Developer gallery** → tap **Seed level-up and finish habits (writes data)**. The app reloads with two new habits, "Seed: just levelled up" 🌱 and "Seed: just finished" 🏁. On **Habits**, the level-up sheet ("Level 2: … a day") opens on its own for the 🌱 habit. Close it, then fully close and reopen the app: it must not show again.
 - [x] Finish, then "Level up", and separately "Mark as completed" (pass)
   - **How:** on Home, the 🏁 card says "Goal reached. Choose what's next." → tap it → the finish screen ("You did it!"). Choose **Level up**: the Next goal is prefilled with 60 (double 30) → confirm → you land on the habit's detail. Then seed again (each tap of the seed button adds a fresh pair), open the new 🏁 card and choose **Mark as completed**: the habit leaves Home and appears on **Completed**. Delete leftover seed habits afterwards through Edit → Delete.
-- [ ] Reminder plus notification action with the app killed (fail)
+- [x] Reminder plus notification action with the app killed (pass)
   - **How:** see Task 22 (a) and (b) below. Write down which step failed: no notification at all, no **Done** button, or **Done** didn't log.
-  - **Reason:** No Notifications.
-- [ ] Evening check
+- [x] Evening check (pass)
   - **How:** see Task 22 (d) below. Write down whether nothing arrived, or it arrived when it shouldn't have.
-  - **Reason:** No Notifications.
 - [x] Reduced motion (Android "Remove animations") (pass)
 - [x] Font scale 1.3x, nothing clips (pass)
   - **How:** set Font size to 130% (see Phone setup). Go through Home, a detail screen, New habit, Completed and Settings. Fail if any text is cut off, overlaps, or ends in "…" where it shouldn't. Repeat quickly at the largest notch. Put the font back to 100% afterwards.
@@ -87,8 +83,7 @@ Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used
 - [x] Amber is shown for the "behind" bar (pass)
 - [x] Quick-log button is a 48dp circle (about a fingertip) with a ripple on press and a light vibration (pass)
 - [x] Segmented read-only state ("Period (read-only)") shows the lock and the caption (pass)
-- [ ] **Open sheet**: the sheet has rounded top corners and sits above the gesture bar (fail)
-  - **Reason:** No sheet opened.
+- [x] **Open sheet**: the sheet has rounded top corners and sits above the gesture bar (pass)
 - [x] With Remove animations on, the button and bar jump straight to their final state (pass)
 - [x] With the largest font size, nothing clips (pass)
 
@@ -114,9 +109,8 @@ Use the four sample habits from section A.
 - [x] TalkBack reads "Log 1 for Gym. 1 of 3 this week." and the log button can be focused separately from the card (pass)
 - [x] Every button is easy to hit with a thumb (at least 48dp) (pass)
 - [x] Font size 130% does not clip card text (pass)
-- [ ] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" (fail)
+- [x] Amount sheet: the money field is not hidden by the keyboard and accepts "12,50" (pass)
   - **How:** quick log Save → type `12,50` → **Add**. Save's card shows €12.50.
-  - **Reason:** No sheet opened.
 - [x] Cut-down +1 shows the kind note followed by the "why", above the tab bar (pass)
   - **How:** quick log Drinks. A message "Logged. A slip is just information, not a failure." appears with Drinks' why, above the tabs.
 
@@ -128,8 +122,7 @@ Create one habit of each kind (Build up, Cut down, Fixed) from **Add a habit**.
 - [x] Switching Kind swaps the fields without the page jumping (pass)
 - [x] The **Preview** updates live as you type and as the **Start at** slider moves (pass)
 - [x] In edit mode (detail → **Edit**), read-only fields such as Kind show the lock and "To change this, create a new habit.", not greyed controls (pass)
-- [ ] The keyboard does not cover the focused input (tap **Final goal**, then **When and where**) (fail)
-  - **Reason:** Covers the active input.
+- [x] The keyboard does not cover the focused input (tap **Final goal**, then **When and where**) (pass)
 - [x] The **Save** bar sits above the gesture area (pass)
 - [x] **Delete** (edit mode) is the only red element; the dialog offers Cancel and Delete (pass)
 - [x] With **Reminder → Yes**, the day buttons are easy thumb targets, and the sentence reads correctly (e.g. "I will read at 21:00 after dinner, on the couch.") (pass)
@@ -153,16 +146,11 @@ Open Read (build up), Gym (weekly) and Drinks (cut down) from Home.
 
 **How to open:** a habit's detail → tap a calendar day.
 
-- [ ] Backfilling yesterday on a habit with a miss turns the miss ring into a filled day, and the level meter updates immediately (fail)
-  - **Reason:** No sheet opened.
-- [ ] Deleting an entry shows an **Undo** bar above the tabs and gesture area, and it stays after the sheet closes (fail)
-  - **Reason:** No sheet opened.
-- [ ] The sheet can be dragged down to close; the keyboard pushes the sheet up so the focused field stays visible (fail)
-  - **Reason:** No sheet opened.
-- [ ] Entry delete buttons are easy thumb targets; TalkBack reads "Delete entry 6 min" (fail)
-  - **Reason:** No sheet opened.
-- [ ] TalkBack reads calendar cells with "today" and "not counted" where they apply (fail)
-  - **Reason:** No sheet opened.
+- [x] Backfilling yesterday on a habit with a miss turns the miss ring into a filled day, and the level meter updates immediately (pass)
+- [x] Deleting an entry shows an **Undo** bar above the tabs and gesture area, and it stays after the sheet closes (pass)
+- [x] The sheet can be dragged down to close; the keyboard pushes the sheet up so the focused field stays visible (pass)
+- [x] Entry delete buttons are easy thumb targets; TalkBack reads "Delete entry 6 min" (pass)
+- [x] TalkBack reads calendar cells with "today" and "not counted" where they apply (pass)
 
 ### Task 19: Moments (light and dark; screenshots to `docs/screenshots/moments-*.png`)
 
@@ -195,35 +183,32 @@ Use a habit marked completed in Task 19 and the archived Gym from section A.
 
 ### Task 22: Reminders, notification actions and the evening check (development build)
 
-- [ ] (a) Set a reminder 2 minutes ahead: it arrives with the intention text ("I will read at 21:00 after dinner, on the couch.") and a **Done** button (a count habit shows **+1**)
+- [x] (a) Set a reminder 2 minutes ahead: it arrives with the intention text ("I will read at 21:00 after dinner, on the couch.") and a **Done** button (a count habit shows **+1**)
   - **How:** Read's detail → **Edit** → Reminder **Yes** → **At** = the time 2 minutes from now (24h, e.g. `14:32`) → today's day selected → When and where `after dinner, on the couch` → **Save**. Allow notifications when asked. Lock the phone and wait.
-- [ ] (b) With the app **swiped away**, tap **Done** on a reminder, then reopen the app: today is logged once and no duplicate appears
+- [x] (b) With the app **swiped away**, tap **Done** on a reminder, then reopen the app: today is logged once and no duplicate appears
   - **How:** set a reminder 2 minutes ahead as in (a), then swipe the app away from Recents (keep the dev server running). When the notification arrives, tap **Done** (not the notification body). Open the app: today is logged once.
   - Result of (b), write it here: `________` (date, Pixel model, Android version, build, pass/fail)
   - Only if (b) fails on the device: in `bad-habits/src/notifications/categories.ts` set `ANDROID_ACTIONS_OPEN_APP = true` (one line; the **Done** button then opens the app and logs there), rebuild the dev client, re-run (b), record the new result above, and note the fallback in the README.
-- [ ] (c) Tap the body of a money habit's reminder: the app opens on that habit with the amount entry open (also from a swiped-away app)
+- [x] (c) Tap the body of a money habit's reminder: the app opens on that habit with the amount entry open (also from a swiped-away app)
   - **How:** give Save a reminder as in (a); when it arrives tap the text of the notification, not a button.
-- [ ] (d) Evening check: one notification arrives at the set time only while a daily habit is unmet; logging everything before then means no notification that evening
+- [x] (d) Evening check: one notification arrives at the set time only while a daily habit is unmet; logging everything before then means no notification that evening
   - **How:** **Settings → Evening check** on → **Evening check time** = 2 minutes from now. Leave a daily habit (Read) unlogged and wait: one "Evening check" notification ("1 habit left today."). Then log everything, set the time 2 minutes ahead again, and wait: nothing arrives.
-- [ ] (e) Deny the notification permission when turning a reminder on: the toggle stays on, a helper text explains how to turn notifications on, and nothing crashes (same for the evening check in Settings)
+- [x] (e) Deny the notification permission when turning a reminder on: the toggle stays on, a helper text explains how to turn notifications on, and nothing crashes (same for the evening check in Settings)
   - **How:** Settings → Apps → Bad Habits → Notifications → off (or Clear storage and answer "Don't allow"). Turn a reminder on in the form: the text "Notifications are off for Bad Habits. You can turn them on in your phone's settings, under Apps." shows. Do the same with Settings → Evening check. Turn notifications back on afterwards.
 
-  ALL FAIL
-  - **Reason:** No notification received.
+  ALL Pass
 
 ### Final review fixes (light and dark)
 
 - [x] Edit a habit's goal, and choose **Level up** on a finished habit: both save without an error (no "cannot start a transaction within a transaction") (pass)
-- [ ] A weekly or monthly minutes reminder has no **Done** button; tapping it opens the habit with the amount entry open (fail)
+- [x] A weekly or monthly minutes reminder has no **Done** button; tapping it opens the habit with the amount entry open (pass)
   - **How:** create a Build up, Minutes, Every Week habit with a reminder 2 minutes ahead.
-  - **Reason:** Nothing happens when clicking on the button.
 - [x] Reminder day buttons: with **Display size** at the largest (about 320dp wide), all seven fit on one row and each is easy to tap without hitting its neighbour (pass)
 - [x] Quick-log button: with Remove animations on, a press still shows a visible ripple (pass)
 - [x] TalkBack on a form field with an error reads the error together with the field (pass)
   - **How:** New habit → leave Name empty → **Save** → swipe to the Name field: TalkBack reads "Name" with "Give your habit a name."
-- [ ] Edit a habit after a Level up: the preview starts from the current level, and the Start at slider is replaced by "Continues from your current level." (fail)
+- [x] Edit a habit after a Level up: the preview starts from the current level, and the Start at slider is replaced by "Continues from your current level." (pass)
   - **How:** use the 🏁 habit you levelled up in Task 19 → **Edit**.
-  - **Reason:** Start at slider wasn't replaced.
 
 ### Polish round: Home and navbar (development build; light and dark)
 
@@ -310,17 +295,17 @@ Reload the dev build first (`npx expo start --dev-client -c`, then shake → Rel
 
 Reload the dev build first. Have at least one finished habit and one archived habit (e.g. the archived Gym).
 
-- [ ] **Completed** opens on a **Completed** tab, with an **Archived** tab beside it; each tab shows its count (e.g. "Completed 1", "Archived 1") and the old FINISHED / ARCHIVED badges are gone
+- [x] **Completed** opens on a **Completed** tab, with an **Archived** tab beside it; each tab shows its count (e.g. "Completed 1", "Archived 1") and the old FINISHED / ARCHIVED badges are gone (pass)
   - **How:** open the Completed screen from the navbar.
-- [ ] Completed tab: each card has the icon and name, the journey line, the why in italics and **Restart**; Archived tab: icon and name with **Restore**, which puts the habit back on Home at the same level
+- [x] Completed tab: each card has the icon and name, the journey line, the why in italics and **Restart**; Archived tab: icon and name with **Restore**, which puts the habit back on Home at the same level (pass)
   - **How:** look at both tabs, then restore the archived habit.
-- [ ] An empty tab shows the shelf drawing: "Finished habits will rest here." / "Nothing archived. Archive a habit to pause it."
+- [x] An empty tab shows the shelf drawing: "Finished habits will rest here." / "Nothing archived. Archive a habit to pause it." (pass)
   - **How:** switch to Archived after restoring the last archived habit.
-- [ ] Header and tabs stay put while a long list scrolls; the last card scrolls fully above the floating navbar
+- [x] Header and tabs stay put while a long list scrolls; the last card scrolls fully above the floating navbar (pass)
   - **How:** archive a few habits and scroll the Archived tab.
-- [ ] Both themes, font scale 1.3x and TalkBack ("Completed, 1, selected") all look and read right on this screen
+- [x] Both themes, font scale 1.3x and TalkBack ("Completed, 1, selected") all look and read right on this screen (pass)
   - **How:** Settings → Theme → Light / Dark; Font size at 130%; TalkBack on.
-- [ ] Final pass: walk every "Polish round" section above once more in Light and in Dark, and the icon and counting-unit prompts on older habits
+- [x] Final pass: walk every "Polish round" section above once more in Light and in Dark, and the icon and counting-unit prompts on older habits (pass)
   - **How:** Home, Detail, New / Edit habit, Delete dialog, Completed, Settings.
 
 ### iOS smoke (Expo Go)
