@@ -13,7 +13,7 @@ This file contains indications of small changes and reworks to be made to the ap
 
 ## Navbar
 
-1.  Change the haptics to a smaller effect and in a greenish tone. Not done: spec §5 keeps press haptics as they are, and a haptic has no colour.
+1.  Change the haptics to a smaller effect and in a greenish tone. ✓ (a73a359, d52c178; the author meant the touch ripple, now soft green)
 
     ### Reworks
 
@@ -88,4 +88,4 @@ This file contains indications of small changes and reworks to be made to the ap
 
     ### Reworks
 
-       - Grouping of Completed and Archived changes to a tab at the top for each category (shows respective content); ✓ (Task 10, this commit)
+       - Grouping of Completed and Archived changes to a tab at the top for each category (shows respective content); ✓ (Task 10: completed/archived tabs, 8dfbb56)

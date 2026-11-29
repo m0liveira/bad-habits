@@ -106,7 +106,8 @@ describe('CompletedScreen', () => {
     });
     const completedTab = screen.getByRole('tab', { name: /^Completed/ });
     expect(completedTab.props.accessibilityState.selected).toBe(true);
-    expect(screen.getByRole('tab', { name: /^Archived/ })).toBeTruthy();
+    expect(completedTab).toHaveAccessibleName(/^Completed.*1/);
+    expect(screen.getByRole('tab', { name: /^Archived.*1/ })).toBeTruthy();
     expect(screen.getByText('Restart')).toBeTruthy();
     expect(screen.queryByText('Restore')).toBeNull();
     await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
