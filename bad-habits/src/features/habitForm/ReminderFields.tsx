@@ -45,8 +45,8 @@ export function ReminderFields(p: {
           accessibilityLabel={t('form.reminder')}
           value={reminder.enabled ? 'yes' : 'no'}
           options={[
-            { value: 'yes', label: t('form.yes') },
             { value: 'no', label: t('form.no') },
+            { value: 'yes', label: t('form.yes') },
           ]}
           onChange={(value) => {
             const enabled = value === 'yes';

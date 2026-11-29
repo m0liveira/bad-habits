@@ -48,6 +48,7 @@ import { View } from 'react-native';
 import { isHabitIcon, UNKNOWN_ICON } from '@/domain/icons';
 import type { HabitIconKey } from '@/domain/icons';
 import { useTheme } from '@/theme/ThemeProvider';
+import type { ColorToken } from '@/theme/tokens';
 
 const ICONS: Record<HabitIconKey, LucideIcon> = {
   'book-open': BookOpen,
@@ -102,6 +103,8 @@ export function HabitIcon(p: {
   icon: string;
   size?: 'sm' | 'md' | 'lg';
   tile?: boolean;
+  /** Stroke colour; `primary` by default. */
+  color?: ColorToken;
   testID?: string;
 }) {
   const { colors, radius, size: sizes } = useTheme();
@@ -110,7 +113,12 @@ export function HabitIcon(p: {
   const box = TILE[p.size ?? 'md'];
   const glyph = Math.round(sizes.icon * (box / TILE.md));
   const mark = (
-    <Icon size={glyph} strokeWidth={1.75} color={colors.primary} testID={`habit-icon-${key}`} />
+    <Icon
+      size={glyph}
+      strokeWidth={1.75}
+      color={colors[p.color ?? 'primary']}
+      testID={`habit-icon-${key}`}
+    />
   );
   if (p.tile === false) {
     return (

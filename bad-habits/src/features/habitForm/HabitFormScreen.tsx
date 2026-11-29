@@ -1,21 +1,21 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Alert, View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useRouter } from 'expo-router';
 import { NAME_MAX_LENGTH, UNIT_MAX_LENGTH, type HabitDraft } from '@/domain/habitForm';
-import { isHabitIcon, suggestIcons, UNKNOWN_ICON } from '@/domain/icons';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
-import { Field } from '@/ui/Field';
-import { HabitIcon } from '@/ui/HabitIcon';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
-import { Touchable } from '@/ui/Touchable';
 import { useErrorText } from './errorText';
+import { FormGroup } from './FormGroup';
 import { FormHeader } from './FormHeader';
+import { IconPicker } from './IconPicker';
+import { IdentityField } from './IdentityField';
 import { initialDraft } from './initialDraft';
 import { KindFields } from './KindFields';
 import { KindMeasurePeriod } from './KindMeasurePeriod';
@@ -25,57 +25,6 @@ import { useHabitForm } from './useHabitForm';
 
 export type HabitFormProps =
   { mode: 'create' } | { mode: 'edit'; habitId: string } | { mode: 'restart'; fromHabitId: string };
-
-const ICON_CHOICES = 6;
-
-/** Icons suggested for the name, with the chosen one kept in view even when it is not suggested. */
-function iconChoices(name: string, icon: string): string[] {
-  const suggested: string[] = suggestIcons(name, ICON_CHOICES);
-  const chosen = icon !== UNKNOWN_ICON && isHabitIcon(icon) && !suggested.includes(icon);
-  return chosen ? [icon, ...suggested.slice(0, ICON_CHOICES - 1)] : suggested;
-}
-
-/** Temporary icon row: a few suggestions to pick from (the full picker comes later). */
-function IconChoices(p: {
-  icon: string;
-  name: string;
-  error?: string;
-  onPick(icon: string): void;
-}) {
-  const { t } = useTranslation();
-  const { colors, radius, space } = useTheme();
-  return (
-    <Field label={t('form.icon')} error={p.error}>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('form.icon')}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}
-      >
-        {iconChoices(p.name, p.icon).map((key) => {
-          const checked = key === p.icon;
-          return (
-            <Touchable
-              key={key}
-              accessibilityRole="radio"
-              accessibilityLabel={key.replace(/-/g, ' ')}
-              accessibilityState={{ checked }}
-              onPress={() => p.onPick(key)}
-              style={{
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radius.md,
-                borderWidth: 2,
-                borderColor: checked ? colors.primary : 'transparent',
-              }}
-            >
-              <HabitIcon icon={key} />
-            </Touchable>
-          );
-        })}
-      </View>
-    </Field>
-  );
-}
 
 export function HabitFormScreen(props: HabitFormProps) {
   const store = useStoreApi();
@@ -105,6 +54,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const errorText = useErrorText();
   const saved = useRef(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const save = () => {
     if (saved.current) return;
@@ -128,19 +78,11 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   };
   const leaveToHome = () => router.replace('/');
 
-  const confirmDelete = () => {
+  const deleteHabit = () => {
     if (!habitId) return;
-    Alert.alert(t('form.deleteTitle'), t('form.deleteBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.delete'),
-        style: 'destructive',
-        onPress: () => {
-          store.getState().deleteHabit(habitId);
-          leaveToHome();
-        },
-      },
-    ]);
+    setConfirmingDelete(false);
+    store.getState().deleteHabit(habitId);
+    leaveToHome();
   };
 
   return (
@@ -155,68 +97,85 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
       <KeyboardAwareScrollView
         bottomOffset={space.xl}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: space.xl, paddingBottom: space['4xl'] }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: space.lg, paddingBottom: space['4xl'] }}
       >
         {saveFailed ? (
           <Text color="error" accessibilityLiveRegion="polite">
             {t('form.saveFailed')}
           </Text>
         ) : null}
-        <TextField
-          label={t('form.name')}
-          value={draft.name}
-          onChangeText={(name) => form.set('name', name)}
-          onBlur={() => form.blur('name')}
-          maxLength={NAME_MAX_LENGTH + 10}
-          error={errorText(errors.name)}
-        />
-        <IconChoices
-          icon={draft.icon}
-          name={draft.name}
-          error={errorText(errors.icon)}
-          onPick={(icon) => form.set('icon', icon)}
-        />
-        <TextField
-          label={t('form.why')}
-          helper={t('form.whyHelper')}
-          value={draft.why}
-          onChangeText={(why) => form.set('why', why)}
-          multiline
-        />
-        <KindMeasurePeriod draft={draft} readOnly={editing} set={form.set} />
-        {draft.measure === 'count' ? (
-          <TextField
-            label={t('form.unit')}
-            placeholder={t('form.unitPlaceholder')}
-            value={draft.unit}
-            onChangeText={(unit) => form.set('unit', unit)}
-            onBlur={() => form.blur('unit')}
-            maxLength={UNIT_MAX_LENGTH + 10}
-            error={errorText(errors.unit)}
+        <FormGroup title={t('form.groupAbout')}>
+          <IconPicker
+            name={draft.name}
+            value={draft.icon}
+            error={errorText(errors.icon)}
+            onChange={(icon) => form.set('icon', icon)}
           />
-        ) : null}
-        <KindFields
-          draft={draft}
-          texts={form.texts}
-          set={form.set}
-          setAmountText={form.setAmountText}
-          blur={form.blur}
-          errors={errors}
-          currency={currency}
-        />
-        <TextField
-          label={t('form.identity')}
-          placeholder={t('form.identityPlaceholder')}
-          value={draft.identity}
-          onChangeText={(identity) => form.set('identity', identity)}
-        />
-        <ReminderFields
-          draft={draft}
-          errors={errors}
-          onChange={(reminder) => form.set('reminder', reminder)}
-          onBlurTime={() => form.blur('reminder.time')}
-        />
-        <PreviewBox draft={draft} currency={currency} />
+          <TextField
+            label={t('form.name')}
+            placeholder={t('form.namePlaceholder')}
+            value={draft.name}
+            onChangeText={(name) => form.set('name', name)}
+            onBlur={() => form.blur('name')}
+            maxLength={NAME_MAX_LENGTH + 10}
+            error={errorText(errors.name)}
+            required
+          />
+          <TextField
+            label={t('form.why')}
+            placeholder={t('form.whyPlaceholder')}
+            helper={t('form.whyHelper')}
+            value={draft.why}
+            onChangeText={(why) => form.set('why', why)}
+            multiline
+          />
+        </FormGroup>
+        <FormGroup title={t('form.groupGoal')}>
+          <KindMeasurePeriod
+            draft={draft}
+            readOnly={editing}
+            set={form.set}
+            afterMeasure={
+              draft.measure === 'count' ? (
+                <TextField
+                  label={t('form.unit')}
+                  placeholder={t('form.unitPlaceholder')}
+                  value={draft.unit}
+                  onChangeText={(unit) => form.set('unit', unit)}
+                  onBlur={() => form.blur('unit')}
+                  maxLength={UNIT_MAX_LENGTH + 10}
+                  error={errorText(errors.unit)}
+                  required
+                />
+              ) : null
+            }
+          />
+          <KindFields
+            draft={draft}
+            texts={form.texts}
+            set={form.set}
+            setAmountText={form.setAmountText}
+            blur={form.blur}
+            errors={errors}
+            currency={currency}
+          />
+          <PreviewBox draft={draft} currency={currency} />
+        </FormGroup>
+        <FormGroup title={t('form.groupIdentity')}>
+          <IdentityField
+            value={draft.identity}
+            onChange={(identity) => form.set('identity', identity)}
+          />
+        </FormGroup>
+        <FormGroup title={t('form.groupReminder')}>
+          <ReminderFields
+            draft={draft}
+            errors={errors}
+            onChange={(reminder) => form.set('reminder', reminder)}
+            onBlurTime={() => form.blur('reminder.time')}
+          />
+        </FormGroup>
         {editing && habitId ? (
           <View style={{ gap: space.md }}>
             <Button
@@ -227,10 +186,24 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
                 leaveToHome();
               }}
             />
-            <Button label={t('common.delete')} tone="danger" onPress={confirmDelete} />
+            <Button
+              label={t('common.delete')}
+              tone="danger"
+              onPress={() => setConfirmingDelete(true)}
+            />
           </View>
         ) : null}
       </KeyboardAwareScrollView>
+      <ConfirmDialog
+        open={confirmingDelete}
+        title={t('form.deleteTitle')}
+        body={t('form.deleteBody')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('common.delete')}
+        destructive
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={deleteHabit}
+      />
     </Screen>
   );
 }

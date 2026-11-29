@@ -5,8 +5,8 @@ import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 
 /**
- * Cancel / title / Save. Save is always enabled: pressing it with an invalid draft
- * shows what needs attention instead of saving.
+ * Cancel (muted) / title / Save (green, heading-sized: the main action). Save is always enabled:
+ * pressing it with an invalid draft shows what needs attention instead of saving.
  */
 export function FormHeader(p: { title: string; onCancel(): void; onSave(): void }) {
   const { t } = useTranslation();
@@ -26,7 +26,7 @@ export function FormHeader(p: { title: string; onCancel(): void; onSave(): void 
         onPress={p.onCancel}
         style={{ justifyContent: 'center' }}
       >
-        <Text color="primary">{t('form.cancel')}</Text>
+        <Text color="inkMuted">{t('form.cancel')}</Text>
       </Touchable>
       <Text variant="heading">{p.title}</Text>
       <Touchable
@@ -35,7 +35,7 @@ export function FormHeader(p: { title: string; onCancel(): void; onSave(): void 
         onPress={p.onSave}
         style={{ alignItems: 'flex-end', justifyContent: 'center' }}
       >
-        <Text color="primary" variant="label">
+        <Text color="primary" variant="heading">
           {t('form.save')}
         </Text>
       </Touchable>

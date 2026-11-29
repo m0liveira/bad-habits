@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { allowedMeasures, allowedPeriods, type HabitDraft } from '@/domain/habitForm';
 import { Field } from '@/ui/Field';
@@ -20,10 +21,14 @@ const PERIOD_KEYS = {
   month: 'form.periodMonth',
 } as const;
 
-/** Kind, measure and period pickers; read-only once the habit exists. */
+/**
+ * Kind, measure and period pickers; read-only once the habit exists. `afterMeasure` sits between
+ * Measure and Every (the form's Counting field).
+ */
 export function KindMeasurePeriod(p: {
   draft: HabitDraft;
   readOnly: boolean;
+  afterMeasure?: ReactNode;
   set<K extends keyof HabitDraft>(key: K, value: HabitDraft[K]): void;
 }) {
   const { t } = useTranslation();
@@ -54,6 +59,7 @@ export function KindMeasurePeriod(p: {
           onChange={(measure) => p.set('measure', measure)}
         />
       </Field>
+      {p.afterMeasure}
       <Field label={t('form.period')}>
         <SegmentedControl
           accessibilityLabel={t('form.period')}

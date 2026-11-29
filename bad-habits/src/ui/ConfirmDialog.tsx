@@ -1,4 +1,13 @@
-import { Modal, Pressable, View } from 'react-native';
+import { useRef, type ComponentRef } from 'react';
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  Modal,
+  Platform,
+  Pressable,
+  Text as RNText,
+  View,
+} from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from './Button';
 import { useMotion } from './motion';
@@ -17,6 +26,13 @@ export function ConfirmDialog(p: {
 }) {
   const { colors, radius, space } = useTheme();
   const { reduced } = useMotion();
+  const title = useRef<ComponentRef<typeof RNText>>(null);
+  // TalkBack otherwise stays on the screen behind; start it on the title once the dialog shows.
+  const focusTitle = () => {
+    if (Platform.OS !== 'android') return;
+    const node = findNodeHandle(title.current);
+    if (typeof node === 'number') AccessibilityInfo.setAccessibilityFocus(node);
+  };
   return (
     <Modal
       testID="confirm-modal"
@@ -24,6 +40,7 @@ export function ConfirmDialog(p: {
       transparent
       animationType={reduced ? 'none' : 'fade'}
       onRequestClose={p.onCancel}
+      onShow={focusTitle}
       statusBarTranslucent
     >
       <View
@@ -51,11 +68,19 @@ export function ConfirmDialog(p: {
             gap: space.md,
           }}
         >
-          <Text variant="heading" accessibilityRole="header" accessible>
+          <Text ref={title} variant="heading" accessibilityRole="header" accessible>
             {p.title}
           </Text>
           <Text color="inkMuted">{p.body}</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
+          <View
+            testID="confirm-actions"
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              gap: space.sm,
+            }}
+          >
             <Button label={p.cancelLabel} tone="secondary" onPress={p.onCancel} />
             <Button
               label={p.confirmLabel}

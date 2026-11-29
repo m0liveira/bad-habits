@@ -1,3 +1,5 @@
+import type * as ReactNative from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -19,6 +21,8 @@ async function setup(open = true, destructive = true) {
   );
   return { onCancel, onConfirm };
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('ConfirmDialog', () => {
   it('confirms and cancels', async () => {
@@ -43,6 +47,26 @@ describe('ConfirmDialog', () => {
     await fireEvent(screen.getByTestId('confirm-modal'), 'requestClose');
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('moves TalkBack focus to the title when it opens on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus');
+    // The test renderer has no native views, so findNodeHandle would give null. The spy goes on
+    // the module itself: `import *` would only spy on a copy.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const rn = require('react-native') as typeof ReactNative;
+    jest.spyOn(rn, 'findNodeHandle').mockReturnValue(42);
+    await setup();
+    await fireEvent(screen.getByTestId('confirm-modal'), 'show');
+    expect(focus).toHaveBeenCalledWith(42);
+  });
+
+  it('wraps the buttons so long labels fit at large font sizes', async () => {
+    await setup();
+    const row = screen.getByTestId('confirm-actions');
+    const style = Object.assign({}, ...[row.props.style].flat(Infinity).filter(Boolean));
+    expect(style.flexWrap).toBe('wrap');
   });
 
   it('renders nothing while closed', async () => {
