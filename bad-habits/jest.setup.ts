@@ -77,6 +77,8 @@ jest.mock('expo-file-system', () => {
     async write(content: string): Promise<void> {
       if (failNext) {
         failNext = false;
+        // As on a full disk: the file is cut short, then the write fails.
+        files.set(this.uri, content.slice(0, Math.floor(content.length / 2)));
         throw new Error('No space left on device');
       }
       files.set(this.uri, content);
@@ -89,6 +91,16 @@ jest.mock('expo-file-system', () => {
     delete(): void {
       files.delete(this.uri);
     }
+    async move(destination: File, options?: { overwrite?: boolean }): Promise<void> {
+      const content = files.get(this.uri);
+      if (content === undefined) throw new Error(`File not found: ${this.uri}`);
+      if (files.has(destination.uri) && !options?.overwrite) {
+        throw new Error(`Destination already exists: ${destination.uri}`);
+      }
+      files.delete(this.uri);
+      files.set(destination.uri, content);
+      (this as { uri: string }).uri = destination.uri;
+    }
   }
   return {
     File,
@@ -96,7 +108,7 @@ jest.mock('expo-file-system', () => {
     Paths: { cache: new Directory('file:///cache'), document: new Directory('file:///document') },
     __mock: {
       files,
-      /** The next write rejects, as on a full disk. */
+      /** The next write leaves a cut-short file and rejects, as on a full disk. */
       failNextWrite: () => {
         failNext = true;
       },

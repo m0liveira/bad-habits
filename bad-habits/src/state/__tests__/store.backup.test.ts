@@ -20,12 +20,15 @@ describe('store.applyBackup', () => {
 
     const repo = createFakeRepository();
     repo.createHabit(makeHabit({ id: 'old' }), makeRevision({ habitId: 'old' }), null);
-    jest.mocked(service.applyBackup).mockImplementation(async (r, f) => r.replaceAll(f.data));
+    jest.mocked(service.applyBackup).mockImplementation(async (r, f) => {
+      r.replaceAll(f.data);
+      return { savedPrevious: true };
+    });
     const store = createAppStore(repo, clock);
     store.getState().init();
     expect(Object.keys(store.getState().bundles)).toEqual(['old']);
 
-    await store.getState().applyBackup(file);
+    expect(await store.getState().applyBackup(file)).toEqual({ savedPrevious: true });
 
     expect(Object.keys(store.getState().bundles)).toEqual(['from-backup']);
   });

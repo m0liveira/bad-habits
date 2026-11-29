@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as service from '@/backup/backupService';
 import type { BackupFile } from '@/backup/backupFile';
 import { createAppStore } from '@/state/store';
+import { makeHabit, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { SettingsScreen } from '../SettingsScreen';
@@ -17,8 +18,11 @@ const okResult = {
   summary: { habits: 2, entries: 1240, exportedAt: file.exportedAt },
 } as const;
 
-async function setup() {
-  const store = createAppStore(createFakeRepository(), { now: () => new Date(2026, 10, 29, 9) });
+/** A phone with one habit, unless `empty`. */
+async function setup({ empty = false } = {}) {
+  const repo = createFakeRepository();
+  if (!empty) repo.createHabit(makeHabit(), makeRevision(), null);
+  const store = createAppStore(repo, { now: () => new Date(2026, 10, 29, 9) });
   store.getState().init();
   await renderWithProviders(<SettingsScreen />, { store });
   return store;
@@ -27,7 +31,7 @@ async function setup() {
 beforeEach(() => {
   mocked.pickBackup.mockReset();
   mocked.previousData.mockResolvedValue(null);
-  mocked.applyBackup.mockResolvedValue();
+  mocked.applyBackup.mockResolvedValue({ savedPrevious: true });
   mocked.exportBackup.mockResolvedValue();
 });
 
@@ -69,11 +73,23 @@ describe('Backup section', () => {
     ).toBeTruthy();
   });
 
+  it('explains a file over 20 MB', async () => {
+    await setup();
+    mocked.pickBackup.mockResolvedValue({ ok: false, reason: 'tooLarge' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
+    expect(
+      await screen.findByText(
+        "This file is larger than 20 MB, so it can't be a Bad Habits backup. Nothing was changed.",
+      ),
+    ).toBeTruthy();
+  });
+
   it('asks for the word replace before importing', async () => {
     await setup();
     mocked.pickBackup.mockResolvedValue(okResult);
     await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
     expect(await screen.findByText(/2 habits, 1,240 entries, exported Nov 29/)).toBeTruthy();
+    expect(screen.getByText(/Your current data is saved first/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Replace' }));
     expect(mocked.applyBackup).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText('Type "replace" to confirm'), 'Replace');
@@ -83,6 +99,42 @@ describe('Backup section', () => {
     expect(
       await screen.findByText('Backup restored. Your previous data is saved on this phone.'),
     ).toBeTruthy();
+  });
+
+  it('promises no safety copy on a phone with no habits', async () => {
+    await setup({ empty: true });
+    mocked.applyBackup.mockResolvedValue({ savedPrevious: false });
+    mocked.pickBackup.mockResolvedValue(okResult);
+    await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
+    expect(await screen.findByText(/2 habits, 1,240 entries, exported Nov 29/)).toBeTruthy();
+    expect(screen.queryByText(/saved first/)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Type "replace" to confirm'), 'replace');
+    await fireEvent.press(screen.getByRole('button', { name: 'Replace' }));
+    expect(await screen.findByText('Backup restored.')).toBeTruthy();
+    expect(screen.queryByText(/previous data is saved/)).toBeNull();
+  });
+
+  it('turns the buttons off while an import is running', async () => {
+    mocked.previousData.mockResolvedValue({ exportedAt: '2026-11-20T08:00:00.000Z', file });
+    await setup();
+    let finish: (value: { savedPrevious: boolean }) => void = () => undefined;
+    mocked.applyBackup.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    mocked.pickBackup.mockResolvedValue(okResult);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Import backup' }));
+    await fireEvent.changeText(screen.getByLabelText('Type "replace" to confirm'), 'replace');
+    await fireEvent.press(screen.getByRole('button', { name: 'Replace' }));
+
+    for (const name of ['Export backup', 'Import backup', 'Restore previous data']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
+    expect(mocked.pickBackup).toHaveBeenCalledTimes(1);
+
+    finish({ savedPrevious: true });
+    expect(
+      await screen.findByText('Backup restored. Your previous data is saved on this phone.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Import backup' })).toBeEnabled();
   });
 
   it('offers to restore previous data when a safety copy exists', async () => {

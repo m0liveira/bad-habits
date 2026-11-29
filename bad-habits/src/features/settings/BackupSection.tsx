@@ -31,7 +31,10 @@ export function BackupSection() {
   const { space } = useTheme();
   const exportBackup = useAppStore((s) => s.exportBackup);
   const applyBackup = useAppStore((s) => s.applyBackup);
+  // The safety copy is only written when the phone has habits; the copy must not promise one otherwise.
+  const hasHabits = useAppStore((s) => Object.keys(s.bundles).length > 0);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
   const [previous, setPrevious] = useState<Previous | null>(null);
   const [message, setMessage] = useState('');
 
@@ -45,12 +48,16 @@ export function BackupSection() {
     };
   }, []);
 
+  /** Runs one export or import at a time; the buttons are off until it ends. */
   const guarded = async (action: () => Promise<void>) => {
     setMessage('');
+    setBusy(true);
     try {
       await action();
     } catch {
       setMessage(t('backup.failed'));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -81,9 +88,9 @@ export function BackupSection() {
     setPending(null);
     if (!target) return;
     void guarded(async () => {
-      await applyBackup(target.file);
+      const { savedPrevious } = await applyBackup(target.file);
       setPrevious(await previousData());
-      setMessage(t('backup.restored'));
+      setMessage(t(savedPrevious ? 'backup.restored' : 'backup.restoredEmpty'));
     });
   };
 
@@ -108,14 +115,21 @@ export function BackupSection() {
       <Button
         label={t('backup.export')}
         tone="secondary"
+        disabled={busy}
         onPress={() => void guarded(exportBackup)}
       />
-      <Button label={t('backup.import')} tone="secondary" onPress={() => void onImport()} />
+      <Button
+        label={t('backup.import')}
+        tone="secondary"
+        disabled={busy}
+        onPress={() => void onImport()}
+      />
       {previous ? (
         <View style={{ gap: space.xs }}>
           <Button
             label={t('backup.restorePrevious')}
             tone="secondary"
+            disabled={busy}
             onPress={onRestorePrevious}
           />
           <Text variant="caption" color="inkMuted">
@@ -129,7 +143,7 @@ export function BackupSection() {
       <ConfirmDialog
         open={pending !== null}
         title={t('backup.confirmTitle')}
-        body={t('backup.confirmBody', { summary })}
+        body={t(hasHabits ? 'backup.confirmBody' : 'backup.confirmBodyEmpty', { summary })}
         cancelLabel={t('backup.cancel')}
         confirmLabel={t('backup.confirmAction')}
         destructive

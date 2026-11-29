@@ -100,7 +100,7 @@ it('refuses a picked file that cannot be read', async () => {
 });
 
 it('saves a safety copy before replacing, and it can be restored', async () => {
-  await applyBackup(repo, other, now);
+  expect(await applyBackup(repo, other, now)).toEqual({ savedPrevious: true });
   expect(repo.loadAll().map((b) => b.habit.id)).toEqual(['other']);
   expect(repo.getSetting('settings.currency')).toBe('USD');
 
@@ -119,7 +119,9 @@ it('skips the safety copy on an empty phone', async () => {
   const saved = mockFs.files.get(SAFETY_URI);
   const empty = createRepository(createTestDb());
 
-  await applyBackup(empty, snapshot(repoWith('third'), now), new Date(2026, 11, 1));
+  expect(await applyBackup(empty, snapshot(repoWith('third'), now), new Date(2026, 11, 1))).toEqual(
+    { savedPrevious: false },
+  );
 
   expect(empty.loadAll().map((b) => b.habit.id)).toEqual(['third']);
   expect(mockFs.files.get(SAFETY_URI)).toBe(saved);
@@ -130,6 +132,24 @@ it('stops without changes when the safety copy cannot be written', async () => {
   await expect(applyBackup(repo, other, now)).rejects.toThrow();
   expect(repo.loadAll().map((b) => b.habit.id)).toEqual(['read']);
   expect(repo.getSetting('settings.currency')).toBe('EUR');
+});
+
+it('keeps the older safety copy when a new one cannot be written', async () => {
+  await applyBackup(repo, other, now);
+  const saved = mockFs.files.get(SAFETY_URI);
+  mockFs.failNextWrite();
+
+  await expect(applyBackup(repo, snapshot(repoWith('third'), now), now)).rejects.toThrow();
+
+  expect(mockFs.files.get(SAFETY_URI)).toBe(saved);
+  expect(repo.loadAll().map((b) => b.habit.id)).toEqual(['other']);
+});
+
+it('writes the safety copy in full before it takes the place of the old one', async () => {
+  await applyBackup(repo, other, now);
+  expect([...mockFs.files.keys()].filter((uri) => uri.startsWith('file:///document/'))).toEqual([
+    SAFETY_URI,
+  ]);
 });
 
 it('has no previous data before the first import', async () => {

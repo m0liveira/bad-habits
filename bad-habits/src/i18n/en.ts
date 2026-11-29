@@ -308,15 +308,18 @@ export const en = {
     confirmTitle: 'Replace everything with this backup?',
     confirmBody:
       '{{summary}}. This replaces all the habits, history and settings on this phone. Your current data is saved first, so you can restore it from Settings.',
+    confirmBodyEmpty:
+      '{{summary}}. This replaces all the habits, history and settings on this phone.',
     typedLabel: 'Type "replace" to confirm',
     typedWord: 'replace',
     confirmAction: 'Replace',
     cancel: 'Cancel',
     invalid: "This file isn't a Bad Habits backup, or it's damaged. Nothing was changed.",
     tooLarge:
-      "This file isn't a Bad Habits backup, or it's damaged. It's larger than 20 MB. Nothing was changed.",
+      "This file is larger than 20 MB, so it can't be a Bad Habits backup. Nothing was changed.",
     newer: 'This backup is from a newer version of Bad Habits. Update the app, then try again.',
     restored: 'Backup restored. Your previous data is saved on this phone.',
+    restoredEmpty: 'Backup restored.',
     failed: 'Something went wrong and nothing was changed. Try again.',
   },
   share: {

@@ -71,8 +71,11 @@ export interface AppState {
   acknowledge(habitId: string, ack: Acknowledgement): void;
   /** Opens the share sheet with a backup of everything. */
   exportBackup(): Promise<void>;
-  /** Replaces all data with the backup (safety copy first), then reloads everything. */
-  applyBackup(file: BackupFile): Promise<void>;
+  /**
+   * Replaces all data with the backup (safety copy first), then reloads everything. `savedPrevious`
+   * is false when the phone had no habits, so no safety copy was written.
+   */
+  applyBackup(file: BackupFile): Promise<{ savedPrevious: boolean }>;
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
@@ -411,8 +414,9 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       exportBackup: () => exportBackup(repo, clock.now()),
 
       async applyBackup(file) {
-        await applyBackup(repo, file, clock.now());
+        const result = await applyBackup(repo, file, clock.now());
         get().init();
+        return result;
       },
     };
   });

@@ -49,14 +49,23 @@ export async function pickBackup(): Promise<{ status: 'cancelled' } | ParseResul
 
 /**
  * Replaces all of the person's data with a backup. When the phone has habits, they are first saved
- * as the safety copy; if that write fails this rejects before anything changes. An empty phone
- * writes no safety copy, so it never overwrites an earlier useful one.
+ * as the safety copy: written in full beside the old one, then moved over it, so a failed write
+ * keeps the older copy. If saving fails this rejects before anything changes. An empty phone writes
+ * no safety copy, so it never overwrites an earlier useful one; `savedPrevious` says which happened.
  */
-export async function applyBackup(repo: Repository, file: BackupFile, now: Date): Promise<void> {
-  if (repo.loadAll().length > 0) {
-    await safetyCopy().write(JSON.stringify(snapshot(repo, now)));
+export async function applyBackup(
+  repo: Repository,
+  file: BackupFile,
+  now: Date,
+): Promise<{ savedPrevious: boolean }> {
+  const savedPrevious = repo.loadAll().length > 0;
+  if (savedPrevious) {
+    const draft = new File(Paths.document, `${SAFETY_COPY_NAME}.tmp`);
+    await draft.write(JSON.stringify(snapshot(repo, now)));
+    await draft.move(safetyCopy(), { overwrite: true });
   }
   repo.replaceAll(file.data);
+  return { savedPrevious };
 }
 
 /** The safety copy from the last import, or null when there is none or it can't be read. */
