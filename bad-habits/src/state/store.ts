@@ -3,7 +3,12 @@ import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_START_PERCENT, MAX_LOG_VALUE } from '@/domain/constants';
 import { periodRangeFor, revisionInEffect } from '@/domain/engine';
-import { draftToRevisionFields, emptyDraft, type HabitDraft } from '@/domain/habitForm';
+import {
+  draftToRevisionFields,
+  emptyDraft,
+  isValidTime,
+  type HabitDraft,
+} from '@/domain/habitForm';
 import type {
   Decision,
   DecisionPayload,
@@ -115,10 +120,11 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
     const unitFor = (measure: Measure, draft: HabitDraft): string | null =>
       measure === 'count' ? draft.unit.trim() : null;
 
+    /** A switched-off reminder may hold a half-typed time; it is stored as the default instead. */
     const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
       habitId,
       enabled: draft.reminder.enabled,
-      time: draft.reminder.time,
+      time: isValidTime(draft.reminder.time) ? draft.reminder.time : emptyDraft.reminder.time,
       daysMask: draft.reminder.daysMask,
       whenWhere: draft.reminder.whenWhere.trim() || null,
     });

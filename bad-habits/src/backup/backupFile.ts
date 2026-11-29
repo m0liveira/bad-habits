@@ -206,13 +206,16 @@ const isRevision = shape({
   endless: isBool,
 });
 
-const isReminder = shape({
+const isReminderShape = shape({
   habitId: isStr,
   enabled: isBool,
-  time: isTime,
+  time: isStr,
   daysMask: intIn(0, 0b1111111),
   whenWhere: nullable(isStr),
 });
+/** A switched-off reminder may keep a half-typed time (the form allows it); one that is on can't. */
+const isReminder: Check = (v) =>
+  isReminderShape(v) && (!(v as Obj).enabled || isTime((v as Obj).time));
 
 /** The value is checked against the habit's measure separately, in `isBackupData`. */
 const isLog = shape({ id: isStr, habitId: isStr, date: isISODate, value: isInt, createdAt: isStr });

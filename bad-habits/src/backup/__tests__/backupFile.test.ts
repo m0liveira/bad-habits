@@ -132,6 +132,21 @@ describe('round trip', () => {
     expect(target.loadAll()[0].reminder?.whenWhere).toBe('Depois do café, no sofá');
   });
 
+  it('round-trips a switched-off reminder whose time was never finished', () => {
+    // The form lets a reminder that is off keep a half-typed time; such rows may already exist.
+    const repo = createRepository(createTestDb());
+    repo.createHabit(makeHabit({ id: 'nap' }), makeRevision({ habitId: 'nap' }), {
+      ...reminder,
+      habitId: 'nap',
+      enabled: false,
+      time: '7:3',
+    });
+    const parsed = parseBackup(JSON.stringify(snapshot(repo, exportedAt)));
+    expect(parsed.ok).toBe(true);
+    target.replaceAll((parsed as { file: BackupFile }).file.data);
+    expect(target.loadAll()).toEqual(repo.loadAll());
+  });
+
   it('accepts nullable fields', () => {
     const repo = createRepository(createTestDb());
     repo.createHabit(
@@ -370,6 +385,11 @@ describe('parseBackup', () => {
     [
       'a reminder at 7:30',
       () => withData({ reminders: [{ ...reminder, time: '7:30' }] }),
+      'invalid',
+    ],
+    [
+      'a switched-off reminder with a numeric time',
+      () => withData({ reminders: [{ ...reminder, enabled: false, time: 730 as never }] }),
       'invalid',
     ],
     [
