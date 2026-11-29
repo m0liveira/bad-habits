@@ -39,6 +39,9 @@ function StartSlider(p: {
   const { colors, radius, size, space } = useTheme();
   const [width, setWidth] = useState(0);
   const [bubbleWidth, setBubbleWidth] = useState(0);
+  const [bubbleHeight, setBubbleHeight] = useState(0);
+  // Until both are measured the positions are guesses; hidden, so nothing jumps on the first frame.
+  const measured = width > 0 && bubbleWidth > 0;
   const fraction = (p.percent - START_PERCENT_MIN) / (START_PERCENT_MAX - START_PERCENT_MIN);
   // The thumb's centre travels between half a thumb from either end, as the native thumb does.
   const thumbX = THUMB / 2 + fraction * Math.max(0, width - THUMB);
@@ -47,41 +50,52 @@ function StartSlider(p: {
   const trackTop = (size.touchMin - TRACK) / 2;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View
-        onLayout={(e) => setBubbleWidth(e.nativeEvent.layout.width)}
-        style={{
-          alignSelf: 'flex-start',
-          marginLeft: bubbleX,
-          backgroundColor: colors.ink,
-          borderRadius: radius.sm,
-          paddingHorizontal: space.sm,
-          paddingVertical: space.xs,
-        }}
-      >
-        {/* The slider's spoken value says the same, so TalkBack skips this. */}
-        <Text
-          variant="caption"
-          color="bg"
-          numeric
-          accessible={false}
-          importantForAccessibility="no"
-        >
-          {p.bubble}
-        </Text>
+      <View testID="start-bubble" style={{ opacity: measured ? 1 : 0 }}>
+        {/* Out of flow, so its own position never changes the room it has (no wrap, no jitter). */}
+        <View style={{ height: bubbleHeight }}>
+          <View
+            testID="start-bubble-box"
+            onLayout={(e) => {
+              setBubbleWidth(e.nativeEvent.layout.width);
+              setBubbleHeight(e.nativeEvent.layout.height);
+            }}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: bubbleX,
+              backgroundColor: colors.ink,
+              borderRadius: radius.sm,
+              paddingHorizontal: space.sm,
+              paddingVertical: space.xs,
+            }}
+          >
+            {/* The slider's spoken value says the same, so TalkBack skips this. */}
+            <Text
+              variant="caption"
+              color="bg"
+              numeric
+              numberOfLines={1}
+              accessible={false}
+              importantForAccessibility="no"
+            >
+              {p.bubble}
+            </Text>
+          </View>
+        </View>
+        <View
+          style={{
+            marginLeft: thumbX - ARROW,
+            width: 0,
+            height: 0,
+            borderLeftWidth: ARROW,
+            borderRightWidth: ARROW,
+            borderTopWidth: ARROW,
+            borderLeftColor: 'transparent',
+            borderRightColor: 'transparent',
+            borderTopColor: colors.ink,
+          }}
+        />
       </View>
-      <View
-        style={{
-          marginLeft: thumbX - ARROW,
-          width: 0,
-          height: 0,
-          borderLeftWidth: ARROW,
-          borderRightWidth: ARROW,
-          borderTopWidth: ARROW,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderTopColor: colors.ink,
-        }}
-      />
       <View style={{ height: size.touchMin }}>
         <View
           style={{

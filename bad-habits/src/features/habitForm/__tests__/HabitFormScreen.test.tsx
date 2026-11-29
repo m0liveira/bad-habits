@@ -238,6 +238,14 @@ describe('HabitFormScreen', () => {
     expect(bundle.habit.identity).toBe('I am someone who reads every day');
   });
 
+  it('does not double a typed or pasted prefix', async () => {
+    const store = storeWithIdentity('I am someone who runs');
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+    await fireEvent.changeText(screen.getByLabelText(IDENTITY), 'I am someone who reads');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(store.getState().bundles.read.habit.identity).toBe('I am someone who reads');
+  });
+
   it('edits only the rest of an identity that starts with the prefix', async () => {
     const store = storeWithIdentity('i am someone who runs');
     await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
@@ -276,9 +284,27 @@ describe('HabitFormScreen', () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
     expect(screen.getByText('20% · 6 min')).toBeOnTheScreen();
+    expect(screen.getByText('20% · 6 min').props.numberOfLines).toBe(1);
     expect(screen.getByLabelText('Start at').props.accessibilityValue).toEqual({
       text: '20% → 6 min/day',
     });
+  });
+
+  it('hides the slider bubble until it is measured, then places it out of flow', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    const flat = (id: string) =>
+      Object.assign({}, ...[screen.getByTestId(id).props.style].flat(Infinity).filter(Boolean));
+    expect(flat('start-bubble').opacity).toBe(0);
+    const layout = (w: number, h: number) => ({
+      nativeEvent: { layout: { x: 0, y: 0, width: w, height: h } },
+    });
+    await fireEvent(screen.getByTestId('start-bubble').parent!, 'layout', layout(300, 100));
+    await fireEvent(screen.getByTestId('start-bubble-box'), 'layout', layout(60, 24));
+    expect(flat('start-bubble').opacity).toBe(1);
+    const box = flat('start-bubble-box');
+    expect(box.position).toBe('absolute');
+    // Default 20%: the thumb centre is at 14 + (10 / 90) * 272 ≈ 44, the 60dp bubble centred on it.
+    expect(box.left).toBeCloseTo(14 + (10 / 90) * 272 - 30);
   });
 
   it('names the counted unit in the slider bubble', async () => {

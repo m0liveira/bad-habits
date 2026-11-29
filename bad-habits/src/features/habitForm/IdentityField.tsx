@@ -18,9 +18,12 @@ export function typedPart(value: string, prefix: string): string {
   return starts ? rest.trimStart() : value;
 }
 
-/** The stored sentence: the prefix and what was typed, or '' when nothing was typed. */
+/**
+ * The stored sentence: the prefix and what was typed, or '' when nothing was typed. A typed or
+ * pasted prefix is not repeated.
+ */
 export function identitySentence(typed: string, prefix: string): string {
-  const rest = typed.trim();
+  const rest = typedPart(typed.trim(), prefix).trim();
   return rest ? `${prefix} ${rest}` : '';
 }
 
