@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Bad Habits",
+    "slug": "bad-habits",
+    "scheme": "badhabits",
+    "version": "1.0.0",
+    "backgroundColor": "#F6F1E7",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.badhabits.app",
+      "infoPlist": {}
+    },
+    "android": {
+      "package": "dev.badhabits.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F1E7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "root": "./app"
+        }
+      ],
+      "expo-sqlite",
+      "expo-notifications",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#F6F1E7",
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-localization",
+      "expo-asset",
+      "./plugins/withDayNightTheme"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4f078633-8db0-4934-aaa6-46db63f383c7"
+      }
+    }
+  }
+}

@@ -1,0 +1,338 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import type { StoreApi } from 'zustand';
+import type { Habit, Revision } from '@/domain/types';
+import { createAppStore, type AppState } from '@/state/store';
+import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { createFakeRepository } from '../../../../test/fakeRepository';
+import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { HomeScreen } from '../HomeScreen';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useIsFocused: () => true,
+}));
+
+const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) }; // Thursday
+
+/** Read (daily, met), Gym (weekly), Save (weekly fixed money) and Drinks (daily cut-down). */
+function seededStore(opts: { finalTotal?: number } = {}): StoreApi<AppState> {
+  const repo = createFakeRepository();
+  repo.createHabit(
+    makeHabit({ id: 'read', name: 'Read', createdOn: '2026-11-26' }),
+    makeRevision({ habitId: 'read' }),
+    null,
+  );
+  repo.addLog(makeLog('2026-11-26', 6, 'read'));
+  repo.createHabit(
+    makeHabit({
+      id: 'gym',
+      name: 'Gym',
+      icon: 'dumbbell',
+      measure: 'count',
+      period: 'week',
+      createdOn: '2026-11-23',
+      sortOrder: 1,
+    }),
+    makeRevision({ id: 'rev-gym', habitId: 'gym', finalGoal: 3, startPercent: 100 }),
+    null,
+  );
+  repo.addLog(makeLog('2026-11-24', 1, 'gym'));
+  repo.createHabit(
+    makeHabit({
+      id: 'save',
+      name: 'Save',
+      icon: 'piggy-bank',
+      kind: 'fixed',
+      measure: 'money',
+      period: 'week',
+      createdOn: '2026-11-01',
+      sortOrder: 2,
+    }),
+    makeRevision({
+      id: 'rev-save',
+      habitId: 'save',
+      finalGoal: null,
+      startPercent: null,
+      target: 20000,
+      endless: opts.finalTotal === undefined,
+      finalTotal: opts.finalTotal ?? null,
+    }),
+    null,
+  );
+  repo.addLog(makeLog('2026-11-24', 5000, 'save'));
+  repo.createHabit(
+    makeHabit({
+      id: 'drinks',
+      name: 'Drinks',
+      icon: 'wine',
+      kind: 'cut_down',
+      measure: 'count',
+      unit: 'drinks',
+      createdOn: '2026-11-26',
+      sortOrder: 3,
+    }),
+    makeRevision({
+      id: 'rev-drinks',
+      habitId: 'drinks',
+      finalGoal: null,
+      startPercent: null,
+      baseline: 5,
+      limit: 0,
+    }),
+    null,
+  );
+  const store = createAppStore(repo, clock);
+  store.getState().init();
+  return store;
+}
+
+function singleHabitStore(habit: Partial<Habit>, revision: Partial<Revision>): StoreApi<AppState> {
+  const repo = createFakeRepository();
+  repo.createHabit(
+    makeHabit({ createdOn: '2026-11-26', ...habit }),
+    makeRevision({ habitId: habit.id, ...revision }),
+    null,
+  );
+  const store = createAppStore(repo, clock);
+  store.getState().init();
+  return store;
+}
+
+const cardIds = () => screen.getAllByTestId(/^habit-card-/).map((n) => n.props.testID);
+
+beforeEach(() => mockPush.mockClear());
+
+describe('HomeScreen', () => {
+  it('shows the header, the date and the tabs with their met counts', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    expect(screen.getByText('My habits')).toBeTruthy();
+    expect(screen.getByText('Thursday, Nov 26')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Daily, 1/1' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Weekly, 0/2' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Monthly' })).toBeTruthy();
+    expect(screen.queryByText('Today')).toBeNull();
+  });
+
+  it('opens on Daily with kind headings and switches tabs', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    expect(screen.getByRole('tab', { name: /^Daily/ }).props.accessibilityState.selected).toBe(
+      true,
+    );
+    expect(screen.getByText('Build up')).toBeTruthy();
+    expect(screen.getByText('1 / 1 done')).toBeTruthy();
+    expect(screen.getByText('Cut down')).toBeTruthy();
+    expect(screen.getByText('Read')).toBeTruthy();
+    expect(screen.getByText('Drinks')).toBeTruthy();
+    expect(screen.queryByText('Gym')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+    expect(screen.getByText('Gym')).toBeTruthy();
+    expect(screen.getByText('Fixed')).toBeTruthy();
+    expect(screen.getAllByText('0 / 1 done')).toHaveLength(2);
+    expect(screen.queryByText('Read')).toBeNull();
+    expect(screen.getByTestId('habit-icon-dumbbell', { hidden: true })).toBeTruthy();
+  });
+
+  it('shows no done count on the cut-down heading', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    // Only the build-up heading of the Daily tab carries a count.
+    expect(screen.getAllByText(/ done$/)).toHaveLength(1);
+  });
+
+  it('shows an empty tab with its illustration', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Monthly/ }));
+    expect(screen.getByText('No monthly habits yet')).toBeTruthy();
+    expect(screen.getByText('Add one when you are ready. Small is fine.')).toBeTruthy();
+    expect(screen.queryByTestId(/^habit-card-/)).toBeNull();
+    // The header button and the empty tab's own button.
+    const adds = screen.getAllByRole('button', { name: 'Add a habit' });
+    expect(adds).toHaveLength(2);
+    await fireEvent.press(adds[1]);
+    expect(mockPush).toHaveBeenCalledWith('/habit/new');
+  });
+
+  it('moves a habit below once it is met, and fades it', async () => {
+    const repo = createFakeRepository();
+    for (const [id, name, sortOrder] of [
+      ['a', 'Alpha', 0],
+      ['b', 'Beta', 1],
+    ] as const) {
+      repo.createHabit(
+        makeHabit({ id, name, measure: 'count', createdOn: '2026-11-26', sortOrder }),
+        makeRevision({ id: `rev-${id}`, habitId: id, finalGoal: 10, startPercent: 10 }),
+        null,
+      );
+    }
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    await renderWithProviders(<HomeScreen />, { store });
+    expect(cardIds()).toEqual(['habit-card-a', 'habit-card-b']);
+    await fireEvent.press(screen.getByTestId('quick-log-a'));
+    expect(cardIds()).toEqual(['habit-card-b', 'habit-card-a']);
+    expect(screen.getByTestId('habit-fade-a').props.style).toMatchObject({ opacity: 0.72 });
+    expect(screen.getByTestId('habit-fade-b').props.style).toMatchObject({ opacity: 1 });
+  });
+
+  it('opens the detail when the card is pressed anywhere', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    await fireEvent.press(screen.getByTestId('habit-card-read'));
+    expect(mockPush).toHaveBeenCalledWith('/habit/read');
+  });
+
+  it('reads the goal and progress in the card label, apart from the log button', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    expect(
+      screen.getByRole('button', { name: 'Read, 20% of 30 min, 6 / 6 min, done today' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Log an amount for Read. 6 min of 6 min today.' }),
+    ).toBeTruthy();
+  });
+
+  it('keeps the log button outside the card press target, so screen readers reach both', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    const card = screen.getByTestId('habit-card-read');
+    // VoiceOver hides the children of an accessible element: the button must not be one of them.
+    expect(within(card).queryByTestId('quick-log-read')).toBeNull();
+    expect(screen.getByTestId('quick-log-read')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('quick-log-read'));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('logs +1 from the card button and updates its text', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+    expect(screen.getByText('1 / 3')).toBeTruthy();
+    expect(screen.getByText('2 more this week')).toBeTruthy();
+    expect(screen.getByText('33% of 3 / wk')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Log 1 for Gym. 1 of 3 this week.'));
+    expect(screen.getByText('2 / 3')).toBeTruthy();
+    expect(screen.getByText('1 more this week')).toBeTruthy();
+    expect(screen.getByText('67% of 3 / wk')).toBeTruthy();
+  });
+
+  it('lets a met daily minutes habit log more through the amount sheet', async () => {
+    const store = seededStore();
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByLabelText('Log an amount for Read. 6 min of 6 min today.'));
+    await fireEvent.changeText(screen.getByLabelText('Minutes'), '10');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    expect(
+      store
+        .getState()
+        .bundles.read.logs.map((l) => l.value)
+        .sort((a, b) => a - b),
+    ).toEqual([6, 10]);
+  });
+
+  it('opens the amount sheet for money and logs cents', async () => {
+    const store = seededStore();
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+    await fireEvent.press(screen.getByLabelText(/^Log an amount for Save/));
+    await fireEvent.changeText(screen.getByLabelText('Amount (EUR)'), '12,50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    const logs = store.getState().bundles.save.logs;
+    expect(logs.map((l) => l.value)).toContain(1250);
+    expect(screen.getByText('€62.50 / €200')).toBeTruthy();
+    expect(screen.getByText('€137.50 more this week')).toBeTruthy();
+  });
+
+  it('shows the first-launch empty state with a way to add a habit', async () => {
+    await renderWithProviders(<HomeScreen />);
+    expect(screen.getByText('No habits yet')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add your first habit' }));
+    expect(mockPush).toHaveBeenCalledWith('/habit/new');
+  });
+
+  it('opens the add form from the header button', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    await fireEvent.press(screen.getByLabelText('Add a habit'));
+    expect(mockPush).toHaveBeenCalledWith('/habit/new');
+  });
+
+  it('shows the finish banner and opens the finish screen', async () => {
+    const store = seededStore({ finalTotal: 25000 });
+    store.getState().logEntry('save', 20000);
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+    expect(screen.getByText("Goal reached. Choose what's next.")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('habit-card-save'));
+    expect(mockPush).toHaveBeenCalledWith('/habit/save/finish');
+  });
+
+  it('shows a kind note with the why after a cut-down log', async () => {
+    const store = singleHabitStore(
+      {
+        id: 'drinks',
+        name: 'Drinks',
+        kind: 'cut_down',
+        measure: 'count',
+        why: 'More energy',
+      },
+      { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByLabelText(/^Log 1 for Drinks/));
+    expect(
+      screen.getByText('Logged. A slip is just information, not a failure. More energy'),
+    ).toBeTruthy();
+    expect(screen.getByText('1 / 4 max')).toBeTruthy();
+    expect(screen.getByText('3 left today')).toBeTruthy();
+    expect(screen.getByText('20% toward 0')).toBeTruthy();
+  });
+
+  it('survives a habit being deleted while Home is mounted', async () => {
+    const store = seededStore();
+    await renderWithProviders(<HomeScreen />, { store });
+    await act(async () => {
+      store.getState().deleteHabit('drinks');
+    });
+    expect(screen.queryByText('Drinks')).toBeNull();
+    expect(screen.queryByText('Cut down')).toBeNull();
+    expect(screen.getByText('Read')).toBeTruthy();
+  });
+
+  it('logs a daily check habit once even when pressed twice', async () => {
+    const store = singleHabitStore(
+      { id: 'floss', name: 'Floss', kind: 'fixed', measure: 'check' },
+      { finalGoal: null, startPercent: null, target: 1, endless: true },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByTestId('quick-log-floss'));
+    await fireEvent.press(screen.getByTestId('quick-log-floss'));
+    expect(store.getState().bundles.floss.logs.map((l) => l.value)).toEqual([1]);
+  });
+
+  it('asks for the minutes of a daily minutes habit instead of logging the target', async () => {
+    const store = singleHabitStore({ id: 'read', name: 'Read' }, {});
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByTestId('quick-log-read'));
+    expect(store.getState().bundles.read.logs).toHaveLength(0);
+    expect(screen.getByLabelText('Minutes')).toBeTruthy();
+  });
+
+  it('opens the amount sheet for cut-down minutes and does not log the target', async () => {
+    const store = singleHabitStore(
+      { id: 'scroll', name: 'Scrolling', kind: 'cut_down', measure: 'minutes' },
+      { finalGoal: null, startPercent: null, baseline: 60, limit: 0 },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    await fireEvent.press(screen.getByTestId('quick-log-scroll'));
+    expect(store.getState().bundles.scroll.logs).toHaveLength(0);
+    expect(screen.getByLabelText('Minutes')).toBeTruthy();
+  });
+
+  it('gives a cut-down-only tab no count and never shows the why on cards', async () => {
+    const store = singleHabitStore(
+      { id: 'drinks', name: 'Drinks', kind: 'cut_down', measure: 'count', why: 'More energy' },
+      { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+    );
+    await renderWithProviders(<HomeScreen />, { store });
+    expect(screen.getByRole('tab', { name: 'Daily' })).toBeTruthy();
+    expect(screen.queryByText(/done$/)).toBeNull();
+    expect(screen.queryByText('More energy')).toBeNull();
+  });
+});

@@ -1,1 +1,11 @@
+# Repo-level ignores. App-specific ignores live in bad-habits/.gitignore.
+
+# Brainstorm mockups and plan-execution workspace
 .superpowers/
+
+# Screenshots
+docs/screenshots
+
+# OS files
+.DS_Store
+Thumbs.db

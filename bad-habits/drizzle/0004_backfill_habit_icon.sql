@@ -1,0 +1,37 @@
+-- Custom SQL migration file, put your code below! --
+-- Each habit gets the icon closest to its old emoji; any other emoji, or none, becomes 'unknown'
+-- until the person picks one. The emoji column stays, unused.
+-- It matches on the first character, so variation selectors (U+FE0F), skin tones, ZWJ sequences
+-- and a second emoji after the first still map by their base emoji.
+UPDATE `habits` SET `icon` = CASE substr(`emoji`, 1, 1)
+	WHEN '📖' THEN 'book-open'
+	WHEN '📚' THEN 'book-open'
+	WHEN '✍' THEN 'pen-line'
+	WHEN '🏋' THEN 'dumbbell'
+	WHEN '💪' THEN 'dumbbell'
+	WHEN '🏃' THEN 'footprints'
+	WHEN '🚶' THEN 'footprints'
+	WHEN '🚴' THEN 'bike'
+	WHEN '🏊' THEN 'waves'
+	WHEN '💧' THEN 'droplet'
+	WHEN '🍎' THEN 'apple'
+	WHEN '🥗' THEN 'salad'
+	WHEN '☕' THEN 'coffee'
+	WHEN '🍷' THEN 'wine'
+	WHEN '🍺' THEN 'beer'
+	WHEN '🚬' THEN 'cigarette'
+	WHEN '💊' THEN 'pill'
+	WHEN '😴' THEN 'moon'
+	WHEN '🛏' THEN 'bed'
+	WHEN '🧘' THEN 'flower-2'
+	WHEN '🦷' THEN 'smile'
+	WHEN '🎵' THEN 'music'
+	WHEN '🎸' THEN 'guitar'
+	WHEN '💻' THEN 'code'
+	WHEN '📱' THEN 'smartphone'
+	WHEN '💰' THEN 'piggy-bank'
+	WHEN '🐷' THEN 'piggy-bank'
+	WHEN '🌱' THEN 'sprout'
+	WHEN '🏁' THEN 'sparkles'
+	ELSE 'unknown'
+END;

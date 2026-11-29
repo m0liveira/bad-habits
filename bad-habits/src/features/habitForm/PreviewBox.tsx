@@ -1,0 +1,76 @@
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { previewFor, type HabitDraft } from '@/domain/habitForm';
+import type { Measure, Period } from '@/domain/types';
+import { formatAmount } from '@/lib/format';
+import type { AppSettings } from '@/state/store';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/ui/Text';
+
+const PER = { day: 'form.perDay', week: 'form.perWeek', month: 'form.perMonth' } as const;
+const LEVEL_UP = {
+  day: 'form.levelUpDay',
+  week: 'form.levelUpWeek',
+  month: 'form.levelUpMonth',
+} as const;
+
+/** "6 min/day": an amount with its period. */
+export function useAmountPerPeriod() {
+  const { t } = useTranslation();
+  return (value: number, measure: Measure, period: Period, currency: AppSettings['currency']) =>
+    `${formatAmount(value, measure, currency)}${t(PER[period])}`;
+}
+
+/** The ladder, level-up cadence and rough duration for the draft, updating as it changes. */
+export function PreviewBox(p: { draft: HabitDraft; currency: AppSettings['currency'] }) {
+  const { t } = useTranslation();
+  const { colors, radius, space } = useTheme();
+  const perPeriod = useAmountPerPeriod();
+  const { draft } = p;
+  const preview = previewFor(draft);
+
+  let lines: string[] = [];
+  if (preview) {
+    const last = preview.ladder.length - 1;
+    const steps = preview.ladder.map((value, i) =>
+      draft.measure === 'minutes' && i < last
+        ? String(value)
+        : formatAmount(value, draft.measure, p.currency),
+    );
+    const estimate = t('form.estimateWeeks', { count: preview.estimatedWeeks });
+    lines = [
+      `${steps.join(' → ')}${t(PER[draft.period])}`,
+      preview.levelUpEvery > 0
+        ? `${t(LEVEL_UP[draft.period], { n: preview.levelUpEvery })} · ${estimate}`
+        : estimate,
+    ];
+  } else if (draft.kind === 'fixed' && draft.endless && (draft.target ?? 0) > 0) {
+    lines = [
+      perPeriod(draft.target ?? 0, draft.measure, draft.period, p.currency),
+      t('form.previewEndless'),
+    ];
+  } else {
+    lines = [t('form.previewEmpty')];
+  }
+
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{
+        backgroundColor: colors.surfaceSunken,
+        borderRadius: radius.md,
+        padding: space.lg,
+        gap: space.xs,
+      }}
+    >
+      <Text variant="overline" color="inkMuted">
+        {t('form.preview')}
+      </Text>
+      {lines.map((line, i) => (
+        <Text key={i} variant={i === 0 ? 'label' : 'body'} numeric>
+          {line}
+        </Text>
+      ))}
+    </View>
+  );
+}

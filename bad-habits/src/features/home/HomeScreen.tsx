@@ -1,0 +1,241 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { SectionList, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Plus } from 'lucide-react-native';
+import type { Kind, Period } from '@/domain/types';
+import { selectHabitState, selectHomeSections } from '@/state/selectors';
+import { AmountSheet } from '@/features/logging/AmountSheet';
+import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
+import { recordLog, type LogHost } from '@/features/logging/useLogAction';
+import { formatISODate } from '@/lib/format';
+import { useScreenFocused } from '@/lib/useScreenFocused';
+import { useAppStore, useStoreApi } from '@/state/store';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Button } from '@/ui/Button';
+import { EmptyState } from '@/ui/EmptyState';
+import { useBottomSpace } from '@/ui/useBottomSpace';
+import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
+import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { Snackbar } from '@/ui/Snackbar';
+import { Text } from '@/ui/Text';
+import { Touchable } from '@/ui/Touchable';
+import { HabitCard } from './HabitCard';
+import { isDone } from './homeModel';
+import { groupHomeTab, tabCount } from './homeTabs';
+
+const PERIODS: Period[] = ['day', 'week', 'month'];
+const TAB_KEYS = {
+  day: 'home.tabDaily',
+  week: 'home.tabWeekly',
+  month: 'home.tabMonthly',
+} as const;
+const EMPTY_KEYS = {
+  day: 'home.emptyTabTitle_day',
+  week: 'home.emptyTabTitle_week',
+  month: 'home.emptyTabTitle_month',
+} as const;
+const KIND_KEYS = {
+  build_up: 'home.kindBuildUp',
+  cut_down: 'home.kindCutDown',
+  fixed: 'home.kindFixed',
+} as const;
+/** Strips of the page colour under the header, from opaque to clear: the content fades out. */
+const FADE_OPACITY = [1, 0.6, 0.25];
+
+interface Section {
+  kind: Kind;
+  trailing?: string;
+  data: string[];
+}
+
+/** "My habits": a fixed header with period tabs over the tab's habits under kind headings. */
+export function HomeScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const store = useStoreApi();
+  const { colors, size, space, radius } = useTheme();
+  const bottomSpace = useBottomSpace();
+  const ids = useAppStore(selectHomeSections);
+  const bundles = useAppStore((s) => s.bundles);
+  const today = useAppStore((s) => s.today);
+  const currency = useAppStore((s) => s.settings.currency);
+  const [tab, setTab] = useState<Period>('day');
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const [amountFor, setAmountFor] = useState<string | null>(null);
+  const noticeSeq = useRef(0);
+
+  const showNotice = useCallback((message: string) => {
+    setNotice({ id: ++noticeSeq.current, message });
+  }, []);
+  const host = useMemo<LogHost>(
+    () => ({ onNotice: showNotice, openAmount: setAmountFor }),
+    [showNotice],
+  );
+
+  const allIds = useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]);
+  const { kinds, met } = useMemo(
+    () => {
+      const kinds: Record<string, Kind> = {};
+      const met: Record<string, boolean> = {};
+      for (const id of allIds) {
+        const state = selectHabitState(store.getState(), id);
+        kinds[id] = state.kind;
+        met[id] = isDone(state);
+      }
+      return { kinds, met };
+    },
+    // `bundles` and `today` are the inputs of every habit state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allIds, bundles, today, store],
+  );
+  const tabs = useMemo(
+    () =>
+      PERIODS.map((period) => ({
+        value: period,
+        label: t(TAB_KEYS[period]),
+        count: tabCount(ids[period], kinds, met),
+      })),
+    [ids, kinds, met, t],
+  );
+  const sections = useMemo<Section[]>(
+    () =>
+      groupHomeTab(ids[tab], kinds, met).map(({ kind, ids: data }) => ({
+        kind,
+        data,
+        // Cut-down habits are never met, so their heading has no count.
+        trailing:
+          kind === 'cut_down'
+            ? undefined
+            : t('home.kindDone', { done: data.filter((id) => met[id]).length, total: data.length }),
+      })),
+    [ids, tab, kinds, met, t],
+  );
+
+  const levelUpId = usePendingLevelUpId(allIds);
+  const focused = useScreenFocused();
+  // At most one level-up sheet per visit to Home; the next waits for the next focus.
+  const [levelUpShown, setLevelUpShown] = useState(false);
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (wasFocused !== focused) {
+    setWasFocused(focused);
+    if (focused) setLevelUpShown(false);
+  }
+  const amountMeasure = amountFor ? bundles[amountFor]?.habit.measure : undefined;
+  const addHabit = () => router.push('/habit/new');
+  const noHabits = allIds.length === 0;
+
+  return (
+    <Screen>
+      <View style={{ paddingTop: space.lg, gap: space.lg }} testID="home-header">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Text variant="display">{t('home.title')}</Text>
+            <Text variant="caption" color="inkMuted">
+              {formatISODate(today, { weekday: 'long', month: 'short', day: 'numeric' })}
+            </Text>
+          </View>
+          <Touchable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.addHabit')}
+            onPress={addHabit}
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radius.pill,
+              backgroundColor: colors.primarySoft,
+            }}
+          >
+            <Plus size={size.icon} strokeWidth={1.75} color={colors.primary} />
+          </Touchable>
+        </View>
+        {noHabits ? null : (
+          <SegmentedTabs<Period>
+            tabs={tabs}
+            value={tab}
+            onChange={setTab}
+            accessibilityLabel={t('home.tabsLabel')}
+          />
+        )}
+      </View>
+      <View style={styles.fill}>
+        {noHabits ? (
+          <EmptyState
+            illustration="journal"
+            title={t('home.emptyTitle')}
+            body={t('home.emptyBody')}
+            action={<Button label={t('home.addFirst')} onPress={addHabit} />}
+          />
+        ) : sections.length === 0 ? (
+          <View style={{ paddingTop: space['2xl'] }}>
+            <EmptyState
+              illustration="journal"
+              title={t(EMPTY_KEYS[tab])}
+              body={t('home.emptyTabBody')}
+              action={<Button label={t('home.addHabit')} onPress={addHabit} />}
+            />
+          </View>
+        ) : (
+          <SectionList
+            sections={sections}
+            keyExtractor={(id) => id}
+            renderSectionHeader={({ section }) => (
+              <SectionHeader title={t(KIND_KEYS[section.kind])} trailing={section.trailing} />
+            )}
+            renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
+            ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+            stickySectionHeadersEnabled={false}
+            SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
+              leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
+            }
+            contentContainerStyle={{
+              paddingTop: space.sm * FADE_OPACITY.length,
+              paddingBottom: bottomSpace,
+            }}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.fade}
+          testID="home-header-fade"
+        >
+          {FADE_OPACITY.map((opacity) => (
+            <View key={opacity} style={{ height: space.sm, backgroundColor: colors.bg, opacity }} />
+          ))}
+        </View>
+      </View>
+      <AmountSheet
+        open={amountFor !== null && amountMeasure !== undefined}
+        measure={amountMeasure ?? 'count'}
+        currency={currency}
+        onSubmit={(value) => {
+          if (amountFor) {
+            const message = recordLog(store, amountFor, value, t);
+            if (message) showNotice(message);
+          }
+          setAmountFor(null);
+        }}
+        onClose={() => setAmountFor(null)}
+      />
+      <LevelUpSheet
+        habitId={amountFor !== null || levelUpShown ? null : levelUpId}
+        onAcknowledged={() => setLevelUpShown(true)}
+      />
+      <Snackbar
+        key={notice?.id}
+        message={notice?.message ?? ''}
+        visible={notice !== null}
+        onHide={() => setNotice(null)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  fade: { position: 'absolute', top: 0, left: 0, right: 0 },
+});

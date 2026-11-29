@@ -1,0 +1,161 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { palettes } from '@/theme/tokens';
+import { createAppStore } from '@/state/store';
+import { makeHabit, makeRevision } from '../../../../test/factories';
+import { createFakeRepository } from '../../../../test/fakeRepository';
+import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { SettingsScreen } from '../SettingsScreen';
+
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  default: () => mockScheme,
+}));
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
+const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
+
+function storeWithHabit() {
+  const repo = createFakeRepository();
+  repo.createHabit(
+    makeHabit({ id: 'read', createdOn: '2026-11-26', weekStart: 1 }),
+    makeRevision({ habitId: 'read' }),
+    null,
+  );
+  const store = createAppStore(repo, clock);
+  store.getState().init();
+  return store;
+}
+
+const granted = { status: 'granted', granted: true } as never;
+afterEach(() => {
+  // Tests may override the permission answers; put back the granted defaults.
+  jest.mocked(Notifications.getPermissionsAsync).mockReset().mockResolvedValue(granted);
+  jest.mocked(Notifications.requestPermissionsAsync).mockReset().mockResolvedValue(granted);
+});
+
+describe('SettingsScreen', () => {
+  it('choosing Dark writes the setting and recolors text', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+    expect(store.getState().settings.theme).toBe('dark');
+    const style = StyleSheet.flatten(screen.getByText('Settings').props.style);
+    expect(style.color).toBe(palettes.dark.ink);
+  });
+
+  it('choosing Light on a phone in dark mode recolors text to light', async () => {
+    mockScheme = 'dark';
+    try {
+      const store = storeWithHabit();
+      await renderWithProviders(<SettingsScreen />, { store });
+      expect(StyleSheet.flatten(screen.getByText('Settings').props.style).color).toBe(
+        palettes.dark.ink,
+      );
+      await fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
+      expect(store.getState().settings.theme).toBe('light');
+      const style = StyleSheet.flatten(screen.getByText('Settings').props.style);
+      expect(style.color).toBe(palettes.light.ink);
+    } finally {
+      mockScheme = 'light';
+    }
+  });
+
+  it('choosing Sunday changes the setting but not existing habits', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sunday' }));
+    expect(store.getState().settings.weekStart).toBe(0);
+    expect(store.getState().bundles.read!.habit.weekStart).toBe(1);
+    expect(screen.getByText('Applies to new habits.')).toBeTruthy();
+  });
+
+  it('choosing a currency writes it', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    await fireEvent.press(screen.getByRole('radio', { name: '$ USD' }));
+    expect(store.getState().settings.currency).toBe('USD');
+  });
+
+  it('turning the evening check on asks for permission and explains a denial', async () => {
+    const store = storeWithHabit();
+    store.getState().setSetting('eveningCheck', { enabled: false, time: '21:30' });
+    const denied = { status: 'denied', granted: false, canAskAgain: false } as never;
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(denied);
+    await renderWithProviders(<SettingsScreen />, { store });
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', true);
+    expect(store.getState().settings.eveningCheck.enabled).toBe(true);
+    expect(await screen.findByText(/Notifications are off for Bad Habits/)).toBeTruthy();
+  });
+
+  it('toggling the evening check off hides the time field', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    expect(screen.getByLabelText('Evening check time')).toBeTruthy();
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', false);
+    expect(store.getState().settings.eveningCheck.enabled).toBe(false);
+    expect(screen.queryByLabelText('Evening check time')).toBeNull();
+  });
+
+  it('saves a valid time on blur and rejects an invalid one kindly', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    const field = screen.getByLabelText('Evening check time');
+    await fireEvent.changeText(field, '20:15');
+    await fireEvent(field, 'blur');
+    expect(store.getState().settings.eveningCheck.time).toBe('20:15');
+    await fireEvent.changeText(field, '99:99');
+    await fireEvent(field, 'blur');
+    expect(store.getState().settings.eveningCheck.time).toBe('20:15');
+    expect(screen.getByText('Pick a time like 21:00.')).toBeTruthy();
+  });
+
+  it('toggling back on shows the stored time and an unchanged blur does not write', async () => {
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    const field = screen.getByLabelText('Evening check time');
+    await fireEvent.changeText(field, '99:99');
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Evening check'), 'valueChange', true);
+    expect(screen.getByLabelText('Evening check time').props.value).toBe('21:30');
+    const before = store.getState().settings;
+    await fireEvent(screen.getByLabelText('Evening check time'), 'blur');
+    expect(store.getState().settings).toBe(before);
+  });
+
+  it('System theme follows the device scheme', async () => {
+    mockScheme = 'dark';
+    const store = storeWithHabit();
+    await renderWithProviders(<SettingsScreen />, { store });
+    const style = StyleSheet.flatten(screen.getByText('Settings').props.style);
+    expect(style.color).toBe(palettes.dark.ink);
+    mockScheme = 'light';
+  });
+});
+
+const luminance = (hex: string): number => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const contrast = (a: string, b: string): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+
+describe('evening check switch contrast', () => {
+  it.each(['light', 'dark'] as const)('off thumb stands out from the track in %s', (scheme) => {
+    expect(contrast(palettes[scheme].inkMuted, palettes[scheme].track)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('development builds link to the developer gallery', async () => {
+    await renderWithProviders(<SettingsScreen />, { store: storeWithHabit() });
+    await fireEvent.press(screen.getByRole('button', { name: 'Developer gallery' }));
+    expect(mockPush).toHaveBeenCalledWith('/dev/gallery');
+  });
+});

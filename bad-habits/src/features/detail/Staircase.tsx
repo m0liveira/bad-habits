@@ -1,0 +1,100 @@
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import type { HabitState } from '@/domain/engine';
+import { formatAmount } from '@/lib/format';
+import type { AppSettings } from '@/state/store';
+import { useTheme } from '@/theme/ThemeProvider';
+import { useMotion } from '@/ui/motion';
+import { Text } from '@/ui/Text';
+
+const STAGGER_MS = 60;
+const DOT_RING = 3;
+const MAX_TOTAL_MS = 900;
+
+/**
+ * The levels as steps: they rise left to right for build up and descend for cut down.
+ * Passed steps are `primarySoft`, the current step is `primary` with a dot on top (a `bg`
+ * ring), future steps are `track`. The value under each step is muted, the current one in
+ * ink and semibold; TalkBack reads the current step as "you are here". With `animate` the
+ * steps fade in one after another (60ms apart, within 900ms in all); reduced motion gives one
+ * short crossfade for every step.
+ */
+export function Staircase(p: {
+  state: HabitState;
+  currency: AppSettings['currency'];
+  animate?: boolean;
+}) {
+  const motion = useMotion();
+  const { t } = useTranslation();
+  const { colors, radius, space } = useTheme();
+  const { ladder, levelIndex, kind, measure } = p.state;
+  const dot = space.md + 2 * DOT_RING;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingTop: dot }}>
+      {ladder.map((target, i) => {
+        const here = i === levelIndex;
+        const rank = kind === 'cut_down' ? ladder.length - 1 - i : i;
+        const text = formatAmount(target, measure, p.currency);
+        const label = t(here ? 'detail.stepLabelHere' : 'detail.stepLabel', {
+          level: i + 1,
+          target: text,
+        });
+        return (
+          <View
+            key={i}
+            accessible
+            accessibilityLabel={label}
+            style={{ flex: 1, alignItems: 'center', gap: space.xs }}
+          >
+            <Animated.View
+              testID={`step-${i}`}
+              entering={
+                p.animate
+                  ? FadeIn.delay(
+                      motion.reduced ? 0 : Math.min(i * STAGGER_MS, MAX_TOTAL_MS - motion.enter),
+                    ).duration(motion.enter)
+                  : undefined
+              }
+              style={{
+                alignSelf: 'stretch',
+                height: space['2xl'] + rank * space.lg,
+                borderRadius: radius.sm,
+                backgroundColor: here
+                  ? colors.primary
+                  : i < levelIndex
+                    ? colors.primarySoft
+                    : colors.track,
+              }}
+            >
+              {here ? (
+                <View
+                  testID="step-dot"
+                  style={{
+                    position: 'absolute',
+                    top: -(dot - DOT_RING),
+                    alignSelf: 'center',
+                    width: dot,
+                    height: dot,
+                    borderRadius: radius.pill,
+                    borderWidth: DOT_RING,
+                    borderColor: colors.bg,
+                    backgroundColor: colors.primary,
+                  }}
+                />
+              ) : null}
+            </Animated.View>
+            <Text
+              variant="caption"
+              color={here ? 'ink' : 'inkMuted'}
+              numeric
+              style={[{ textAlign: 'center' }, here ? { fontWeight: '600' } : null]}
+            >
+              {text}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}

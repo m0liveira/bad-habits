@@ -1,0 +1,157 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import type { StoreApi } from 'zustand';
+import type { Habit, LogEntry } from '@/domain/types';
+import { selectHabitState } from '@/state/selectors';
+import { createAppStore, type AppState } from '@/state/store';
+import { dailyLogs, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { createFakeRepository } from '../../../../test/fakeRepository';
+import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { DetailScreen } from '../DetailScreen';
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useIsFocused: () => true,
+}));
+
+const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
+
+function storeWith(habit: Partial<Habit>, logs: LogEntry[] = []): StoreApi<AppState> {
+  const repo = createFakeRepository();
+  repo.createHabit(
+    makeHabit({ id: 'read', createdOn: '2026-11-01', ...habit }),
+    makeRevision({ habitId: 'read', effectiveFrom: '2026-11-01' }),
+    null,
+  );
+  for (const l of logs) repo.addLog({ ...l, habitId: 'read' });
+  const store = createAppStore(repo, clock);
+  store.getState().init();
+  return store;
+}
+
+const counter = (store: StoreApi<AppState>) => selectHabitState(store.getState(), 'read').counter;
+const logsOf = (store: StoreApi<AppState>) => store.getState().bundles.read.logs;
+
+async function openDay(store: StoreApi<AppState>, date: string) {
+  await renderWithProviders(<DetailScreen habitId="read" />, { store });
+  await fireEvent.press(screen.getByTestId(`day-${date}`));
+}
+
+describe('DaySheet', () => {
+  it('lists the entries of the tapped day under a formatted title', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
+    await openDay(store, '2026-11-10');
+    expect(screen.getByText('Tuesday, November 10')).toBeTruthy();
+    expect(screen.getByLabelText('Delete entry 6 min')).toBeTruthy();
+    expect(screen.getByLabelText('Delete entry 9 min')).toBeTruthy();
+  });
+
+  it('deletes at once and restores from the Undo snackbar', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    expect(logsOf(store)).toHaveLength(1);
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(logsOf(store)).toHaveLength(2);
+    expect(screen.queryByText('Entry deleted')).toBeNull();
+  });
+
+  it('undoes several deletes made in a row with one press', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    await fireEvent.press(screen.getByLabelText('Delete entry 9 min'));
+    expect(logsOf(store)).toHaveLength(0);
+    expect(screen.getByText('2 entries deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(logsOf(store)).toHaveLength(2);
+  });
+
+  it('restores every entry after Undo done then the snackbar Undo', async () => {
+    const store = storeWith({ measure: 'check' }, [
+      makeLog('2026-11-10', 1),
+      makeLog('2026-11-10', 1),
+    ]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByText('Undo done'));
+    expect(logsOf(store)).toHaveLength(0);
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(logsOf(store)).toHaveLength(2);
+  });
+
+  it.each(['0', ''])('rejects editing an entry to %j without writing', async (next) => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6)]);
+    await openDay(store, '2026-11-10');
+    const field = screen.getByDisplayValue('6');
+    await fireEvent.changeText(field, next);
+    await fireEvent(field, 'blur');
+    expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
+    expect(logsOf(store)[0].value).toBe(6);
+  });
+
+  it('keeps the snackbar after the sheet closes', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6)]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    await fireEvent.press(screen.getByTestId('sheet-user-dismiss'));
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    expect(screen.getByText('Undo')).toBeTruthy();
+  });
+
+  it('edits an entry on submit and rejects invalid input without writing', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6)]);
+    await openDay(store, '2026-11-10');
+    const field = screen.getByDisplayValue('6');
+    await fireEvent.changeText(field, 'abc');
+    await fireEvent(field, 'submitEditing');
+    expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
+    expect(logsOf(store)[0].value).toBe(6);
+    await fireEvent.changeText(field, '12');
+    await fireEvent(field, 'blur');
+    expect(logsOf(store)[0].value).toBe(12);
+  });
+
+  it('backfills an empty past day, turning it into a hit', async () => {
+    const store = storeWith({ createdOn: '2026-11-18' }, [
+      ...dailyLogs('2026-11-18', '2026-11-20', 6),
+      ...dailyLogs('2026-11-22', '2026-11-25', 6),
+    ]);
+    await openDay(store, '2026-11-21');
+    expect(screen.getByTestId('day-2026-11-21').props.accessibilityLabel).toContain('missed');
+    const before = counter(store);
+    await fireEvent.changeText(screen.getByLabelText('Minutes', { exact: false }), '6');
+    await fireEvent.press(screen.getByText('Add entry'));
+    expect(logsOf(store)).toHaveLength(8);
+    expect(counter(store)).toBe(before + 1);
+    expect(screen.getByTestId('day-2026-11-21').props.accessibilityLabel).toContain('done');
+  });
+
+  it('shows a kind error for an invalid backfill amount', async () => {
+    const store = storeWith({});
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByText('Add entry'));
+    expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
+    expect(logsOf(store)).toHaveLength(0);
+  });
+
+  it('toggles a check habit between Mark done and Undo done', async () => {
+    const store = storeWith({ measure: 'check' });
+    await openDay(store, '2026-11-26');
+    await fireEvent.press(screen.getByText('Mark done'));
+    expect(logsOf(store)).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Undo done'));
+    expect(logsOf(store)).toHaveLength(0);
+    expect(screen.getByText('Mark done')).toBeTruthy();
+  });
+
+  it('shows a kind error when the store refuses the day', async () => {
+    const store = storeWith({});
+    await openDay(store, '2026-11-10');
+    jest.spyOn(store.getState(), 'logEntry').mockImplementation(() => {
+      throw new RangeError('nope');
+    });
+    await fireEvent.changeText(screen.getByLabelText('Minutes', { exact: false }), '6');
+    await act(async () => fireEvent.press(screen.getByText('Add entry')));
+    expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
+  });
+});

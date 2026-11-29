@@ -46,13 +46,14 @@ Semantic names only. Every pair below was checked against WCAG 2.x: text needs �
 | `behindText` | `#865A12` | `#E0B160` | "Behind pace" text | 5.7 / 8.1 on surface |
 | `miss` | `#A0644E` | `#CB8D76` | Miss markers (hollow ring), cut-down over-limit fill. Soft clay, never alarm red. | 4.47 / 5.8 on surface |
 | `danger` | `#A63A2B` | `#E37E6C` | **Only** destructive actions (Delete habit, delete log) | 6.1 / 5.7 on surface |
+| `error` | `#A5554A` | `#E89A8C` | Required marks and field errors: the softer red; `danger` stays for destructive actions | 5.0 / 7.2 on surface |
 | `scrim` | `rgba(27,24,20,0.45)` | `rgba(0,0,0,0.6)` | Behind sheets and dialogs | — |
 
 Rules:
-- State is never shown by color alone. Pace has a tick mark plus text ("on pace 2"). Calendar states have distinct shapes (§5). Done shows a ✓ glyph.
+- State is never shown by color alone. Pace has a tick mark on the bar, and the numbers under it ("10 / 6 min", "8 left today") say where the period stands; the words never say "behind". Calendar states have distinct shapes (§5). Done shows a ✓ glyph.
 - No pure `#000` / `#FFF` backgrounds. No gradients or glass effects.
 - The dark theme is its own palette, not an inverted light one. Re-check contrast whenever a token changes (the script is in §9).
-- Habit emoji are user content, so they're fine on cards. Structural icons (tabs, add, back, edit) use one vector set: **Lucide** (`lucide-react-native`), 1.75 stroke, 24dp.
+- Every icon is a line icon from one vector set: **Lucide** (`lucide-react-native`), 1.75 stroke, 24dp. That covers structural icons (tabs, add, back, edit) and habit icons, which come from the curated set in `src/domain/icons.ts` and are drawn by `HabitIcon`. Habits have no emoji; a habit without a picked icon shows "?" until it is edited.
 
 ## 2. Typography
 
@@ -63,9 +64,9 @@ Rules:
 | `heading` | Lora | 18 / 26 | 500 | Card habit name, section titles in Detail |
 | `why` | Lora *italic* | 17 / 26 | 400 | The habit's *why* and identity line |
 | `body` | System | 16 / 24 | 400 | Body text, inputs (16 minimum, so iOS doesn't zoom) |
-| `label` | System | 14 / 20 | 500 | Card meta ("1/3 · on pace 2"), form labels, buttons |
-| `overline` | System | 12 / 16 | 600, +0.8 letter spacing, uppercase | Section headers (TODAY, THIS WEEK) |
-| `caption` | System | 13 / 18 | 400 | Helper text, calendar footnotes. Never below 12. |
+| `label` | System | 14 / 20 | 500 | Form labels, buttons, tab labels, entry rows |
+| `overline` | System | 12 / 16 | 600, +0.8 letter spacing, uppercase | Section headers (BUILD UP, NEXT LEVEL) |
+| `caption` | System | 13 / 18 | 400 | Card meta ("10 / 6 min", "8 left today"), helper text, calendar footnotes. Never below 12. |
 
 - Load Lora with `@expo-google-fonts/lora` (400, 400 italic, 500, 600). The font files ship inside the app bundle, so there are no network calls (spec §2). Keep the splash screen up until fonts are loaded so text never flashes in another font.
 - All numbers (totals, pace, counters, money) use `fontVariant: ['tabular-nums']` so digits don't shift width when values change.
@@ -100,27 +101,34 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Only bottom sheets an
 
 - **Touch targets:** 48×48dp minimum on Android, 44×44pt on iOS. Use 48 everywhere. Leave ≥ 8dp between targets. Use `hitSlop` on small icons.
 - **Pressables:** use `Pressable` with visible feedback: `android_ripple` (color `primarySoft`) on Android, opacity 0.7 on iOS. No hover styles.
-- **Safe areas:** use `react-native-safe-area-context` on every screen. The tab bar, sheet footers, and the Save bar sit above the gesture area.
-- **Navigation:** bottom tabs **Habits · Completed · Settings** (3 items, Lucide icons plus text labels). Detail and Create/Edit are stack screens with a predictable back. Create/Edit opens as a modal with Cancel/Save.
-- **Lists:** Home uses `SectionList` (Today / This week / This month). Use `React.memo` cards and a stable `keyExtractor`.
+- **Safe areas:** use `react-native-safe-area-context` on every screen. The floating tab bar and sheet footers sit above the gesture area. Tab screens pad their lists with `useBottomSpace()` so the last card clears the floating bar; stack screens (Detail, the form) pad only for the gesture area. Screens with inputs scroll with `KeyboardAwareScrollView` so fields stay above the keyboard. Scroll bars are hidden.
+- **Navigation:** a floating tab bar (`FloatingTabBar`) about a card's width, with card corners (not a pill), `surface` with the hairline `border`, above the gesture area. Items **Today · Completed · Settings** (Lucide `house`, `award`, `settings` plus text labels); the selected item sits on a `primarySoft` rounded background. Detail and Create/Edit are stack screens with a predictable back. Create/Edit opens as a modal with Cancel and Save in the header.
+- **Lists:** Home has segmented tabs **Daily / Weekly / Monthly** (`SegmentedTabs`), each with its met count ("Daily 1/3"); it opens on Daily. Inside a tab, headings **Build up / Cut down / Fixed** appear only for kinds that have habits; build-up and fixed headings show their met count ("1 / 2 done"), cut down has none. Met habits sink to the bottom of their heading. An empty tab still shows, with an `EmptyState` drawing and a line of copy. Use `React.memo` cards and a stable key.
 - **Accessibility:** every interactive element gets an `accessibilityLabel` and `accessibilityRole`. A quick-log button reads like "Log 1 for Gym. 1 of 3 this week." Progress bars use `accessibilityRole="progressbar"` with `accessibilityValue`. Test with TalkBack on the Pixel (the primary device).
 - **Loading:** reads are local SQLite and near-instant. Show skeleton cards only if a load passes 300ms, and never show a blank screen.
-- **Confirm destructive actions:** confirm before Delete habit. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
+- **Confirm destructive actions:** confirm before Delete habit with the app's own `ConfirmDialog` ("Delete this habit?", Cancel, and Delete in `danger`), never the system `Alert`. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
 - **Feedback on success:** every log gives visual confirmation (check animation plus updated numbers) and a light haptic. Never log silently.
 
 ## 5. Components
 
 **Habit card (Home)**: `surface`, `md` radius, `lg` padding, 1dp border.
-- Row 1: emoji + name (`heading`) on the left; quick-log button on the right (48dp circle, `primarySoft` background, `primary` glyph: ✓ / +1 / +€). When done today: `primary` fill with an `onPrimary` ✓.
+- The whole card is one press target (one ripple, clipped to its corners); the quick-log button is its own target. Met cards sit below the open ones at 72% opacity (UI polish spec §5.4).
+- Row 1: `HabitIcon` (sm tile) + name (`heading`) with the final-goal percentage under it (`caption`, `inkMuted`); quick-log button on the right (44dp rounded square, `md` radius, 48dp target via `hitSlop`, `primarySoft` background, `primary` glyph: "+" for every measure, ✓ for Yes/No). When the period is done: `primary` fill with an `onPrimary` glyph.
 - Row 2: progress bar 8dp tall, `pill`. Fill is `primary` when on pace and `behind` when behind. The pace tick is a 2×14dp mark in `ink` at 60% opacity, centered on the bar. A cut-down bar fills up toward the limit and turns `miss` once the limit is passed.
-- Row 3: `label` in `inkMuted`. Left: period status ("1/3 · on pace 2"). Right: level tag ("3 of 5 / wk", "€640 of €2,000").
+- Row 3: `caption`. Left, in `ink`: done / goal with the unit ("10 / 6 min"). Right, in `inkMuted`: what is left in the period ("8 left today").
 - No *why* on home cards.
 
-**Section header**: `overline` in `inkMuted`, with the period end on the right ("ends Sun").
+**Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level).
 
-**Level staircase (Detail)**: horizontal steps that rise left to right (they descend for cut down). Past steps: `primary`. Current step: `primary` with a 2dp `ink` outline and a "You are here" caption. Future steps: `track`. Each step is labeled with its target in `caption`.
+**Segmented tabs** (`SegmentedTabs`): the segmented control used as tabs, on `surfaceSunken`. Home uses Daily / Weekly / Monthly; Completed uses Completed / Archived.
 
-**Next-level meter**: a row of dots, one per required good period (wrap after 14). Filled dots = `primary`, empty = `track` ring. Beside it, in `caption`: "1 miss allowed". Never "0 lives left".
+**Empty state** (`EmptyState`): a simple line drawing in token colours (an open journal page for Home, a small shelf for Completed) with a line of copy, in both themes.
+
+**Detail**, top to bottom: the header (back, `HabitIcon`, name, Edit) with the *why* and the identity sentence under it in `why` style; the open period (Today / This week / This month) with "+", what is left, the bar and that period's entries, edited and deleted in place (delete keeps the Undo snackbar); the levels; Next level; History (the calendar); and the streak row at the end ("Streak 6 days" left, "Best 12 days" right, both muted). Fixed habits have no levels and keep their total or streak view.
+
+**Level staircase (Detail)**: horizontal steps that rise left to right (they descend for cut down). Passed steps: `primarySoft`. Current step: `primary` with a dot on top. Future steps: `track`. Above it, "Started Nov 2" on the left and "Level 2 / 5" on the right. Each step is labeled with its target in `caption`, the current one emphasised. No "You are here" caption.
+
+**Next-level meter**: the "Next level" header with "4 / 14 good days" on the right, a thin segmented bar (one segment per needed good period, filled `primary`, empty `track`), and one plain sentence: "10 more good days and you move up to 18 min. Missing one day won't reset this." A used miss, a counter reset and a level drop read in that same sentence ("Miss used, today counts. 10 more good days to 18 min."). No dots, no separate miss card, never "0 lives left".
 
 **Calendar (Detail)**: 7 columns, cells ≥ 44dp, swipe between months, with month arrows as an accessible alternative to swiping.
 
@@ -136,9 +144,11 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Only bottom sheets an
 
 Tapping a day opens a bottom sheet with that day's entries (edit, delete, add for backfill).
 
-**Create/Edit form**: every field has a visible label above it, never placeholder-only. Kind/measure/period use segmented controls. On edit they're shown read-only (`surfaceSunken` background, Lucide `lock` glyph, and the caption "To change this, create a new habit."), not greyed-out controls that look broken. Validate on blur and show errors directly under the field, in kind words. The **Preview** box (`surfaceSunken`, `md` radius) updates live. The implementation-intention sentence appears in the `why` style.
+**Create/Edit form**: four grouped cards: **About** (Icon and Name, both required, then Why), **Goal** (Kind, Measure, **Counting** for count habits (required), the period, the kind's amounts, Start at, Preview), **Identity** (a fixed "I am someone who" start; the person types the rest) and **Reminder** (a No / Yes switch). The icon picker shows one row of icons suggested from the name, plus More for the full curated set. A habit saved before icons and units existed opens with "?" and, if it counts, an empty Counting field; Save asks for both before it saves. Every field has a visible label above it, never placeholder-only; text inputs carry example placeholders ("e.g. pages, sessions"). Kind/measure/period use segmented controls. On edit they're shown read-only (`surfaceSunken` background, Lucide `lock` glyph, and the caption "To change this, create a new habit."), not greyed-out controls that look broken. Validate on blur and show errors directly under the field, in kind words. Required marks and field errors use the `error` token, never `danger`. The **Preview** box (`surfaceSunken`, `md` radius) updates live. The implementation-intention sentence appears in the `why` style.
 
 **Bottom sheets** (day entries, amount entry, level-up): `lg` top radius, a drag handle, and the primary action in the thumb zone.
+
+**Completed**: segmented tabs **Completed / Archived**, each with its list and an `EmptyState` (the shelf) when empty. Cards keep the `HabitIcon`, the *why* in italics, the journey line, and Restart or Restore.
 
 ## 6. Motion and haptics
 
@@ -162,7 +172,7 @@ Kind, specific, and quiet. The *why* appears at the moments people are most like
 
 | Situation | Do | Don't |
 |---|---|---|
-| After a miss | "Missed yesterday. Today keeps your streak alive. *So I finally finish the books I buy.*" | "You broke your streak!" / "Don't give up!!" |
+| After a miss | "Miss used, today counts. 10 more good days to 18 min." | "You broke your streak!" / "Don't give up!!" |
 | Cut-down slip | "Logged. Still well under last month. *Why: I want clear mornings.*" | "Oops, over the limit ❌" |
 | Two misses (counter reset) | "Fresh start on this level. One good day gets you going." | "Progress lost." |
 | Level drop | "Stepping back to 12 min for now. Small steps still count." | "Demoted." |
@@ -174,10 +184,10 @@ Kind, specific, and quiet. The *why* appears at the moments people are most like
 
 ## 8. Anti-patterns (do NOT use)
 
-- ❌ Red or alarm styling for misses or slips (`danger` is for Delete only).
+- ❌ Red or alarm styling for misses or slips (`danger` is for Delete only; `error` is for required marks and field errors).
 - ❌ Showing the *why* on home cards (clutter, spec §8.1).
 - ❌ Color-only state: pace, hit/miss, and done always have a shape or text too.
-- ❌ Emoji as structural icons (tabs, actions). Habit emoji as user content are fine.
+- ❌ Emoji as icons, structural or for habits. Habits use line icons from the curated set.
 - ❌ Raw hex or ad-hoc font sizes in components. Use tokens.
 - ❌ Placeholder-only inputs, or errors shown only at the top of the form.
 - ❌ Greyed-out controls with no explanation for read-only fields.
