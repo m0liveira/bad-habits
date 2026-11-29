@@ -283,27 +283,27 @@ Reload the dev build first (`npx expo start --dev-client -c`, then shake → Rel
 
 Reload the dev build first (`npx expo start --dev-client -c`, then shake → Reload). Have at least one existing Build up habit with an identity, so Edit can be checked too.
 
-- [ ] Four cards top to bottom: **ABOUT** (Icon, Name, Why), **GOAL** (Kind, Measure, Counting for Count, Every, the amounts, Start at, Preview), **IDENTITY**, **REMINDER**; no scroll bar while scrolling (not checked)
+- [x] Four cards top to bottom: **ABOUT** (Icon, Name, Why), **GOAL** (Kind, Measure, Counting for Count, Every, the amounts, Start at, Preview), **IDENTITY**, **REMINDER**; no scroll bar while scrolling (pass)
   - **How:** tap "+" on Home and scroll the whole form slowly. Check in Light and in Dark (Settings → Theme).
-- [ ] Header: **Cancel** in muted grey on the left, the title in the middle, **Save** in green on the right, visibly larger than before; there is no save bar at the bottom (not checked)
+- [x] Header: **Cancel** in muted grey on the left, the title in the middle, **Save** in green on the right, visibly larger than before; there is no save bar at the bottom (pass)
   - **How:** look at the top of the new-habit form.
-- [ ] Required marks and errors: Icon, Name, Counting and the amount fields carry a small soft-red dot; tapping **Save** on an empty form shows the messages in the same soft red with soft-red field borders, clearly different from the strong red **Delete** button in Edit (not checked)
+- [x] Required marks and errors: Icon, Name, Counting and the amount fields carry a small soft-red dot; tapping **Save** on an empty form shows the messages in the same soft red with soft-red field borders, clearly different from the strong red **Delete** button in Edit (pass)
   - **How:** open a new habit and tap **Save** straight away; then open Edit on a habit and compare with **Delete** at the bottom.
-- [ ] Icon picker: a "?" tile stands selected first; typing "Read" brings the book first, "Drink water" the water drop; tapping a tile turns it green with a white icon and the "?" goes away; **More** (…) opens the full grid of about 40 icons and the chevron closes it (not checked)
+- [x] Icon picker: a "?" tile stands selected first; typing "Read" brings the book first, "Drink water" the water drop; tapping a tile turns it green with a white icon and the "?" goes away; **More** (…) opens the full grid of about 40 icons and the chevron closes it (pass)
   - **How:** in the Name field type "Read", then clear it and type "Drink water", watching the row change as you type. Tap **More**, pick a flower, close it.
-- [ ] Counting: choosing **Count** shows "Counting" with the placeholder "e.g. pages, sessions" between Measure and Every; saving it empty says "Say what you are counting, like pages." (not checked)
+- [x] Counting: choosing **Count** shows "Counting" with the placeholder "e.g. pages, sessions" between Measure and Every; saving it empty says "Say what you are counting, like pages." (pass)
   - **How:** pick Measure → Count, leave Counting empty and tap **Save**.
-- [ ] Identity: "I am someone who" sits fixed inside the field in muted text, with "reads every day" as the placeholder; after saving, Detail shows the whole sentence; editing that habit shows only the rest; an older identity that does not start with "I am someone who" is shown whole and saved unchanged unless edited (not checked)
+- [x] Identity: "I am someone who" sits fixed inside the field in muted text, with "reads every day" as the placeholder; after saving, Detail shows the whole sentence; editing that habit shows only the rest; an older identity that does not start with "I am someone who" is shown whole and saved unchanged unless edited (pass)
   - **How:** type "reads every day", save, open the habit; then Edit it. For the older case, use a habit created before this round with a free-text identity.
-- [ ] Start at slider: a taller track and a big round thumb; the bubble above it reads e.g. "30% · 9 pages" (or "20% · 6 min") and follows the thumb; at 10% and at 100% the bubble stays fully on screen and its little arrow still points at the thumb; dragging feels right (the thumb is under your finger at both ends) (not checked)
+- [x] Start at slider: a taller track and a big round thumb; the bubble above it reads e.g. "30% · 9 pages" (or "20% · 6 min") and follows the thumb; at 10% and at 100% the bubble stays fully on screen and its little arrow still points at the thumb; dragging feels right (the thumb is under your finger at both ends) (pass)
   - **How:** Build up, Count, Counting "pages", Final goal 30; drag the slider to both ends and back. With TalkBack on, the slider still reads "Start at, 30% → 9/day" and swipe up/down changes it.
-- [ ] Reminder reads **No / Yes** (No first); choosing Yes shows At, Days, When and where below as before (not checked)
+- [x] Reminder reads **No / Yes** (No first); choosing Yes shows At, Days, When and where below as before (pass)
   - **How:** look at the Reminder card and switch it on.
-- [ ] Keyboard still lifts fields: focusing Name, Counting, the amounts, the identity and the reminder time keeps the field above the keyboard (not checked)
+- [x] Keyboard still lifts fields: focusing Name, Counting, the amounts, the identity and the reminder time keeps the field above the keyboard (pass)
   - **How:** tap each field in turn, including the reminder fields at the bottom.
-- [ ] Delete: in Edit, **Delete** opens the app's own dialog "Delete this habit?" with **Cancel** and a red **Delete**; Cancel, a tap outside and Android Back all close it and keep the habit; **Delete** removes it and goes Home. With TalkBack on, focus lands on the dialog title when it opens (not checked)
+- [x] Delete: in Edit, **Delete** opens the app's own dialog "Delete this habit?" with **Cancel** and a red **Delete**; Cancel, a tap outside and Android Back all close it and keep the habit; **Delete** removes it and goes Home. With TalkBack on, focus lands on the dialog title when it opens (pass)
   - **How:** Edit a throwaway habit, tap **Delete**, try Cancel, outside, Back, then Delete.
-- [ ] Font scale 1.3x: the icon row wraps, the identity's typed part drops under "I am someone who" instead of squeezing, the dialog's buttons wrap instead of overflowing (not checked)
+- [x] Font scale 1.3x: the icon row wraps, the identity's typed part drops under "I am someone who" instead of squeezing, the dialog's buttons wrap instead of overflowing (pass)
   - **How:** Font size at 130% (see Phone setup), then repeat the form and the delete dialog.
 
 ### iOS smoke (Expo Go)
