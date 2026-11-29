@@ -51,4 +51,4 @@ All habit state is recomputed from history. The pure TypeScript **domain engine*
 - [Design spec](docs/superpowers/specs/2026-11-26-bad-habits-design.md)
 - [Phase 1 plan](docs/superpowers/plans/2026-11-26-bad-habits-phase-1.md)
 - [Design system](design-system/bad-habits/MASTER.md)
-- [Device verification checklist](docs/verification/phase-1-device-checklist.md)
+- [Device verification checklists](docs/verification/README.md)

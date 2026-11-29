@@ -79,6 +79,6 @@ Rules the code relies on:
 ## Working conventions
 
 - **Android first:** the author verifies on a Google Pixel. iOS must build via EAS and run in Expo Go. No app-store release in phase 1.
-- Device and visual checks that need the author's phone are collected in `docs/verification/phase-1-device-checklist.md`.
+- Device and visual checks that need the author's phone live in `docs/verification/`, one file per branch (`<branch-name>.md`, slashes as dashes) indexed in `docs/verification/README.md`, which also holds the shared phone setup. A new feature branch adds its own checklist file instead of editing another branch's.
 - Use `npx expo install` for Expo-managed packages so versions match the SDK (currently SDK 58, TypeScript 6).
 - Line endings are LF (`.gitattributes` at the repo root).
