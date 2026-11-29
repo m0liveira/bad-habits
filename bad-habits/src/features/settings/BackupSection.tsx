@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { previousData, pickBackup } from '@/backup/backupService';
 import type { BackupFile } from '@/backup/backupFile';
+import { todayISO } from '@/lib/clock';
 import { formatISODate } from '@/lib/format';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -21,7 +22,8 @@ interface Previous {
   file: BackupFile;
 }
 
-const dateOf = (iso: string) => formatISODate(iso.slice(0, 10), { month: 'short', day: 'numeric' });
+const dateOf = (iso: string) =>
+  formatISODate(todayISO(new Date(iso)), { month: 'short', day: 'numeric' });
 
 /** Export, import and restore-previous-data, with a typed confirmation before anything is replaced. */
 export function BackupSection() {

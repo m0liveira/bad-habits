@@ -91,4 +91,16 @@ describe('Backup section', () => {
     expect(await screen.findByRole('button', { name: 'Restore previous data' })).toBeTruthy();
     expect(screen.getByText('Saved Nov 20')).toBeTruthy();
   });
+
+  it("shows the export date on the phone's calendar, not UTC", async () => {
+    await setup();
+    // 23:30 local on Nov 29 is already Nov 30 in UTC for any zone west of Greenwich.
+    const exportedAt = new Date(2026, 10, 29, 23, 30).toISOString();
+    mocked.pickBackup.mockResolvedValue({
+      ...okResult,
+      summary: { ...okResult.summary, exportedAt },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
+    expect(await screen.findByText(/exported Nov 29/)).toBeTruthy();
+  });
 });
