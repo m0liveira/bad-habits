@@ -258,6 +258,27 @@ Reload the dev build first (`npx expo start --dev-client -c`, then shake → Rel
 - [ ] iOS (Expo Go): VoiceOver reaches the card and its log button as two separate items (card label as above, then "Log an amount for Read. …"), and double-tapping the button logs without opening the habit (not tested)
   - **How:** on the iPhone, Settings → Accessibility → VoiceOver on (or triple-click the side button if the shortcut is set), open Home in Expo Go and swipe right through the first card.
 
+### Polish round: Detail (development build; light and dark)
+
+Reload the dev build first (`npx expo start --dev-client -c`, then shake → Reload). Have at least: one daily Build up habit with a why and an identity and a few good days, one weekly habit, one daily Cut down habit and one Fixed habit.
+
+- [ ] Order top to bottom: back, icon, name, Edit; the why and the identity in muted italics; **TODAY** (or **THIS WEEK** / **THIS MONTH**); "STARTED NOV 2" left and "LEVEL 2 / 5" right over the steps; **NEXT LEVEL**; **HISTORY**; the streak row last
+  - **How:** open the daily Build up habit and scroll from top to bottom. A habit without a why or identity shows no empty line under the name.
+- [ ] Fixing a mistaken entry: today's entries are listed in the Today box (time · amount, a field and a bin); changing a value and leaving the field saves it; the bin removes the entry and shows **Undo**, which brings it back
+  - **How:** log 6 min on the habit with "+", then change the entry's field to 9 and tap outside it: the bar and "9 / … min" update. Tap the bin, then **Undo**. On the weekly habit the entries of the whole week are listed, each with its date.
+- [ ] Staircase colours: passed levels light green, the current level dark green with a dot on top (ringed in the page colour), future levels the track colour; no "You are here" text; the value under the current step darker and semibold. Cut Down still descends left to right
+  - **How:** look at the Build up habit at level 2 or higher, then the Cut Down habit. Check in Light and in Dark (Settings → Theme).
+- [ ] Next level: "4 / 14 GOOD DAYS" on the right, a thin bar with one segment per good day needed (filled up to the count), and the sentence "10 more good days and you move up to 18 min. Missing one day won't reset this." (weeks / months on those habits; "… and you finish." on the last level). No separate miss card any more
+  - **How:** compare with the habit's real numbers. A Fixed habit shows its total or streak view instead, with no Next level.
+- [ ] After a miss the sentence folds it in: "Miss used, today counts. 10 more good days to 18 min."; after two misses "Fresh start on this level. One good day gets you going."; after a level drop "Stepping back to 6 min for now. Small steps still count."
+  - **How:** use a habit that missed yesterday (or wait a day without logging), then open it.
+- [ ] Streak row at the end: "Streak 6 days" left, "Best 12 days" right, both muted
+  - **How:** scroll to the bottom; the row clears the floating navbar.
+- [ ] Font scale 1.3x: the header, the Today box with entries, the step values and the next-level sentence wrap without clipping
+  - **How:** Font size at 130% (see Phone setup), then open the habit.
+- [ ] TalkBack reads the current step as "Level 2: 12 min, you are here", the other steps as "Level 1: 6 min", and the segment bar as "4 of 14 good days toward the next level"
+  - **How:** turn TalkBack on and swipe right through the Levels and Next level sections.
+
 ### iOS smoke (Expo Go)
 
 - [ ] Reminders schedule and appear; the action buttons may open the app and log there (accepted per spec §3) (not checked)

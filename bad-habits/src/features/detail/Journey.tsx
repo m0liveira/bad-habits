@@ -6,6 +6,7 @@ import { formatAmount, formatISODate } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ProgressBar } from '@/ui/ProgressBar';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { Text } from '@/ui/Text';
 import { Staircase } from './Staircase';
 import { useStreakText } from './StreakRow';
@@ -17,7 +18,7 @@ const LEFT_KEYS = {
 } as const;
 
 /**
- * Where the habit has got to. Levelled habits show the staircase and "Started Nov 5 · level 2 of 5".
+ * Where the habit has got to. Levelled habits show "Started Nov 5" and "Level 2 / 5" over the staircase.
  * Fixed habits show overall progress toward the final total, or the streak when endless.
  */
 export function Journey(p: { habit: Habit; state: HabitState; currency: AppSettings['currency'] }) {
@@ -28,21 +29,21 @@ export function Journey(p: { habit: Habit; state: HabitState; currency: AppSetti
   const started = formatISODate(state.startedOn, { month: 'short', day: 'numeric' });
   if (state.kind !== 'fixed') {
     return (
-      <View style={{ gap: space.md }}>
-        <Staircase state={state} currency={currency} />
-        <Text variant="caption" color="inkMuted" numeric>
-          {t('detail.started', {
-            date: started,
+      <View>
+        <SectionHeader
+          title={t('detail.startedOn', { date: started })}
+          trailing={t('detail.levelOf', {
             level: state.levelIndex + 1,
             total: state.ladder.length,
           })}
-        </Text>
+        />
+        <Staircase state={state} currency={currency} />
       </View>
     );
   }
   const fmt = (n: number) => formatAmount(n, state.measure, currency);
   const { finalTotal } = state;
-  let summary: string = t('detail.endlessStreak', { value: streakText(state.streak.current) });
+  let summary: string = t('detail.streak', { value: streakText(state.streak.current) });
   if (finalTotal !== null) {
     const left = periodsLeft(finalTotal - state.cumulativeTotal, state.currentTarget);
     const total = fmt(state.cumulativeTotal);
@@ -69,7 +70,7 @@ export function Journey(p: { habit: Habit; state: HabitState; currency: AppSetti
         {summary}
       </Text>
       <Text variant="caption" color="inkMuted">
-        {t('detail.startedOnly', { date: started })}
+        {t('detail.startedOn', { date: started })}
       </Text>
     </View>
   );

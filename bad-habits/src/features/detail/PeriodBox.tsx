@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Period } from '@/domain/types';
@@ -10,15 +11,23 @@ import { SectionHeader } from '@/ui/SectionHeader';
 import { Text } from '@/ui/Text';
 
 const TITLE_KEYS = {
-  day: 'detail.periodDay',
-  week: 'detail.periodWeek',
-  month: 'detail.periodMonth',
+  day: 'detail.today',
+  week: 'detail.thisWeek',
+  month: 'detail.thisMonth',
 } as const;
 
-/** The open period: progress, its status line and (unless read only) the log button. */
-export function PeriodBox(p: { model: CardModel; period: Period; onLog?: () => void }) {
+/**
+ * The open period: progress, its status line, (unless read only) the log button, and below a
+ * hairline the `children`, the period's entries.
+ */
+export function PeriodBox(p: {
+  model: CardModel;
+  period: Period;
+  onLog?: () => void;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
-  const { space } = useTheme();
+  const { colors, space } = useTheme();
   const { model } = p;
   return (
     <View>
@@ -52,6 +61,19 @@ export function PeriodBox(p: { model: CardModel; period: Period; onLog?: () => v
             />
           ) : null}
         </View>
+        {p.children ? (
+          <View
+            style={{
+              gap: space.md,
+              marginTop: space.md,
+              paddingTop: space.md,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+            }}
+          >
+            {p.children}
+          </View>
+        ) : null}
       </Card>
     </View>
   );

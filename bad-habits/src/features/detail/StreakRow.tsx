@@ -11,18 +11,18 @@ export function useStreakText(period: Period): (count: number) => string {
   return (count) => streakLength(period, count, t);
 }
 
-/** "Current streak 4 days · Best 7 days". */
+/** "Streak 4 days" left and "Best 7 days" right, both muted, at the end of Detail. */
 export function StreakRow(p: { period: Period; current: number; best: number }) {
   const { t } = useTranslation();
   const { space } = useTheme();
   const text = useStreakText(p.period);
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-      <Text variant="label" numeric style={{ flexShrink: 1 }}>
-        {t('detail.currentStreak', { value: text(p.current) })}
+      <Text variant="caption" color="inkMuted" numeric style={{ flexShrink: 1 }}>
+        {t('detail.streak', { value: text(p.current) })}
       </Text>
-      <Text variant="label" color="inkMuted" numeric style={{ flexShrink: 1 }}>
-        {t('detail.bestStreak', { value: text(p.best) })}
+      <Text variant="caption" color="inkMuted" numeric style={{ flexShrink: 1 }}>
+        {t('detail.best', { value: text(p.best) })}
       </Text>
     </View>
   );

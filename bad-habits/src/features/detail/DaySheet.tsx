@@ -83,6 +83,7 @@ export function DaySheet(p: {
               measure={measure}
               currency={currency}
               label={label}
+              input={BottomSheetTextInput}
               onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
               onDelete={() => remove([entry])}
             />

@@ -52,23 +52,52 @@ describe('DetailScreen', () => {
     await renderWithProviders(<DetailScreen habitId="read" />, { store });
     expect(screen.getByText(WHY)).toBeTruthy();
     expect(screen.getByText('I am a reader')).toBeTruthy();
-    expect(screen.getByText('Started Nov 20 · level 1 of 5')).toBeTruthy();
-    expect(screen.getByText('You are here')).toBeTruthy();
+    expect(screen.getByText('Started Nov 20')).toBeTruthy();
+    expect(screen.getByText('Level 1 / 5')).toBeTruthy();
+    expect(screen.getByLabelText('Level 1: 6 min, you are here')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Read' })).toBeTruthy();
     expect(screen.getByTestId('habit-icon-book-open', { hidden: true })).toBeTruthy();
   });
 
-  it('reads level 2 of 5 after the first level-up', async () => {
+  it('shows sections in the agreed order', async () => {
+    const store = storeWith(
+      { createdOn: '2026-11-20', why: 'Why text' },
+      {},
+      dailyLogs('2026-11-20', '2026-11-25', 6),
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    const text = JSON.stringify(screen.toJSON());
+    const order = ['Why text', 'Today', 'Started Nov 20', 'Next level', 'History', 'Streak 6 days'];
+    const at = order.map((s) => text.indexOf(`"${s}"`));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  it('drops You are here and the separate miss card', async () => {
+    const store = storeWith(
+      { createdOn: '2026-11-05' },
+      {},
+      dailyLogs('2026-11-05', '2026-11-24', 30),
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.queryByText('You are here')).toBeNull();
+    expect(screen.queryByText('1 miss allowed')).toBeNull();
+    expect(screen.queryByText('Missed yesterday. Today keeps your streak alive.')).toBeNull();
+    expect(screen.getAllByText(WHY).length).toBe(1);
+  });
+
+  it('reads level 2 / 5 after the first level-up', async () => {
     const store = storeWith(
       { createdOn: '2026-11-05' },
       {},
       dailyLogs('2026-11-05', '2026-11-25', 30),
     );
     await renderWithProviders(<DetailScreen habitId="read" />, { store });
-    expect(screen.getByText('Started Nov 5 · level 2 of 5')).toBeTruthy();
+    expect(screen.getByText('Started Nov 5')).toBeTruthy();
+    expect(screen.getByText('Level 2 / 5')).toBeTruthy();
   });
 
-  it('labels the next-level meter with the good days so far', async () => {
+  it('counts the good days toward the next level and explains them', async () => {
     // Good 8-25: the 14th good day (Nov 21) levels up, four more follow.
     const store = storeWith(
       { createdOn: '2026-11-08' },
@@ -76,42 +105,30 @@ describe('DetailScreen', () => {
       dailyLogs('2026-11-08', '2026-11-25', 30),
     );
     await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByText('4 / 14 good days')).toBeTruthy();
     expect(screen.getByLabelText('4 of 14 good days toward the next level')).toBeTruthy();
-    expect(screen.getByText('1 miss allowed')).toBeTruthy();
+    expect(screen.getAllByTestId('meter-segment-filled')).toHaveLength(4);
+    expect(screen.getAllByTestId('meter-segment-empty')).toHaveLength(10);
+    expect(
+      screen.getByText(
+        "10 more good days and you move up to 18 min. Missing one day won't reset this.",
+      ),
+    ).toBeTruthy();
   });
 
-  it('shows the kind note with the why after a closed miss', async () => {
-    const store = storeWith(
-      { createdOn: '2026-11-05' },
-      {},
-      dailyLogs('2026-11-05', '2026-11-24', 30),
-    );
-    await renderWithProviders(<DetailScreen habitId="read" />, { store });
-    expect(screen.getByText('Missed yesterday. Today keeps your streak alive.')).toBeTruthy();
-    expect(screen.getAllByText(WHY).length).toBe(2);
-  });
-
-  it('says the allowed miss is used instead of hiding it', async () => {
-    const store = storeWith(
-      { createdOn: '2026-11-05' },
-      {},
-      dailyLogs('2026-11-05', '2026-11-24', 30),
-    );
-    await renderWithProviders(<DetailScreen habitId="read" />, { store });
-    expect(screen.getByText('Miss used. Today counts.')).toBeTruthy();
-    expect(screen.queryByText('1 miss allowed')).toBeNull();
-  });
-
-  it('uses the week wording for the used miss on a weekly habit', async () => {
+  it('folds the used miss into the next-level sentence on a weekly habit', async () => {
     const store = storeWith({ createdOn: '2026-11-02', period: 'week' }, { finalGoal: 300 }, [
       makeLog('2026-11-04', 60),
       makeLog('2026-11-10', 60),
     ]);
     await renderWithProviders(<DetailScreen habitId="read" />, { store });
-    expect(screen.getByText('Miss used. This week counts.')).toBeTruthy();
+    expect(screen.getByText('This week')).toBeTruthy();
+    expect(
+      screen.getByText('Miss used, this week counts. 2 more good weeks to 120 min.'),
+    ).toBeTruthy();
   });
 
-  it('shows the fresh-start note after the counter resets', async () => {
+  it('shows the fresh-start sentence after the counter resets', async () => {
     const store = storeWith(
       { createdOn: '2026-11-05' },
       {},
@@ -121,11 +138,9 @@ describe('DetailScreen', () => {
     expect(
       screen.getByText('Fresh start on this level. One good day gets you going.'),
     ).toBeTruthy();
-    expect(screen.getAllByText(WHY).length).toBe(2);
-    expect(screen.queryByText('1 miss allowed')).toBeNull();
   });
 
-  it('names the lower target after a level drop instead of streak wording', async () => {
+  it('names the lower target after a level drop', async () => {
     const store = storeWith(
       { createdOn: '2026-11-05' },
       {},
@@ -135,7 +150,42 @@ describe('DetailScreen', () => {
     expect(
       screen.getByText('Stepping back to 6 min for now. Small steps still count.'),
     ).toBeTruthy();
-    expect(screen.queryByText('Missed yesterday. Today keeps your streak alive.')).toBeNull();
+  });
+
+  it('edits and deletes today’s entries in place', async () => {
+    const store = storeWith({}, {}, [makeLog('2026-11-26', 6)]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    const field = screen.getByLabelText('Edit entry 6 min');
+    await fireEvent.changeText(field, '9');
+    await fireEvent(field, 'blur');
+    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
+    await fireEvent.press(screen.getByLabelText('Delete entry 9 min'));
+    expect(store.getState().bundles.read.logs).toEqual([]);
+    expect(screen.queryByLabelText('Delete entry 9 min')).toBeNull();
+    expect(screen.getByText('Undo')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
+  });
+
+  it('lists only the open period’s entries', async () => {
+    const store = storeWith({ createdOn: '2026-11-20' }, {}, [
+      makeLog('2026-11-25', 7),
+      makeLog('2026-11-26', 5),
+    ]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByLabelText('Edit entry 5 min')).toBeTruthy();
+    expect(screen.queryByLabelText('Edit entry 7 min')).toBeNull();
+  });
+
+  it('shows the streak and best at the end', async () => {
+    const store = storeWith(
+      { createdOn: '2026-11-20' },
+      {},
+      dailyLogs('2026-11-20', '2026-11-25', 6),
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByText('Streak 6 days')).toBeTruthy();
+    expect(screen.getByText('Best 6 days')).toBeTruthy();
   });
 
   it('moves the calendar with the month arrows', async () => {
@@ -208,10 +258,11 @@ describe('DetailScreen', () => {
   });
 
   it('hides Edit and the log button when read only', async () => {
-    const store = storeWith({}, {});
+    const store = storeWith({}, {}, [makeLog('2026-11-26', 6)]);
     await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store });
     expect(screen.queryByLabelText('Edit')).toBeNull();
     expect(screen.queryByTestId('detail-log')).toBeNull();
+    expect(screen.queryByLabelText(/^(Edit|Delete) entry/)).toBeNull();
     expect(screen.getByText(WHY)).toBeTruthy();
   });
 
@@ -237,6 +288,7 @@ describe('DetailScreen', () => {
     await renderWithProviders(<DetailScreen habitId="read" />, { store });
     expect(screen.getByText('€640 of €2,000 · ~14 weeks left')).toBeTruthy();
     expect(screen.queryByTestId('step-0')).toBeNull();
+    expect(screen.queryByText('Next level')).toBeNull();
   });
 
   it('renders the not-found state for a missing habit and when it is deleted', async () => {

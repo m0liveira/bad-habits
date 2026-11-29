@@ -9,13 +9,16 @@ import { useMotion } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 
 const STAGGER_MS = 60;
+const DOT_RING = 3;
 const MAX_TOTAL_MS = 900;
 
 /**
  * The levels as steps: they rise left to right for build up and descend for cut down.
- * Past steps are `primary`, the current step adds a 2dp `ink` outline and a caption,
- * future steps are `track`. With `animate` the steps fade in one after another (60ms apart,
- * within 900ms in all); reduced motion gives one short crossfade for every step.
+ * Passed steps are `primarySoft`, the current step is `primary` with a dot on top (a `bg`
+ * ring), future steps are `track`. The value under each step is muted, the current one in
+ * ink and semibold; TalkBack reads the current step as "you are here". With `animate` the
+ * steps fade in one after another (60ms apart, within 900ms in all); reduced motion gives one
+ * short crossfade for every step.
  */
 export function Staircase(p: {
   state: HabitState;
@@ -26,8 +29,9 @@ export function Staircase(p: {
   const { t } = useTranslation();
   const { colors, radius, space } = useTheme();
   const { ladder, levelIndex, kind, measure } = p.state;
+  const dot = space.md + 2 * DOT_RING;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingTop: dot }}>
       {ladder.map((target, i) => {
         const here = i === levelIndex;
         const rank = kind === 'cut_down' ? ladder.length - 1 - i : i;
@@ -56,19 +60,38 @@ export function Staircase(p: {
                 alignSelf: 'stretch',
                 height: space['2xl'] + rank * space.lg,
                 borderRadius: radius.sm,
-                backgroundColor: i <= levelIndex ? colors.primary : colors.track,
-                borderWidth: here ? 2 : 0,
-                borderColor: colors.ink,
+                backgroundColor: here
+                  ? colors.primary
+                  : i < levelIndex
+                    ? colors.primarySoft
+                    : colors.track,
               }}
-            />
-            <Text variant="caption" numeric style={{ textAlign: 'center' }}>
+            >
+              {here ? (
+                <View
+                  testID="step-dot"
+                  style={{
+                    position: 'absolute',
+                    top: -(dot - DOT_RING),
+                    alignSelf: 'center',
+                    width: dot,
+                    height: dot,
+                    borderRadius: radius.pill,
+                    borderWidth: DOT_RING,
+                    borderColor: colors.bg,
+                    backgroundColor: colors.primary,
+                  }}
+                />
+              ) : null}
+            </Animated.View>
+            <Text
+              variant="caption"
+              color={here ? 'ink' : 'inkMuted'}
+              numeric
+              style={[{ textAlign: 'center' }, here ? { fontWeight: '600' } : null]}
+            >
               {text}
             </Text>
-            {here ? (
-              <Text variant="caption" color="inkMuted" style={{ textAlign: 'center' }}>
-                {t('detail.here')}
-              </Text>
-            ) : null}
           </View>
         );
       })}

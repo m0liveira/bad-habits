@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react-native';
 import { revisionInEffect } from '@/domain/engine';
 import type { ISODate, LogEntry } from '@/domain/types';
 import { useLogAction } from '@/features/logging/useLogAction';
+import { amountLabel, formatISODate } from '@/lib/format';
 import { LevelUpSheet } from '@/features/moments/LevelUpSheet';
 import { toCardModel } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
@@ -17,10 +18,11 @@ import { SectionHeader } from '@/ui/SectionHeader';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
+import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Calendar } from './Calendar';
+import { DayEntryRow } from './DayEntryRow';
 import { DaySheet } from './DaySheet';
 import { Journey } from './Journey';
-import { missNote } from './missNote';
 import { NextLevelMeter } from './NextLevelMeter';
 import { PeriodBox } from './PeriodBox';
 import { StreakRow } from './StreakRow';
@@ -28,13 +30,15 @@ import { StreakRow } from './StreakRow';
 let deleteSeq = 0;
 
 /**
- * The habit's story: why, journey, next level, this period, calendar and streaks.
+ * The habit's story, top to bottom: header with why and identity, this period with its
+ * entries (edit and delete in place), levels, next level, history calendar and streaks.
  * `openAmount` starts with the amount entry open (a tap on a reminder without a one-tap action).
  */
 export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmount?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { colors, radius, size, space } = useTheme();
+  const { colors, size, space } = useTheme();
+  const bottomSpace = useBottomSpace();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
@@ -55,6 +59,18 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
         : null,
     [habit, state, revisions, today, t, currency],
   );
+  const range = state?.current?.range;
+  const periodEntries = useMemo(
+    () =>
+      range && logs
+        ? logs
+            .filter((l) => l.date >= range.start && l.date <= range.end)
+            .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
+        : [],
+    [logs, range],
+  );
+  const onDeleted = (entries: LogEntry[]) =>
+    setDeleted((d) => ({ id: ++deleteSeq, entries: [...(d?.entries ?? []), ...entries] }));
 
   const back = (
     <Touchable
@@ -75,7 +91,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
     );
   }
 
-  const note = missNote(state, today, t, currency);
+  const showEntries = !p.readOnly && habit.measure !== 'check' && periodEntries.length > 0;
 
   return (
     <Screen>
@@ -83,57 +99,71 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
         contentContainerStyle={{
           gap: space['2xl'],
           paddingTop: space.sm,
-          paddingBottom: space['2xl'],
+          paddingBottom: bottomSpace,
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          {back}
-          <HabitIcon icon={habit.icon} />
-          <Text variant="title" numberOfLines={2} accessibilityRole="header" style={{ flex: 1 }}>
-            {habit.name}
-          </Text>
-          {p.readOnly ? null : (
-            <Touchable
-              accessibilityRole="button"
-              accessibilityLabel={t('detail.edit')}
-              onPress={() => router.push(`/habit/${habit.id}/edit`)}
-              style={{ alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text color="primary" variant="label">
-                {t('detail.edit')}
-              </Text>
-            </Touchable>
-          )}
-        </View>
-        {habit.why || habit.identity ? (
-          <View style={{ gap: space.xs }}>
-            {habit.why ? <Text variant="why">{habit.why}</Text> : null}
-            {habit.identity ? <Text color="inkMuted">{habit.identity}</Text> : null}
+        <View style={{ gap: space.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            {back}
+            <HabitIcon icon={habit.icon} />
+            <Text variant="title" numberOfLines={2} accessibilityRole="header" style={{ flex: 1 }}>
+              {habit.name}
+            </Text>
+            {p.readOnly ? null : (
+              <Touchable
+                accessibilityRole="button"
+                accessibilityLabel={t('detail.edit')}
+                onPress={() => router.push(`/habit/${habit.id}/edit`)}
+                style={{ alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text color="primary" variant="label">
+                  {t('detail.edit')}
+                </Text>
+              </Touchable>
+            )}
           </View>
+          {habit.why || habit.identity ? (
+            <View style={{ gap: space.xs }}>
+              {habit.why ? (
+                <Text variant="why" color="inkMuted">
+                  {habit.why}
+                </Text>
+              ) : null}
+              {habit.identity ? (
+                <Text variant="why" color="inkMuted">
+                  {habit.identity}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+        {model ? (
+          <PeriodBox model={model} period={state.period} onLog={p.readOnly ? undefined : quickLog}>
+            {showEntries
+              ? periodEntries.map((entry) => (
+                  <DayEntryRow
+                    key={entry.id}
+                    entry={entry}
+                    measure={habit.measure}
+                    currency={currency}
+                    label={amountLabel(habit.measure, currency, t)}
+                    day={
+                      state.period === 'day'
+                        ? undefined
+                        : formatISODate(entry.date, { month: 'short', day: 'numeric' })
+                    }
+                    onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
+                    onDelete={() => onDeleted([store.getState().deleteLog(p.habitId, entry.id)])}
+                  />
+                ))
+              : null}
+          </PeriodBox>
         ) : null}
         <Journey habit={habit} state={state} currency={currency} />
-        {state.kind === 'fixed' ? null : <NextLevelMeter state={state} />}
-        {note ? (
-          <View
-            style={{
-              gap: space.xs,
-              padding: space.lg,
-              borderRadius: radius.md,
-              backgroundColor: colors.surfaceSunken,
-            }}
-          >
-            <Text>{note}</Text>
-            {habit.why ? <Text variant="why">{habit.why}</Text> : null}
-          </View>
-        ) : null}
-        {model ? (
-          <PeriodBox
-            model={model}
-            period={state.period}
-            onLog={p.readOnly ? undefined : quickLog}
-          />
-        ) : null}
+        {state.kind === 'fixed' ? null : (
+          <NextLevelMeter state={state} today={today} currency={currency} />
+        )}
         <View>
           <SectionHeader title={t('detail.history')} />
           <Calendar
@@ -155,9 +185,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
             habitId={p.habitId}
             date={selectedDay}
             onClose={() => setSelectedDay(null)}
-            onDeleted={(entries) =>
-              setDeleted((d) => ({ id: ++deleteSeq, entries: [...(d?.entries ?? []), ...entries] }))
-            }
+            onDeleted={onDeleted}
           />
           <Snackbar
             key={deleted?.id}

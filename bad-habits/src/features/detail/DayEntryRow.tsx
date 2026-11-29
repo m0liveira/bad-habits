@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { View, type TextInputProps } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import type { LogEntry, Measure } from '@/domain/types';
 import { readLogAmount } from '@/features/logging/readAmount';
@@ -14,12 +13,17 @@ import { Touchable } from '@/ui/Touchable';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** One logged entry: its time and value, an inline edit field and a delete button. */
+/**
+ * One logged entry: its time (after `day` when given) and value, an inline edit field and a
+ * delete button. `input` swaps the text input, e.g. a sheet-aware one inside a bottom sheet.
+ */
 export function DayEntryRow(p: {
   entry: LogEntry;
   measure: Measure;
   currency: AppSettings['currency'];
   label: string;
+  day?: string;
+  input?: ComponentType<TextInputProps>;
   onEdit(value: number): void;
   onDelete(): void;
 }) {
@@ -45,7 +49,9 @@ export function DayEntryRow(p: {
   return (
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="label" numeric>{`${time} · ${shown}`}</Text>
+        <Text variant="label" numeric>
+          {`${p.day ? `${p.day} ` : ''}${time} · ${shown}`}
+        </Text>
         <Touchable
           accessibilityRole="button"
           accessibilityLabel={t('day.deleteEntry', { value: shown })}
@@ -56,7 +62,7 @@ export function DayEntryRow(p: {
         </Touchable>
       </View>
       <TextField
-        input={BottomSheetTextInput}
+        input={p.input}
         label={p.label}
         accessibilityLabel={t('day.editEntry', { value: shown })}
         value={text}
