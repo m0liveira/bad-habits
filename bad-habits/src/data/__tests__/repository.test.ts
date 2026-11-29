@@ -5,6 +5,7 @@ import Database from 'better-sqlite3';
 import { createRepository, type Repository } from '../repository';
 import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { createExpoLikeTestDb, createTestDb } from '../../../test/testDb';
+import type { BackupData } from '@/backup/backupFile';
 import type { Reminder } from '@/domain/types';
 
 const reminder: Reminder = {
@@ -145,6 +146,112 @@ describe('repository', () => {
 
   it('returns the transaction result', () => {
     expect(repo.transaction(() => 42)).toBe(42);
+  });
+});
+
+describe('replaceAll', () => {
+  const otherData: BackupData = {
+    habits: [
+      makeHabit({ id: 'walk', name: 'Walk', sortOrder: 0 }),
+      makeHabit({ id: 'tea', name: 'Tea', sortOrder: 1 }),
+    ],
+    revisions: [
+      makeRevision({ id: 'rev-walk', habitId: 'walk' }),
+      makeRevision({ id: 'rev-tea', habitId: 'tea' }),
+    ],
+    reminders: [{ ...reminder, habitId: 'tea' }],
+    logs: [makeLog('2026-11-05', 20, 'walk')],
+    decisions: [{ ...makeDecision('archived', '2026-11-20'), habitId: 'tea' }],
+    settings: { 'settings.theme': 'light' },
+  };
+
+  function seedOld(r: Repository) {
+    r.createHabit(makeHabit({ id: 'habit-1' }), makeRevision(), reminder);
+    r.addLog(makeLog('2026-11-02', 10));
+    r.addDecision(makeDecision('completed', '2026-11-20'));
+    r.setSetting('notifications.handled', ['x']);
+    r.setSetting('notifications.askedOnFirstLaunch', true);
+    r.setSetting('settings.theme', 'dark');
+    r.setSetting('settings.currency', 'BRL');
+    r.setSetting('ack.habit-1', { levelUpsSeen: 2, finishSeen: true });
+  }
+
+  it('replaces everything but keeps phone bookkeeping settings', () => {
+    const r = repo;
+    seedOld(r);
+    r.replaceAll(otherData);
+    expect(r.getSetting('notifications.handled')).toEqual(['x']);
+    expect(r.getSetting('notifications.askedOnFirstLaunch')).toBe(true);
+    expect(r.getSetting('settings.theme')).toBe('light');
+    expect(r.getSetting('settings.currency')).toBeUndefined();
+    expect(r.getSetting('ack.habit-1')).toBeUndefined();
+    expect(r.loadAll().map((b) => b.habit.id)).toEqual(otherData.habits.map((h) => h.id));
+    expect(r.loadAll()).toEqual([
+      {
+        habit: otherData.habits[0],
+        revisions: [otherData.revisions[0]],
+        logs: otherData.logs,
+        decisions: [],
+        reminder: null,
+      },
+      {
+        habit: otherData.habits[1],
+        revisions: [otherData.revisions[1]],
+        logs: [],
+        decisions: otherData.decisions,
+        reminder: otherData.reminders[0],
+      },
+    ]);
+  });
+
+  it('never overwrites phone bookkeeping settings from the data', () => {
+    seedOld(repo);
+    repo.replaceAll({
+      ...otherData,
+      settings: { 'notifications.handled': ['from-file'], 'settings.theme': 'light' },
+    });
+    expect(repo.getSetting('notifications.handled')).toEqual(['x']);
+  });
+
+  it('replaces with empty data', () => {
+    seedOld(repo);
+    repo.replaceAll({
+      habits: [],
+      revisions: [],
+      reminders: [],
+      logs: [],
+      decisions: [],
+      settings: {},
+    });
+    expect(repo.loadAll()).toEqual([]);
+    expect(repo.getSetting('settings.theme')).toBeUndefined();
+    expect(repo.getSetting('notifications.handled')).toEqual(['x']);
+  });
+
+  it('rolls back when the replace fails midway', () => {
+    seedOld(repo);
+    const before = repo.loadAll();
+    const broken: BackupData = {
+      ...otherData,
+      habits: [otherData.habits[0], { ...otherData.habits[1], name: null as unknown as string }],
+    };
+    expect(() => repo.replaceAll(broken)).toThrow();
+    expect(repo.loadAll()).toEqual(before);
+    expect(repo.getSetting('settings.theme')).toBe('dark');
+    expect(repo.getSetting('settings.currency')).toBe('BRL');
+    expect(repo.getSetting('ack.habit-1')).toEqual({ levelUpsSeen: 2, finishSeen: true });
+  });
+
+  it('runs in one transaction and joins an outer one on expo-like databases', () => {
+    const expo = createExpoLikeTestDb();
+    const r = createRepository(expo.db);
+    seedOld(r);
+    const before = expo.calls();
+    r.replaceAll(otherData);
+    expect(expo.calls() - before).toBe(1);
+    r.transaction(() => r.replaceAll(otherData));
+    expect(expo.calls() - before).toBe(2);
+    expect(r.loadAll().map((b) => b.habit.id)).toEqual(['walk', 'tea']);
   });
 });
 
