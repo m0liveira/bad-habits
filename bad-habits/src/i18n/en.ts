@@ -292,6 +292,9 @@ export const en = {
     about: 'About',
     version: 'Version',
   },
+  backup: {
+    shareTitle: 'Save or send your backup',
+  },
   notifications: {
     eveningCheck_one: '{{count}} habit left today.',
     eveningCheck_other: '{{count}} habits left today.',
