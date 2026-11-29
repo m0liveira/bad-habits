@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { revisionInEffect } from '@/domain/engine';
@@ -18,7 +20,6 @@ import { SectionHeader } from '@/ui/SectionHeader';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
-import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Calendar } from './Calendar';
 import { DayEntryRow } from './DayEntryRow';
 import { DaySheet } from './DaySheet';
@@ -38,7 +39,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   const { t } = useTranslation();
   const router = useRouter();
   const { colors, size, space } = useTheme();
-  const bottomSpace = useBottomSpace();
+  const insets = useSafeAreaInsets();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
@@ -95,11 +96,13 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
 
   return (
     <Screen>
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={space.xl}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           gap: space['2xl'],
           paddingTop: space.sm,
-          paddingBottom: bottomSpace,
+          paddingBottom: insets.bottom + space['2xl'],
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -176,7 +179,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
           />
         </View>
         <StreakRow period={state.period} current={state.streak.current} best={state.streak.best} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {p.readOnly ? null : (
         <>
           {sheet}

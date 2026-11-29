@@ -167,6 +167,22 @@ describe('DetailScreen', () => {
     expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
   });
 
+  it('keeps an edit made in the day sheet when the inline field is focused and left', async () => {
+    const store = storeWith({}, {}, [makeLog('2026-11-26', 6)]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByTestId('day-2026-11-26'));
+    const [inline, inSheet] = screen.getAllByLabelText('Edit entry 6 min');
+    await fireEvent.changeText(inSheet, '9');
+    await fireEvent(inSheet, 'blur');
+    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
+    const synced = screen.getAllByLabelText('Edit entry 9 min')[0];
+    expect(synced).toBe(inline);
+    expect(synced.props.value).toBe('9');
+    await fireEvent(synced, 'focus');
+    await fireEvent(synced, 'blur');
+    expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
+  });
+
   it('lists a Yes/No entry with delete only and offers Undo', async () => {
     const store = storeWith(
       { measure: 'check', kind: 'fixed' },

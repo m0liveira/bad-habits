@@ -505,4 +505,31 @@ describe('HabitFormScreen', () => {
     const [bundle] = Object.values(store.getState().bundles);
     expect(bundle.habit).toMatchObject({ measure: 'count', unit: 'pages' });
   });
+
+  it('asks a migrated habit for its icon and unit before saving an edit', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ id: 'read', name: 'Read', measure: 'count', icon: 'unknown', unit: null }),
+      makeRevision({ habitId: 'read', finalGoal: 20 }),
+      null,
+    );
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    const update = jest.spyOn(store.getState(), 'updateHabit');
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Pick an icon for your habit.')).toBeOnTheScreen();
+    expect(screen.getByText('Say what you are counting, like pages.')).toBeOnTheScreen();
+    expect(update).not.toHaveBeenCalled();
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
+    await fireEvent.changeText(screen.getByLabelText('Counting'), 'pages');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(update).toHaveBeenCalledWith(
+      'read',
+      expect.objectContaining({ icon: 'book-open', unit: 'pages' }),
+    );
+    expect(store.getState().bundles.read.habit).toMatchObject({ icon: 'book-open', unit: 'pages' });
+    expect(mockBack).toHaveBeenCalled();
+  });
 });

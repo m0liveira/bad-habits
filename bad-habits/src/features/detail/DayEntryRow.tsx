@@ -32,6 +32,15 @@ export function DayEntryRow(p: {
   const { colors, size, space } = useTheme();
   const [text, setText] = useState(amountToEditText(p.entry.value, p.measure));
   const [error, setError] = useState<string | undefined>();
+  const [focused, setFocused] = useState(false);
+  // The same entry can be edited elsewhere (the day sheet over Detail); follow the stored
+  // value while this field is idle, so a later blur never writes the old number back.
+  const [shownValue, setShownValue] = useState(p.entry.value);
+  if (!focused && shownValue !== p.entry.value) {
+    setShownValue(p.entry.value);
+    setText(amountToEditText(p.entry.value, p.measure));
+    setError(undefined);
+  }
   const created = new Date(p.entry.createdAt);
   const check = p.measure === 'check';
   const shown = check ? t('day.doneEntry') : formatAmount(p.entry.value, p.measure, p.currency);
@@ -73,7 +82,11 @@ export function DayEntryRow(p: {
             setText(next);
             setError(undefined);
           }}
-          onBlur={commit}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            commit();
+          }}
           onSubmitEditing={commit}
           error={error}
           keyboardType={p.measure === 'money' ? 'decimal-pad' : 'number-pad'}
