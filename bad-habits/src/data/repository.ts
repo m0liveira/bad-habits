@@ -1,5 +1,6 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, notInArray } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+import { DEVICE_SETTING_KEYS, isIncludedSettingKey, type BackupData } from '@/backup/backupFile';
 import type { Decision, Habit, LogEntry, Reminder, Revision } from '@/domain/types';
 import {
   decisionFromRow,
@@ -43,6 +44,12 @@ export interface Repository {
   addDecision(decision: Decision): void;
   getSetting<T>(key: string): T | undefined;
   setSetting<T>(key: string, value: T): void;
+  /**
+   * Replaces every habit row and every setting except `DEVICE_SETTING_KEYS` with `data`, in one
+   * transaction: on any failure nothing changes. Only the settings a backup includes are written
+   * (`isIncludedSettingKey`); other keys in `data.settings` are ignored. `data` must already be validated (`parseBackup`).
+   */
+  replaceAll(data: BackupData): void;
   transaction<T>(fn: () => T): T;
 }
 
@@ -146,6 +153,38 @@ export function createRepository(db: Db): Repository {
     },
     addDecision(decision) {
       db.insert(decisions).values(decisionToRow(decision)).run();
+    },
+    replaceAll(data) {
+      transaction(() => {
+        // Habits cascade to their rows; the other deletes clear any rows a cascade could miss.
+        db.delete(habits).run();
+        db.delete(habitRevisions).run();
+        db.delete(reminders).run();
+        db.delete(logs).run();
+        db.delete(decisions).run();
+        // One row per statement keeps clear of SQLite's bound-variable limit on long histories.
+        for (const habit of data.habits) db.insert(habits).values(habitToRow(habit)).run();
+        for (const revision of data.revisions) {
+          db.insert(habitRevisions).values(revisionToRow(revision)).run();
+        }
+        for (const reminder of data.reminders) {
+          db.insert(reminders).values(reminderToRow(reminder)).run();
+        }
+        for (const log of data.logs) db.insert(logs).values(logToRow(log)).run();
+        for (const decision of data.decisions) {
+          db.insert(decisions).values(decisionToRow(decision)).run();
+        }
+        db.delete(settings)
+          .where(notInArray(settings.key, [...DEVICE_SETTING_KEYS]))
+          .run();
+        const habitIds = new Set(data.habits.map((h) => h.id));
+        for (const [key, value] of Object.entries(data.settings)) {
+          if (!isIncludedSettingKey(key, habitIds)) continue;
+          db.insert(settings)
+            .values({ key, value: JSON.stringify(value) })
+            .run();
+        }
+      });
     },
     getSetting<T>(key: string): T | undefined {
       const row = db.select().from(settings).where(eq(settings.key, key)).get();

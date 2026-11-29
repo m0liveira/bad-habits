@@ -1,33 +1,6 @@
-# Phase 1 device verification checklist
+# feat/phase-1: phase 1 and the UI polish round
 
-Only the author's Pixel and Expo account can run these checks. Write pass or fail next to each item, and save screenshots to `docs/screenshots/` using the names given in each section. Each item has a **How** note with the steps.
-
-Android menu names below are from a Pixel. If a path differs on your Android version, search for the last word in the Settings search bar.
-
-## How to run
-
-From `bad-habits/`:
-
-1. Log in once: `npx eas-cli login`.
-2. Development build (needed for notification actions and the developer gallery): `npx eas-cli build --profile development --platform android`, install it on the Pixel, then `npx expo start --dev-client -c` and open the app. The phone and PC must be on the same Wi-Fi.
-3. Preview APK (the release-like check, runs without the PC): `npx eas-cli build --profile preview --platform android`, install the APK.
-4. iOS: `npm start` and open the project in Expo Go on an iPhone. Confirm Home renders without errors (spec section 3). No iOS EAS build is needed in phase 1.
-5. Test in both light and dark themes. Switch with the app's **Settings → Theme** (Light / Dark), or set Theme to System and use the phone's **Dark theme** quick-settings tile.
-
-**Development build vs. preview APK.** The development build loads its code from your PC over Wi-Fi, so:
-- **Offline / airplane mode:** with the dev build, turn on airplane mode and then turn **Wi-Fi back on** (the dev server still needs Wi-Fi). The full offline check belongs to the preview APK, with airplane mode fully on.
-- **Killed-app notification action (22b):** a pass on the dev build is good evidence, but repeat it on the preview APK before trusting it.
-- The **Developer gallery** (Settings, last button) exists only in the development build. The preview APK doesn't show it.
-
-**Phone setup to do once before the accessibility checks:**
-- **TalkBack shortcut (do this first):** Settings → Accessibility → TalkBack → **TalkBack shortcut** → on, set to "Hold volume keys". Then holding both volume keys for 3 seconds turns TalkBack on or off. Without the shortcut, TalkBack is hard to turn off.
-- **Remove animations:** Settings → Accessibility → Color and motion → **Remove animations**.
-- **Font size:** Settings → Display → **Display size and text** → Font size slider. The notches are 85%, **100%** (default), 115%, **130%**, 150%, 180%, 200%. "1.3x" is two notches above the default. "Largest" is the last notch.
-- **Display size** (the same screen, second slider) makes everything bigger. At the largest setting the screen is about 320dp wide (used in "Final review fixes").
-
-**Start from empty data** (for the first-launch check): Settings → Apps → Bad Habits → Storage and cache → **Clear storage**, then open the app.
-
-**Useful TalkBack gestures:** swipe right/left = next/previous item, double tap = activate, two-finger swipe = scroll, swipe down then left = back.
+How to run the app and set up the phone: see [README.md](README.md).
 
 Record here: date 27/11/2026, Pixel model 11 pro, Android version 17, build used Development build and Preview build version 1.0.0.
 
@@ -328,21 +301,3 @@ Reload the dev build first. Have at least one finished habit and one archived ha
  - Can't test that.
 - The evening check is on by default, but nothing asks for the notification permission until a reminder or the evening switch is turned on, so on Android 13+ it stays silent until then. Decide whether to ask at first launch (your notes say yes).
  - Yes ask on first app launch and disable / enable by the user allowence. **Done** (10be12f).
-
-### Units everywhere (development build; light and dark)
-
-Use a count habit with a "Counting" unit (e.g. Read, counting "pages") and one count habit without a unit.
-
-- [x] Detail: the next-level sentence names the unit ("… move up to 18 pages.") (pass)
-- [x] Detail: the staircase shows the unit once, on the last step ("30 pages"); the other steps stay bare numbers (pass)
-- [x] TalkBack on a staircase step reads the unit ("Level 1: 6 pages") (pass)
-- [x] Detail: today's entries show the unit, and TalkBack reads "Delete entry 3 pages" (pass)
-- [x] Level-up sheet title names the unit ("Level 2: 12 pages a day") (seed from Settings → Developer gallery, or wait for a real level-up) (pass)
-- [x] Finish screen sentences and the Level up helper name the unit ("… reached 30 pages a day", "Aim a little higher than 30 pages.") (pass)
-- [x] Completed: the journey line ends with the unit ("6 → 30 pages · …") (pass)
-- [x] Form preview ends with the unit and updates while you type the Counting field ("6 → … → 30 pages/day") (pass)
-- [x] Home: TalkBack on the log button reads "… 3 of 8 pages today." (pass)
-- [x] A long unit (e.g. "push-ups sets") on the last step at font size 130% wraps to two lines without overflowing (pass)
-- [x] When the last step's label wraps, its bar still lines up with the others on one floor (also check a money habit with "€1,000" at 130%) (pass)
-- [x] Home card: the goal line under the name names the unit ("33% of 30 pages", "20% toward 0 drinks") (pass)
-- [x] The count habit without a unit, and minutes and money habits, look exactly as before (pass)

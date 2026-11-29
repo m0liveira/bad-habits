@@ -1,4 +1,5 @@
 import type { Decision, Habit, LogEntry, Reminder, Revision } from '@/domain/types';
+import { DEVICE_SETTING_KEYS, isIncludedSettingKey } from '@/backup/backupFile';
 import type { HabitBundle, HabitMetaPatch, Repository } from '@/data/repository';
 
 /** In-memory Repository for store tests; mirrors the SQLite repository's behavior. */
@@ -70,6 +71,20 @@ export function createFakeRepository(): Repository {
     },
     setSetting<T>(key: string, value: T) {
       settings.set(key, JSON.stringify(value));
+    },
+    replaceAll(data) {
+      habits = [...data.habits];
+      revisions = [...data.revisions];
+      reminders = [...data.reminders];
+      logs = [...data.logs];
+      decisions = [...data.decisions];
+      for (const key of [...settings.keys()]) {
+        if (!DEVICE_SETTING_KEYS.includes(key)) settings.delete(key);
+      }
+      const habitIds = new Set(data.habits.map((h) => h.id));
+      for (const [key, value] of Object.entries(data.settings)) {
+        if (isIncludedSettingKey(key, habitIds)) settings.set(key, JSON.stringify(value));
+      }
     },
     transaction<T>(fn: () => T): T {
       return fn();

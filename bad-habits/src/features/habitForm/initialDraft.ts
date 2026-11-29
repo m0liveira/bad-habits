@@ -31,15 +31,20 @@ function currentDraft(
   };
 }
 
-/** What the form starts with: blank, a restart of a finished habit, or the habit as it is now. */
+/**
+ * What the form starts with: blank, a draft shared by link, a restart of a finished habit, or the
+ * habit as it is now.
+ */
 export function initialDraft(
   state: AppState,
   p:
     | { mode: 'create' }
+    | { mode: 'shared'; draft: HabitDraft }
     | { mode: 'edit'; habitId: string }
     | { mode: 'restart'; fromHabitId: string },
 ): HabitDraft | null {
   if (p.mode === 'create') return emptyDraft;
+  if (p.mode === 'shared') return p.draft;
   const id = p.mode === 'edit' ? p.habitId : p.fromHabitId;
   const bundle = state.bundles[id];
   if (!bundle) return null;

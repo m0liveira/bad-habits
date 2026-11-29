@@ -11,6 +11,7 @@ import { useLogAction } from '@/features/logging/useLogAction';
 import { amountLabel, formatISODate } from '@/lib/format';
 import { LevelUpSheet } from '@/features/moments/LevelUpSheet';
 import { toCardModel } from '@/features/home/homeModel';
+import { ShareSheet } from '@/features/share/ShareSheet';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -51,6 +52,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   });
   const store = useStoreApi();
   const [selectedDay, setSelectedDay] = useState<ISODate | null>(null);
+  const [sharing, setSharing] = useState(false);
   // Lives here, not in the sheet, so Undo survives the sheet closing.
   const [deleted, setDeleted] = useState<{ id: number; entries: LogEntry[] } | null>(null);
   const model = useMemo(
@@ -113,6 +115,19 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
             <Text variant="title" numberOfLines={2} accessibilityRole="header" style={{ flex: 1 }}>
               {habit.name}
             </Text>
+            {/* A finished habit is worth passing on; an archived one was set aside. */}
+            {habit.status === 'archived' ? null : (
+              <Touchable
+                accessibilityRole="button"
+                accessibilityLabel={t('share.action')}
+                onPress={() => setSharing(true)}
+                style={{ alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Text color="primary" variant="label">
+                  {t('share.action')}
+                </Text>
+              </Touchable>
+            )}
             {p.readOnly ? null : (
               <Touchable
                 accessibilityRole="button"
@@ -181,6 +196,9 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
         </View>
         <StreakRow period={state.period} current={state.streak.current} best={state.streak.best} />
       </KeyboardAwareScrollView>
+      {habit.status === 'archived' ? null : (
+        <ShareSheet habitId={p.habitId} open={sharing} onClose={() => setSharing(false)} />
+      )}
       {p.readOnly ? null : (
         <>
           {sheet}

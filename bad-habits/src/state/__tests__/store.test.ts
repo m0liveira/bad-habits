@@ -193,6 +193,21 @@ describe('app store', () => {
     expect(bundle.revisions[1].finalGoal).toBe(50);
   });
 
+  it('stores a valid time for a switched-off reminder left half typed', () => {
+    const { store } = setup();
+    const off = (time: string) => ({ ...emptyDraft.reminder, enabled: false, time });
+    const id = store.getState().createHabit({ ...read30, reminder: off('7:30') });
+    expect(store.getState().bundles[id].reminder?.time).toBe(emptyDraft.reminder.time);
+
+    store.getState().updateHabit(id, { ...read30, reminder: off('06:15') });
+    expect(store.getState().bundles[id].reminder?.time).toBe('06:15');
+    store.getState().updateHabit(id, { ...read30, reminder: off('6:') });
+    expect(store.getState().bundles[id].reminder).toMatchObject({
+      enabled: false,
+      time: emptyDraft.reminder.time,
+    });
+  });
+
   it('restartDraft rebuilds the original draft', () => {
     const { store } = setup();
     const id = store.getState().createHabit({

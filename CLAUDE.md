@@ -55,7 +55,9 @@ Approach A from the spec: **all habit state is recomputed from history.**
 - `src/state/`: a Zustand store that loads bundles, writes through the repository, and exposes memoized `evaluate()` results. It refreshes `today` on foreground and at midnight (`useDayRollover`).
 - `src/shell/`: app wiring used by the route files (never name a folder `src/app/`: Expo Router would take it as the routes root instead of `app/`): `AppProviders`, `StartupGate` (fonts, migrations, store load before any screen), `AppStack`, `NotificationsBridge`.
 - `src/theme/`, `src/ui/`: tokens from `../design-system/bad-habits/tokens.json`, accessed through `useTheme()`, plus token-driven primitives. No raw hex or ad-hoc font sizes in components. Shared pieces to reuse: `SegmentedTabs` (Home period tabs, Completed/Archived), `ConfirmDialog` (the app's own dialog, never `Alert`), `EmptyState` (drawing + title, `journal` or `shelf`), `HabitIcon` (draws a habit's `icon` key), `useBottomSpace()` (bottom padding so lists clear the floating tab bar) and, in `src/shell/`, `FloatingTabBar`.
-- `src/features/<screen>/` (home, detail, habitForm, logging, moments, completed, settings) and the thin route files in `app/` (Expo Router). Each feature keeps its pure view-model in a `*Model.ts` next to the components.
+- `src/features/<screen>/` (home, detail, habitForm, logging, moments, completed, settings, share) and the thin route files in `app/` (Expo Router). Each feature keeps its pure view-model in a `*Model.ts` next to the components.
+- `src/backup/`: the backup file (`backupFile.ts`: format, validation, snapshot of every table and the exported settings) and `backupService.ts` (export through the share sheet, pick and read a file, the safety copy behind Restore previous data). Import replaces everything in one `Repository` transaction after full validation.
+- `src/features/share/`: sharing one habit. `sharePayload.ts` builds the fresh-start draft and the `badhabits://share?h=<base64url JSON>` link (QR only up to `QR_MAX_LINK_BYTES`); `ShareSheet` is opened from Detail. `app/share.tsx` reads the link and shows the form in `shared` mode, which runs the normal validation and saves like create.
 - `plugins/withDayNightTheme.js`: Expo config plugin that makes the native Android theme DayNight and sets `forceDarkAllowed=false`. Without it Android's expanded dark theme repaints the app (and overrides the in-app Light choice). Native changes need a new EAS build.
 - `src/notifications/`: reminder planning (`plan.ts`), scheduling and sync, the notification categories/actions, the background task and the evening check. `src/i18n/`: every user-facing string. `src/dev/`: `__DEV__` seed helpers.
 
@@ -77,6 +79,6 @@ Rules the code relies on:
 ## Working conventions
 
 - **Android first:** the author verifies on a Google Pixel. iOS must build via EAS and run in Expo Go. No app-store release in phase 1.
-- Device and visual checks that need the author's phone are collected in `docs/verification/phase-1-device-checklist.md`.
+- Device and visual checks that need the author's phone live in `docs/verification/`, one file per branch (`<branch-name>.md`, slashes as dashes) indexed in `docs/verification/README.md`, which also holds the shared phone setup. A new feature branch adds its own checklist file instead of editing another branch's.
 - Use `npx expo install` for Expo-managed packages so versions match the SDK (currently SDK 58, TypeScript 6).
 - Line endings are LF (`.gitattributes` at the repo root).

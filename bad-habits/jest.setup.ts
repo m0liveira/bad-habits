@@ -47,6 +47,81 @@ jest.mock('expo-task-manager', () => ({
   defineTask: jest.fn(),
   isTaskDefined: jest.fn(() => false),
 }));
+// expo-file-system's File/Directory/Paths API over an in-memory map of URI → text. Tests reach the
+// map and the failure switch through `jest.requireMock('expo-file-system').__mock`.
+jest.mock('expo-file-system', () => {
+  const files = new Map<string, string>();
+  let failNext = false;
+  const join = (parts: (string | { uri: string })[]): string =>
+    parts
+      .map((p) => (typeof p === 'string' ? p : p.uri))
+      .map((p, i) => (i === 0 ? p.replace(/\/+$/, '') : p.replace(/^\/+|\/+$/g, '')))
+      .join('/');
+  class Directory {
+    readonly uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+  }
+  class File {
+    readonly uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+    get exists(): boolean {
+      return files.has(this.uri);
+    }
+    get name(): string {
+      return this.uri.slice(this.uri.lastIndexOf('/') + 1);
+    }
+    async write(content: string): Promise<void> {
+      if (failNext) {
+        failNext = false;
+        // As on a full disk: the file is cut short, then the write fails.
+        files.set(this.uri, content.slice(0, Math.floor(content.length / 2)));
+        throw new Error('No space left on device');
+      }
+      files.set(this.uri, content);
+    }
+    async text(): Promise<string> {
+      const content = files.get(this.uri);
+      if (content === undefined) throw new Error(`File not found: ${this.uri}`);
+      return content;
+    }
+    delete(): void {
+      files.delete(this.uri);
+    }
+    async move(destination: File, options?: { overwrite?: boolean }): Promise<void> {
+      const content = files.get(this.uri);
+      if (content === undefined) throw new Error(`File not found: ${this.uri}`);
+      if (files.has(destination.uri) && !options?.overwrite) {
+        throw new Error(`Destination already exists: ${destination.uri}`);
+      }
+      files.delete(this.uri);
+      files.set(destination.uri, content);
+      (this as { uri: string }).uri = destination.uri;
+    }
+  }
+  return {
+    File,
+    Directory,
+    Paths: { cache: new Directory('file:///cache'), document: new Directory('file:///document') },
+    __mock: {
+      files,
+      /** The next write leaves a cut-short file and rejects, as on a full disk. */
+      failNextWrite: () => {
+        failNext = true;
+      },
+    },
+  };
+});
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual<typeof import('node:crypto')>('node:crypto').randomUUID(),
 }));

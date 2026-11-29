@@ -3,7 +3,12 @@ import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_START_PERCENT, MAX_LOG_VALUE } from '@/domain/constants';
 import { periodRangeFor, revisionInEffect } from '@/domain/engine';
-import { draftToRevisionFields, emptyDraft, type HabitDraft } from '@/domain/habitForm';
+import {
+  draftToRevisionFields,
+  emptyDraft,
+  isValidTime,
+  type HabitDraft,
+} from '@/domain/habitForm';
 import type {
   Decision,
   DecisionPayload,
@@ -17,6 +22,8 @@ import type {
   Revision,
   Weekday,
 } from '@/domain/types';
+import { applyBackup, exportBackup } from '@/backup/backupService';
+import type { BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
@@ -62,6 +69,13 @@ export interface AppState {
   restartDraft(habitId: string): HabitDraft;
   setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void;
   acknowledge(habitId: string, ack: Acknowledgement): void;
+  /** Opens the share sheet with a backup of everything. */
+  exportBackup(): Promise<void>;
+  /**
+   * Replaces all data with the backup (safety copy first), then reloads everything. `savedPrevious`
+   * is false when the phone had no habits, so no safety copy was written.
+   */
+  applyBackup(file: BackupFile): Promise<{ savedPrevious: boolean }>;
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
@@ -109,10 +123,11 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
     const unitFor = (measure: Measure, draft: HabitDraft): string | null =>
       measure === 'count' ? draft.unit.trim() : null;
 
+    /** A switched-off reminder may hold a half-typed time; it is stored as the default instead. */
     const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
       habitId,
       enabled: draft.reminder.enabled,
-      time: draft.reminder.time,
+      time: isValidTime(draft.reminder.time) ? draft.reminder.time : emptyDraft.reminder.time,
       daysMask: draft.reminder.daysMask,
       whenWhere: draft.reminder.whenWhere.trim() || null,
     });
@@ -394,6 +409,14 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       acknowledge(habitId, ack) {
         repo.setSetting(ackKey(habitId), ack);
         set((s) => ({ acks: { ...s.acks, [habitId]: ack } }));
+      },
+
+      exportBackup: () => exportBackup(repo, clock.now()),
+
+      async applyBackup(file) {
+        const result = await applyBackup(repo, file, clock.now());
+        get().init();
+        return result;
       },
     };
   });
