@@ -22,4 +22,10 @@ for mode, pal in tokens["color"].items():
     for fg, bg, m in PAIRS:
         r = ratio(pal[fg]["$value"], pal[bg]["$value"]); ok = r >= m; failed |= not ok
         print(f"{fg:>11} on {bg:<13} {r:5.2f}  {'OK' if ok else 'FAIL'} (min {m})")
+# Recap cards are theme-independent colour blocks: one ink on each card colour.
+print("-- recap")
+recap = tokens["recapColor"]
+for name, card in recap["cards"].items():
+    r = ratio(recap["ink"]["$value"], card["$value"]); ok = r >= 4.5; failed |= not ok
+    print(f"{'ink':>11} on {name:<13} {r:5.2f}  {'OK' if ok else 'FAIL'} (min 4.5)")
 sys.exit(1 if failed else 0)

@@ -53,6 +53,7 @@ Rules:
 - State is never shown by color alone. Pace has a tick mark on the bar, and the numbers under it ("10 / 6 min", "8 left today") say where the period stands; the words never say "behind". Calendar states have distinct shapes (§5). Done shows a ✓ glyph.
 - No pure `#000` / `#FFF` backgrounds. No gradients or glass effects.
 - The dark theme is its own palette, not an inverted light one. Re-check contrast whenever a token changes (the script is in §9).
+- Annual recap cards are theme-independent colour blocks (`recapColor` in `tokens.json`, not part of the light/dark palettes): one ink (`#FBF8F2`) on four card colours that cycle, each checked at 4.5 by `contrast.py`. The `shape` token is the same cream, drawn at low opacity as decoration only, so it is not checked.
 - Every icon is a line icon from one vector set: **Lucide** (`lucide-react-native`), 1.75 stroke, 24dp. That covers structural icons (tabs, add, back, edit) and habit icons, which come from the curated set in `src/domain/icons.ts` and are drawn by `HabitIcon`. Habits have no emoji; a habit without a picked icon shows "?" until it is edited.
 
 ## 2. Typography

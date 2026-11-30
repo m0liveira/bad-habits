@@ -45,6 +45,18 @@ export const palettes: { light: Palette; dark: Palette } = {
   dark: palette(raw.color.dark),
 };
 
+/** Annual recap cards: theme-independent colour blocks, `cards` in cycle order. */
+export const recapColors: { ink: string; shape: string; cards: string[] } = {
+  ink: raw.recapColor.ink.$value,
+  shape: raw.recapColor.shape.$value,
+  cards: [
+    raw.recapColor.cards.green.$value,
+    raw.recapColor.cards.amber.$value,
+    raw.recapColor.cards.clay.$value,
+    raw.recapColor.cards.forest.$value,
+  ],
+};
+
 interface RawType {
   fontFamily: string;
   fontSize: string;
