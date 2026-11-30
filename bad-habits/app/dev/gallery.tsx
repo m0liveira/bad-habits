@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { NotificationDiagnostics } from '@/dev/NotificationDiagnostics';
 import { seedMoments } from '@/dev/seedMoments';
+import { seedRecap } from '@/dev/seedRecap';
 import { initI18n } from '@/i18n';
 import { useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
@@ -33,10 +34,11 @@ const periods: { value: Period; label: string }[] = [
   { value: 'month', label: 'Month' },
 ];
 
-/** Dev-only catalogue of every primitive in its states. Local state only, apart from the seed button. */
+/** Dev-only catalogue of every primitive in its states. Local state only, apart from the seed buttons. */
 function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
   const { space } = useTheme();
   const store = useStoreApi();
+  const router = useRouter();
   const [period, setPeriod] = useState<Period>('week');
   const [done, setDone] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -58,6 +60,18 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
           label="Seed level-up and finish habits (writes data)"
           tone="secondary"
           onPress={() => seedMoments(store)}
+        />
+
+        <Button
+          label="Seed a past year (writes data)"
+          tone="secondary"
+          onPress={() => seedRecap(store)}
+        />
+
+        <Button
+          label="Preview this year's recap (your data, no writes)"
+          tone="secondary"
+          onPress={() => router.push(`/recap/${store.getState().today.slice(0, 4)}?preview=1`)}
         />
 
         <SectionHeader title="Notifications" />

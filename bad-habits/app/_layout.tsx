@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { AppProviders } from '@/shell/AppProviders';
 import { AppStack } from '@/shell/AppStack';
 import { NotificationsBridge } from '@/shell/NotificationsBridge';
+import { RecapAutoOpen } from '@/shell/RecapAutoOpen';
 import { StartupGate } from '@/shell/StartupGate';
 import { db, useDbMigrations } from '@/data/client';
 import { createRepository } from '@/data/repository';
@@ -23,6 +24,7 @@ export default function RootLayout() {
     <AppProviders store={store}>
       <StartupGate store={store} migrations={migrations} fonts={fonts}>
         <NotificationsBridge store={store} repo={repo} />
+        <RecapAutoOpen store={store} repo={repo} />
         <AppStack />
       </StartupGate>
     </AppProviders>

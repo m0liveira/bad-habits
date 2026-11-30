@@ -6,6 +6,7 @@ import { createTestDb } from '../../../test/testDb';
 import { MAX_LOG_VALUE } from '@/domain/constants';
 import {
   backupFileName,
+  isIncludedSettingKey,
   MAX_BACKUP_BYTES,
   parseBackup,
   snapshot,
@@ -68,6 +69,7 @@ function seed(repo: Repository): void {
   repo.setSetting('ack.read', { levelUpsSeen: 1, finishSeen: false });
   repo.setSetting('notifications.handled', ['n-1']);
   repo.setSetting('notifications.askedOnFirstLaunch', true);
+  repo.setSetting('recap.autoShown.2026', true);
 }
 
 beforeEach(() => {
@@ -100,6 +102,13 @@ describe('snapshot', () => {
       'settings.eveningCheck': { enabled: false, time: '20:00' },
       'ack.read': { levelUpsSeen: 1, finishSeen: false },
     });
+  });
+
+  it('keeps the auto-shown key out of backups', () => {
+    expect(isIncludedSettingKey('recap.autoShown.2026', new Set(['read', 'wine']))).toBe(false);
+    expect(Object.keys(snapshot(source, exportedAt).data.settings)).not.toContain(
+      'recap.autoShown.2026',
+    );
   });
 });
 

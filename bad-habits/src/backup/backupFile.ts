@@ -13,6 +13,15 @@ export const DEVICE_SETTING_KEYS: readonly string[] = [
   'notifications.handled',
   'notifications.askedOnFirstLaunch',
 ];
+/** Bookkeeping keys that carry a suffix, such as `recap.autoShown.<year>`; kept like the above. */
+export const DEVICE_SETTING_PREFIXES: readonly string[] = ['recap.autoShown.'];
+
+/** Whether a setting is phone bookkeeping that a restore keeps as it is. */
+export function isDeviceSettingKey(key: string): boolean {
+  return (
+    DEVICE_SETTING_KEYS.includes(key) || DEVICE_SETTING_PREFIXES.some((p) => key.startsWith(p))
+  );
+}
 
 export interface BackupData {
   habits: Habit[];

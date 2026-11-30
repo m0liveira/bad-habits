@@ -1,6 +1,11 @@
-import { and, asc, eq, notInArray } from 'drizzle-orm';
+import { and, asc, eq, notInArray, notLike } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
-import { DEVICE_SETTING_KEYS, isIncludedSettingKey, type BackupData } from '@/backup/backupFile';
+import {
+  DEVICE_SETTING_KEYS,
+  DEVICE_SETTING_PREFIXES,
+  isIncludedSettingKey,
+  type BackupData,
+} from '@/backup/backupFile';
 import type { Decision, Habit, LogEntry, Reminder, Revision } from '@/domain/types';
 import {
   decisionFromRow,
@@ -45,7 +50,7 @@ export interface Repository {
   getSetting<T>(key: string): T | undefined;
   setSetting<T>(key: string, value: T): void;
   /**
-   * Replaces every habit row and every setting except `DEVICE_SETTING_KEYS` with `data`, in one
+   * Replaces every habit row and every setting except phone bookkeeping (`isDeviceSettingKey`) with `data`, in one
    * transaction: on any failure nothing changes. Only the settings a backup includes are written
    * (`isIncludedSettingKey`); other keys in `data.settings` are ignored. `data` must already be validated (`parseBackup`).
    */
@@ -175,7 +180,13 @@ export function createRepository(db: Db): Repository {
           db.insert(decisions).values(decisionToRow(decision)).run();
         }
         db.delete(settings)
-          .where(notInArray(settings.key, [...DEVICE_SETTING_KEYS]))
+          .where(
+            and(
+              notInArray(settings.key, [...DEVICE_SETTING_KEYS]),
+              // No prefix holds a LIKE wildcard (% or _), so it matches literally.
+              ...DEVICE_SETTING_PREFIXES.map((prefix) => notLike(settings.key, `${prefix}%`)),
+            ),
+          )
           .run();
         const habitIds = new Set(data.habits.map((h) => h.id));
         for (const [key, value] of Object.entries(data.settings)) {

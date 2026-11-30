@@ -204,6 +204,14 @@ describe('replaceAll', () => {
     ]);
   });
 
+  it('keeps the recap auto-shown keys, so a restore never reopens the review', () => {
+    seedOld(repo);
+    repo.setSetting('recap.autoShown.2026', true);
+    repo.replaceAll({ ...otherData, settings: { 'recap.autoShown.2025': true } });
+    expect(repo.getSetting('recap.autoShown.2026')).toBe(true);
+    expect(repo.getSetting('recap.autoShown.2025')).toBeUndefined();
+  });
+
   it('never overwrites phone bookkeeping settings from the data', () => {
     seedOld(repo);
     repo.replaceAll({

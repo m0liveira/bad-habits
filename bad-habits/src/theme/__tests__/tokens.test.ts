@@ -1,4 +1,4 @@
-import { duration, palettes, space, typography, type ColorToken } from '../tokens';
+import { duration, palettes, recapColors, space, typography, type ColorToken } from '../tokens';
 
 const colorTokens: ColorToken[] = [
   'bg',
@@ -60,5 +60,12 @@ describe('tokens', () => {
       expect(typography[v].fontFamily).toMatch(/^Lora_/);
       expect(typography[v]).not.toHaveProperty('fontWeight');
     }
+  });
+});
+
+describe('recapColors', () => {
+  it('exposes four recap card colours and their ink', () => {
+    expect(recapColors.cards).toHaveLength(4);
+    expect(recapColors.ink).toBe('#FBF8F2');
   });
 });
