@@ -71,10 +71,16 @@ async function replaceScheduled(plan: PlannedNotification[]): Promise<void> {
   };
 
   await ensureReminderChannel();
-  await cancelEach(staleIds(await attempt(scheduledIds, []), plan));
+  const before = await attempt(scheduledIds, []);
+  await cancelEach(staleIds(before, plan));
   await attempt(() => Notifications.cancelAllScheduledNotificationsAsync(), undefined);
+  // Nothing should be left, planned or not: a planned id here still has its old time.
+  await cancelEach(await attempt(scheduledIds, before));
+
+  // From here on a planned id is never cancelled: a schedule call may do its work and then reject,
+  // as the channel call does on the author's phone (see channel.ts).
   for (const n of plan) {
-    const id = await attempt(
+    await attempt(
       () =>
         Notifications.scheduleNotificationAsync({
           identifier: n.id,
@@ -83,8 +89,6 @@ async function replaceScheduled(plan: PlannedNotification[]): Promise<void> {
         }),
       null,
     );
-    // The id may still be scheduled with its old time: better silent than wrong until a retry.
-    if (id === null) await cancelEach([n.id]);
   }
 
   const leftOver = staleIds(await attempt(scheduledIds, []), plan);

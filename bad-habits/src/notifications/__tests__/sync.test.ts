@@ -146,6 +146,16 @@ describe('startNotificationSync', () => {
     });
   });
 
+  it('does not retry a failed sync by itself', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { sync, stop } = setup();
+    sync.mockRejectedValue(new Error('boom'));
+    await flush(60_000);
+    expect(sync).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    stop();
+  });
+
   it('stops listening after stop()', async () => {
     const { store, sync, stop } = setup();
     stop();

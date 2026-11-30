@@ -221,6 +221,35 @@ describe('replacing what is already scheduled', () => {
     expect([...phone.keys()]).toEqual(['reminder:stuck:daily', 'reminder:h1:daily']);
   });
 
+  it('keeps a reminder whose schedule call rejects after doing its work', async () => {
+    mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
+      phone.set(req.identifier ?? '', req.trigger as Trigger);
+      throw new Error('rejected after scheduling');
+    });
+
+    await expect(syncNotifications([daily('h1'), daily('h2')])).rejects.toThrow(
+      'rejected after scheduling',
+    );
+
+    expect([...phone.keys()]).toEqual(['reminder:h1:daily', 'reminder:h2:daily']);
+  });
+
+  it('cancels a planned id that survives cancelling all before scheduling it again', async () => {
+    phone.set('reminder:h1:daily', { hour: 8 });
+    mocked.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
+    const atSchedule: string[][] = [];
+    mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
+      atSchedule.push([...phone.keys()]);
+      phone.set(req.identifier ?? '', req.trigger as Trigger);
+      return req.identifier ?? '';
+    });
+
+    await syncNotifications([daily('h1')]);
+
+    expect(atSchedule).toEqual([[]]);
+    expect([...phone]).toEqual([['reminder:h1:daily', expect.objectContaining({ hour: 21 })]]);
+  });
+
   it('leaves no old time behind when one schedule call fails, and schedules the rest', async () => {
     phone.set('reminder:h1:daily', { hour: 8 });
     mocked.cancelAllScheduledNotificationsAsync.mockRejectedValue(new Error('cancel all broke'));
