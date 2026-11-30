@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/ui/SegmentedControl';
 import { Text } from '@/ui/Text';
 import { BackupSection } from './BackupSection';
 import { EveningCheckRow } from './EveningCheckRow';
+import { YearInReviewSection } from './YearInReviewSection';
 
 const CURRENCIES: AppSettings['currency'][] = ['EUR', 'USD', 'GBP', 'BRL'];
 
@@ -61,6 +62,7 @@ export function SettingsScreen() {
           />
         </Field>
         <EveningCheckRow />
+        <YearInReviewSection />
         <BackupSection />
         <View
           accessible

@@ -11,6 +11,7 @@ Android menu names below are from a Pixel. If a path differs on your Android ver
 | `feat/phase-1` (phase 1 and the UI polish round) | [feat-phase-1.md](feat-phase-1.md) |
 | `feat/units-everywhere` | [feat-units-everywhere.md](feat-units-everywhere.md) |
 | `feat/backup-and-sharing` | [feat-backup-and-sharing.md](feat-backup-and-sharing.md) |
+| `feat/annual-recap` | [feat-annual-recap.md](feat-annual-recap.md) |
 
 A new feature branch adds its own `docs/verification/<branch-name>.md` (slashes become dashes) and a row here; it does not edit another branch's checklist.
 

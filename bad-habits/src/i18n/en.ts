@@ -397,6 +397,8 @@ export const en = {
     required: 'required',
   },
   recap: {
+    settingsTitle: 'Year in review',
+    settingsYear: 'Your {{year}}',
     introOverline: 'Your year',
     introOverlineSince: 'Since {{date}}',
     intro: 'Your {{year}} in habits',
