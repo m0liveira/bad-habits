@@ -14,3 +14,24 @@ JS reload only: no native changes, the current development build works. Start it
   - **How:** in the same form, with **Yes/No** chosen, there is no **Target**, no **Until when** and no **Final total** field. Switch to **Count** and back: the Target field returns, and a number typed before switching is still there.
 - [ ] An old yes/no habit opens, saves and keeps its history
   - **How:** open a yes/no habit you already had → **Edit**: the form opens without a target or end date, and **Save** works without changes. Its calendar and streak are as before. **If it had a target above 1 or an end date, saving converts it to once per period with no end** (its past logs stay). Take a backup first if you want to keep the old setting.
+
+## Tap and undo
+
+Use test habits for these, not your real ones: undoing deletes the mark.
+
+- [ ] A daily yes/no habit is undone by a second tap
+  - **How:** on Home tap a daily yes/no habit's check: the card says **Completed**. Tap again: it says **Working on it** and a notice says **Entry deleted** with **Undo**. Press **Undo**: it is done again, with the same time on Detail. Then tap to undo, tap to mark, and press **Undo** on the notice that is still showing: Detail lists one entry, not two.
+- [ ] A weekly yes/no habit is undone on a later day, and Undo puts the original day back
+  - **How:** mark a weekly yes/no habit, and come back on a later day of the same week: it still says **Completed** (no new mark needed). Tap it: **Entry deleted**. Press **Undo** and open Detail: the entry has its original day and time.
+- [ ] A monthly yes/no habit does the same
+  - **How:** Home → **Monthly** → tap the habit, tap again, press **Undo**. It stays done until the month ends.
+- [ ] Yesterday's mark is safe after midnight
+  - **How:** mark a daily yes/no habit in the evening, leave the app open, and after midnight bring it back and tap the habit: today is marked and yesterday keeps its mark in Detail's calendar.
+- [ ] The Detail box toggles too, with one notice
+  - **How:** open a yes/no habit and tap the check in the **Today** (or **This week**) box twice: one notice, **Entry deleted** with **Undo**. Repeat both taps while it shows: it still says **Entry deleted**, not 2 entries.
+- [ ] TalkBack names what the tap will do
+  - **How:** with TalkBack on, focus the check of a weekly yes/no habit: **Mark … done this week.** Double tap, focus it again: **Undo … for this week.** Daily says **today**, monthly **this month**.
+- [ ] Yes/no cards have no pace mark
+  - **How:** late in the week or month, an unmarked weekly or monthly yes/no habit shows an empty bar without the small pace line, on Home and on Detail, and nothing says it is behind.
+- [ ] A notification's Done works once a week
+  - **How:** give a weekly yes/no habit a reminder in a few minutes. Press **Done** on the notification: the habit is marked once. Set the reminder again for the same week and press **Done** again: still one entry on Detail.

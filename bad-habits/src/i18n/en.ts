@@ -54,7 +54,8 @@ export const en = {
     whenWeek: 'this week',
     whenMonth: 'this month',
     logOne: 'Log 1 for {{name}}. {{total}} of {{target}} {{when}}.',
-    logDone: 'Mark {{name}} done. {{total}} of {{target}} {{when}}.',
+    logDone: 'Mark {{name}} done {{when}}.',
+    undoDone: 'Undo {{name}} for {{when}}.',
     logAmount: 'Log an amount for {{name}}. {{total}} of {{target}} {{when}}.',
   },
   amount: {

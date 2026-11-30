@@ -206,6 +206,57 @@ describe('DetailScreen', () => {
     expect(screen.getByText('Undo')).toBeTruthy();
   });
 
+  const checkRevision = { finalGoal: null, startPercent: null, target: 1, endless: true };
+
+  it('the Today box toggles a yes/no habit and offers Undo', async () => {
+    const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByTestId('detail-log'));
+    const marked = store.getState().bundles.read.logs;
+    expect(marked).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('detail-log'));
+    expect(store.getState().bundles.read.logs).toEqual([]);
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toEqual(marked);
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('marking and undoing twice still says one entry', async () => {
+    const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('detail-log'));
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    expect(screen.queryByText('2 entries deleted')).toBeNull();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toHaveLength(1);
+  });
+
+  it('Undo after marking again adds no second log', async () => {
+    const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('detail-log'));
+    const again = store.getState().bundles.read.logs;
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toEqual(again);
+  });
+
+  it('undoes and restores every mark of an old yes/no habit with a higher target', async () => {
+    const logs = [makeLog('2026-11-24', 1, 'read'), makeLog('2026-11-25', 1, 'read')];
+    const store = storeWith(
+      { measure: 'check', kind: 'fixed', period: 'week', createdOn: '2026-11-01' },
+      { ...checkRevision, target: 2 },
+      logs,
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByTestId('detail-log'));
+    expect(store.getState().bundles.read.logs).toEqual([]);
+    expect(screen.getByText('2 entries deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toEqual(logs);
+  });
+
   it('lists only the open period’s entries', async () => {
     const store = storeWith({ createdOn: '2026-11-20' }, {}, [
       makeLog('2026-11-25', 7),

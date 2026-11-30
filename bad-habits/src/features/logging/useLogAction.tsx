@@ -2,6 +2,8 @@ import { useCallback, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { StoreApi } from 'zustand';
+import type { LogEntry } from '@/domain/types';
+import { periodLogs } from '@/domain/yesNo';
 import { quickLogPlan } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi, type AppState } from '@/state/store';
@@ -12,6 +14,8 @@ import { AmountSheet } from './AmountSheet';
 export interface LogHost {
   onNotice(message: string): void;
   openAmount(habitId: string): void;
+  /** A second tap undid a yes/no habit; the screen offers to restore the entries. */
+  onDeleted(entries: LogEntry[]): void;
 }
 
 /**
@@ -37,12 +41,17 @@ let noticeSeq = 0;
 /**
  * Logging for one habit: `quickLog` applies the habit's one-tap rule and `openAmount` asks for an
  * amount. With a `host` (a list screen) the sheet and notices live there and `sheet` is null.
- * Without one (e.g. a detail screen) the hook owns them and the caller renders `sheet`.
+ * Without one (e.g. a detail screen) the hook owns them and the caller renders `sheet`; that screen
+ * hears about undone entries through `opts.onDeleted`.
  */
 export function useLogAction(
   habitId: string,
   host?: LogHost,
-  opts: { amountOpenInitially?: boolean; aboveNavBar?: boolean } = {},
+  opts: {
+    amountOpenInitially?: boolean;
+    aboveNavBar?: boolean;
+    onDeleted?(entries: LogEntry[]): void;
+  } = {},
 ): { quickLog(): void; openAmount(): void; sheet: ReactNode } {
   const { t } = useTranslation();
   const store = useStoreApi();
@@ -66,14 +75,23 @@ export function useLogAction(
     else setAmountOpen(true);
   }, [host, habitId]);
 
+  const onDeleted = host ? host.onDeleted : opts.onDeleted;
   const quickLog = useCallback(() => {
+    // A resumed app may still hold yesterday, whose mark must not be taken for today's.
+    store.getState().refreshToday();
     const state = store.getState();
-    const habit = state.bundles[habitId]?.habit;
-    if (!habit) return;
+    const bundle = state.bundles[habitId];
+    if (!bundle) return;
+    const { habit, logs } = bundle;
     const plan = quickLogPlan(habit, selectHabitState(state, habitId));
     if (plan.kind === 'log') record(plan.value);
     else if (plan.kind === 'amount') openAmount();
-  }, [store, habitId, record, openAmount]);
+    else {
+      const removed = periodLogs(habit, logs, state.today);
+      for (const entry of removed) state.deleteLog(habitId, entry.id);
+      onDeleted?.(removed);
+    }
+  }, [store, habitId, record, openAmount, onDeleted]);
 
   const sheet = host ? null : (
     <>

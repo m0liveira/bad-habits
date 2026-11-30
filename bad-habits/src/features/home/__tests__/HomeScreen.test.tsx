@@ -2,7 +2,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { radius } from '@/theme/tokens';
-import type { Habit, Revision } from '@/domain/types';
+import type { Habit, LogEntry, Revision } from '@/domain/types';
+import type { Clock } from '@/lib/clock';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -89,14 +90,19 @@ function seededStore(opts: { finalTotal?: number } = {}): StoreApi<AppState> {
   return store;
 }
 
-function singleHabitStore(habit: Partial<Habit>, revision: Partial<Revision>): StoreApi<AppState> {
+function singleHabitStore(
+  habit: Partial<Habit>,
+  revision: Partial<Revision>,
+  opts: { logs?: LogEntry[]; clock?: Clock } = {},
+): StoreApi<AppState> {
   const repo = createFakeRepository();
   repo.createHabit(
     makeHabit({ createdOn: '2026-11-26', ...habit }),
     makeRevision({ habitId: habit.id, ...revision }),
     null,
   );
-  const store = createAppStore(repo, clock);
+  for (const l of opts.logs ?? []) repo.addLog(l);
+  const store = createAppStore(repo, opts.clock ?? clock);
   store.getState().init();
   return store;
 }
@@ -322,15 +328,94 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Read')).toBeTruthy();
   });
 
-  it('logs a daily check habit once even when pressed twice', async () => {
-    const store = singleHabitStore(
-      { id: 'floss', name: 'Floss', kind: 'fixed', measure: 'check' },
-      { finalGoal: null, startPercent: null, target: 1, endless: true },
-    );
-    await renderWithProviders(<HomeScreen />, { store });
-    await fireEvent.press(screen.getByTestId('quick-log-floss'));
-    await fireEvent.press(screen.getByTestId('quick-log-floss'));
-    expect(store.getState().bundles.floss.logs.map((l) => l.value)).toEqual([1]);
+  describe('tap and undo on yes/no habits', () => {
+    const checkStore = (o: { habit?: Partial<Habit>; logs?: LogEntry[]; clock?: Clock } = {}) =>
+      singleHabitStore(
+        { id: 'floss', name: 'Floss', kind: 'fixed', measure: 'check', ...o.habit },
+        { finalGoal: null, startPercent: null, target: 1, endless: true },
+        o,
+      );
+    const tap = () => fireEvent.press(screen.getByTestId('quick-log-floss'));
+    const logsOf = (store: StoreApi<AppState>) => store.getState().bundles.floss.logs;
+
+    it('a second tap undoes a yes/no habit and Undo restores the same entry', async () => {
+      const store = checkStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await tap();
+      const marked = logsOf(store);
+      expect(marked).toHaveLength(1);
+      await tap();
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      // The same entry: id, date and createdAt included.
+      expect(logsOf(store)).toEqual(marked);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('undoes a weekly yes/no habit logged on an earlier day', async () => {
+      const tuesday = makeLog('2026-11-24', 1, 'floss');
+      const store = checkStore({
+        habit: { period: 'week', createdOn: '2026-11-01' },
+        logs: [tuesday],
+      });
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      await tap();
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(logsOf(store)).toEqual([tuesday]);
+    });
+
+    it('undoes a weekly mark made before a month end, and only that week', async () => {
+      const lastWeek = makeLog('2026-11-29', 1, 'floss'); // Sunday
+      const monday = makeLog('2026-11-30', 1, 'floss');
+      const store = checkStore({
+        habit: { period: 'week', createdOn: '2026-11-01' },
+        logs: [lastWeek, monday],
+        clock: { now: () => new Date(2026, 11, 2, 9) },
+      });
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      await tap();
+      expect(logsOf(store)).toEqual([lastWeek]);
+    });
+
+    it("never deletes yesterday's log after midnight", async () => {
+      let now = new Date(2026, 10, 26, 23, 50);
+      const yesterday = makeLog('2026-11-26', 1, 'floss');
+      const store = checkStore({ logs: [yesterday], clock: { now: () => now } });
+      await renderWithProviders(<HomeScreen />, { store });
+      now = new Date(2026, 10, 27, 0, 10);
+      await tap();
+      expect(logsOf(store).map((l) => l.date)).toEqual(['2026-11-26', '2026-11-27']);
+      expect(logsOf(store)[0]).toEqual(yesterday);
+      expect(screen.queryByText('Entry deleted')).toBeNull();
+    });
+
+    it('Undo after marking again adds no second log', async () => {
+      const store = checkStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await tap();
+      await tap();
+      await tap();
+      const again = logsOf(store);
+      expect(again).toHaveLength(1);
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(logsOf(store)).toEqual(again);
+    });
+
+    it('Undo after the habit was deleted does nothing', async () => {
+      const store = checkStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await tap();
+      await tap();
+      await act(async () => store.getState().deleteHabit('floss'));
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(store.getState().bundles).toEqual({});
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
   });
 
   it('asks for the minutes of a daily minutes habit instead of logging the target', async () => {
