@@ -67,3 +67,7 @@ Needs a JS reload only. Light and dark: check each item in both (Settings → Ap
   - **How:** in the form, leave the name empty and press **Save**, then tap a field near the top and one near the bottom with the keyboard open: each ends up visible, not hidden under the fade or the keyboard.
 - [ ] Screens with an empty state show no fade
   - **How:** with no habits, Today and Completed show only their drawing and text, and nothing is washed out at the top.
+- [ ] The form opened from a share link fades too
+  - **How:** open a shared habit link (or scan its QR from another phone) so the form opens in shared mode. Scroll it: fields fade under the header, nothing is faded at rest, and the fade reaches both screen edges.
+- [ ] The fade reaches both edges
+  - **How:** on Today and Completed, scroll a card up under the tabs: its left and right edges fade out as much as the middle (no sharp strip at the right edge).

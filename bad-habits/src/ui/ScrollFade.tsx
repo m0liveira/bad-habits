@@ -26,34 +26,35 @@ export function ScrollFade(p: {
 }) {
   const { colors, space } = useTheme();
   const height = p.height ?? space.xl;
+  const bleed = p.bleed ?? 0;
   // Several fades can be mounted at once (tabs stay mounted); `:` and `«»` are not valid in a url(#id).
   const id = `fade${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <View style={styles.fill}>
       {p.children}
-      <Svg
+      <View
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         testID={p.testID ?? 'scroll-fade'}
-        width="100%"
-        height={height}
-        style={[styles.fade, { left: -(p.bleed ?? 0), right: -(p.bleed ?? 0) }]}
+        style={[styles.fade, { left: -bleed, right: -bleed, height }]}
       >
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            {STOPS.map((s) => (
-              <Stop
-                key={s.offset}
-                offset={s.offset}
-                stopColor={colors.bg}
-                stopOpacity={s.opacity}
-              />
-            ))}
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              {STOPS.map((s) => (
+                <Stop
+                  key={s.offset}
+                  offset={s.offset}
+                  stopColor={colors.bg}
+                  stopOpacity={s.opacity}
+                />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      </View>
     </View>
   );
 }

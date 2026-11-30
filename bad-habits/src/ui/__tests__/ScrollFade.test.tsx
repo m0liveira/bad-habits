@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { ScrollFade } from '../ScrollFade';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -83,5 +83,26 @@ describe('ScrollFade', () => {
     expect(ids).toHaveLength(2);
     expect(ids[0]).toMatch(/^[\w-]+$/);
     expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it('spans the bleed on both sides with a band that has no width of its own', async () => {
+    await renderWithProviders(
+      <ScrollFade bleed={20} height={24}>
+        <Text>content</Text>
+      </ScrollFade>,
+    );
+    const band = collect((p) => p.testID === 'scroll-fade')[0];
+    const style = StyleSheet.flatten(band?.style as never) as Record<string, unknown>;
+    expect(style).toMatchObject({
+      position: 'absolute',
+      top: 0,
+      left: -20,
+      right: -20,
+      height: 24,
+    });
+    expect(style.width).toBeUndefined();
+    const svg = collect((p) => 'bbWidth' in p)[0];
+    expect(svg?.bbWidth).toBe('100%');
+    expect(svg?.bbHeight).toBe('100%');
   });
 });
