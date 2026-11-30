@@ -81,10 +81,8 @@ export function allowedMeasures(kind: Kind): Measure[] {
   return kind === 'fixed' ? ['check', 'count', 'minutes', 'money'] : ['count', 'minutes', 'money'];
 }
 
-/** A yes/no check can only be done once a day; every other measure fits any period. */
-export function allowedPeriods(_kind: Kind, measure: Measure): Period[] {
-  return measure === 'check' ? ['day'] : ['day', 'week', 'month'];
-}
+/** Every measure fits every period, a yes/no included ("once a week"). */
+export const PERIODS: readonly Period[] = ['day', 'week', 'month'];
 
 function isPositive(value: number | undefined): value is number {
   return value !== undefined && Number.isFinite(value) && value > 0;
@@ -107,7 +105,7 @@ export function validateDraft(d: HabitDraft): DraftErrors {
   }
 
   if (!allowedMeasures(d.kind).includes(d.measure)) errors.measure = 'comboNotAllowed';
-  else if (!allowedPeriods(d.kind, d.measure).includes(d.period)) errors.period = 'comboNotAllowed';
+  else if (!PERIODS.includes(d.period)) errors.period = 'comboNotAllowed';
 
   if (d.kind === 'build_up') {
     if (!isPositive(d.finalGoal)) errors.finalGoal = 'goalPositive';
@@ -123,18 +121,21 @@ export function validateDraft(d: HabitDraft): DraftErrors {
     if (!isPositive(d.baseline) || (errors.limit === undefined && d.baseline <= (d.limit ?? 0))) {
       errors.baseline = 'baselineAboveLimit';
     }
-  } else {
+  } else if (d.measure !== 'check') {
+    // A yes/no habit has no goal to type: it is once per period, saved by draftToRevisionFields.
     if (!isPositive(d.target)) errors.target = 'targetPositive';
     else if (!d.endless && d.finalTotal !== undefined && d.finalTotal < d.target) {
       errors.finalTotal = 'finalTotalAboveTarget';
     }
   }
 
-  const max = maxGoalValue(d.measure, d.period);
-  for (const field of ['finalGoal', 'baseline', 'limit', 'target', 'finalTotal'] as const) {
-    const value = d[field];
-    if (errors[field] === undefined && value !== undefined && value > max) {
-      errors[field] = 'goalTooLarge';
+  if (d.measure !== 'check') {
+    const max = maxGoalValue(d.measure, d.period);
+    for (const field of ['finalGoal', 'baseline', 'limit', 'target', 'finalTotal'] as const) {
+      const value = d[field];
+      if (errors[field] === undefined && value !== undefined && value > max) {
+        errors[field] = 'goalTooLarge';
+      }
     }
   }
 
@@ -149,6 +150,17 @@ export function draftToRevisionFields(
   const buildUp = d.kind === 'build_up';
   const cutDown = d.kind === 'cut_down';
   const fixed = d.kind === 'fixed';
+  if (fixed && d.measure === 'check') {
+    return {
+      finalGoal: null,
+      startPercent: null,
+      baseline: null,
+      limit: null,
+      target: 1,
+      finalTotal: null,
+      endless: true,
+    };
+  }
   const finalTotal = fixed && !d.endless ? (d.finalTotal ?? null) : null;
   return {
     finalGoal: buildUp ? (d.finalGoal ?? null) : null,

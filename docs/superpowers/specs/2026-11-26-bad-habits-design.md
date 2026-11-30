@@ -69,7 +69,7 @@ Every habit has:
 | identity | Optional "I am someone who…" line. Secondary to *why*. |
 | reminder | See §7. |
 
-**Allowed combinations** *(Claude's call)*: `check` only with `fixed` + `day` (a yes/no can't grow or shrink). `build_up` and `cut_down` require `count`, `minutes`, or `money`.
+**Allowed combinations** *(Claude's call)*: `check` only with `fixed` (a yes/no can't grow or shrink): once per day, week or month, always endless (saved as target 1, no final total). `build_up` and `cut_down` require `count`, `minutes`, or `money`.
 
 **Kind-specific settings**
 

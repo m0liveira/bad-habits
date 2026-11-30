@@ -1,4 +1,6 @@
 import { createFakeRepository } from '../../../test/fakeRepository';
+import { makeHabit, makeLog, makeRevision } from '../../../test/factories';
+import { initialDraft } from '@/features/habitForm/initialDraft';
 import type { Clock } from '@/lib/clock';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import { createAppStore } from '../store';
@@ -217,6 +219,37 @@ describe('app store', () => {
     bundle = store.getState().bundles[id];
     expect(bundle.revisions.map((r) => r.effectiveFrom)).toEqual(['2026-11-26', '2026-11-30']);
     expect(bundle.revisions[1].finalGoal).toBe(50);
+  });
+
+  it('an old yes/no habit becomes once, endless when saved', () => {
+    const repo = createFakeRepository();
+    const id = 'floss';
+    repo.createHabit(
+      makeHabit({ id, name: 'Floss', kind: 'fixed', measure: 'check', createdOn: '2026-11-01' }),
+      makeRevision({
+        habitId: id,
+        finalGoal: null,
+        startPercent: null,
+        target: 3,
+        finalTotal: 30,
+        endless: false,
+      }),
+      null,
+    );
+    repo.addLog(makeLog('2026-11-10', 1, id));
+    repo.addLog(makeLog('2026-11-11', 1, id));
+    const store = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+    store.getState().init();
+    const draft = initialDraft(store.getState(), { mode: 'edit', habitId: id });
+    expect(draft).toMatchObject({ target: 3, finalTotal: 30, endless: false });
+    store.getState().updateHabit(id, draft as HabitDraft);
+    const bundle = store.getState().bundles[id];
+    expect(bundle.revisions[bundle.revisions.length - 1]).toMatchObject({
+      target: 1,
+      finalTotal: null,
+      endless: true,
+    });
+    expect(bundle.logs).toHaveLength(2);
   });
 
   it('stores a valid time for a switched-off reminder left half typed', () => {

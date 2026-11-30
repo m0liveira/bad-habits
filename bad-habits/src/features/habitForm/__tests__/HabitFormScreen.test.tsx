@@ -73,13 +73,53 @@ describe('HabitFormScreen', () => {
     expect(screen.getByText('Level up every 14 good days · ~12 weeks')).toBeOnTheScreen();
   });
 
-  it('limits fixed yes/no habits to a daily period', async () => {
+  it('offers day, week and month for a yes/no habit, with no target and no until choice', async () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
     await fireEvent.press(screen.getByLabelText('Fixed'));
     await fireEvent.press(screen.getByLabelText('Yes/No'));
     expect(screen.getByLabelText('Day')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Week')).toBeNull();
-    expect(screen.queryByLabelText('Month')).toBeNull();
+    expect(screen.getByLabelText('Week')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Month')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Target')).toBeNull();
+    expect(screen.queryByLabelText('Until when')).toBeNull();
+    expect(screen.queryByLabelText('Final total')).toBeNull();
+  });
+
+  it('creates a weekly yes/no habit', async () => {
+    const store = emptyStore();
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store });
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Call mum');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
+    await fireEvent.press(screen.getByLabelText('Fixed'));
+    await fireEvent.press(screen.getByLabelText('Yes/No'));
+    await fireEvent.press(screen.getByLabelText('Week'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    const [bundle] = Object.values(store.getState().bundles);
+    expect(bundle.habit).toMatchObject({ measure: 'check', period: 'week' });
+    expect(bundle.revisions[0]).toMatchObject({ target: 1, endless: true, finalTotal: null });
+  });
+
+  it('previews a yes/no habit', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Fixed'));
+    await fireEvent.press(screen.getByLabelText('Yes/No'));
+    await fireEvent.press(screen.getByLabelText('Week'));
+    expect(screen.getByText('Once a week')).toBeOnTheScreen();
+    expect(screen.getByText('No end date.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Day'));
+    expect(screen.getByText('Once a day')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Month'));
+    expect(screen.getByText('Once a month')).toBeOnTheScreen();
+  });
+
+  it('keeps a typed target when switching to Yes/No and back', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Fixed'));
+    await fireEvent.press(screen.getByLabelText('Count'));
+    await fireEvent.changeText(screen.getByLabelText('Target'), '5');
+    await fireEvent.press(screen.getByLabelText('Yes/No'));
+    await fireEvent.press(screen.getByLabelText('Count'));
+    expect(screen.getByLabelText('Target').props.value).toBe('5');
   });
 
   it('shows the name error after blur', async () => {

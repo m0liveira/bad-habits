@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { allowedMeasures, allowedPeriods, type HabitDraft } from '@/domain/habitForm';
+import { allowedMeasures, PERIODS, type HabitDraft } from '@/domain/habitForm';
 import { Field } from '@/ui/Field';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 
@@ -65,7 +65,7 @@ export function KindMeasurePeriod(p: {
           accessibilityLabel={t('form.period')}
           readOnly={p.readOnly}
           value={draft.period}
-          options={allowedPeriods(draft.kind, draft.measure).map((value) => ({
+          options={PERIODS.map((value) => ({
             value,
             label: t(PERIOD_KEYS[value]),
           }))}

@@ -234,6 +234,9 @@ export function KindFields(p: Props) {
     );
   }
 
+  // A yes/no habit is once per period and endless: there is no goal to ask for.
+  if (draft.measure === 'check') return null;
+
   const endless = draft.endless ?? true;
   return (
     <View style={{ gap: space.lg }}>

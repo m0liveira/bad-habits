@@ -1,9 +1,9 @@
 import {
   allowedMeasures,
-  allowedPeriods,
   draftToRevisionFields,
   emptyDraft,
   implementationIntention,
+  PERIODS,
   previewFor,
   validateDraft,
   type HabitDraft,
@@ -72,9 +72,8 @@ describe('previewFor', () => {
 });
 
 describe('allowed combinations', () => {
-  it('restricts check to daily', () => {
-    expect(allowedPeriods('fixed', 'check')).toEqual(['day']);
-    expect(allowedPeriods('build_up', 'minutes')).toEqual(['day', 'week', 'month']);
+  it('offers every measure the same three periods', () => {
+    expect(PERIODS).toEqual(['day', 'week', 'month']);
   });
 
   it('allows check only for fixed habits', () => {
@@ -122,8 +121,51 @@ describe('validateDraft', () => {
 
   it('rejects measures and periods that do not combine', () => {
     expect(validateDraft({ ...read30, measure: 'check' }).measure).toBe('comboNotAllowed');
-    const fixedCheck: HabitDraft = { ...fixedBase, measure: 'check', period: 'week', target: 1 };
-    expect(validateDraft(fixedCheck).period).toBe('comboNotAllowed');
+  });
+
+  it('a yes/no habit may be weekly or monthly', () => {
+    for (const period of ['day', 'week', 'month'] as const) {
+      const errors = validateDraft({ ...fixedBase, measure: 'check', period });
+      expect(errors.period).toBeUndefined();
+      expect(errors.target).toBeUndefined();
+      expect(errors.finalTotal).toBeUndefined();
+    }
+  });
+
+  it('ignores the hidden goal of a yes/no habit', () => {
+    const check: HabitDraft = { ...fixedBase, measure: 'check', endless: false };
+    for (const goal of [
+      { target: undefined },
+      { target: 0 },
+      { target: 10_000_000 },
+      { target: 5, finalTotal: 2 },
+    ]) {
+      const errors = validateDraft({ ...check, ...goal });
+      expect(errors.target).toBeUndefined();
+      expect(errors.finalTotal).toBeUndefined();
+    }
+  });
+
+  it('saves a yes/no habit as once per period, endless', () => {
+    const d: HabitDraft = {
+      ...fixedBase,
+      measure: 'check',
+      target: 7,
+      finalTotal: 30,
+      endless: false,
+    };
+    expect(draftToRevisionFields(d)).toMatchObject({ target: 1, finalTotal: null, endless: true });
+  });
+
+  it('judges the goal again once the measure changes back', () => {
+    const d: HabitDraft = {
+      ...fixedBase,
+      measure: 'count',
+      target: 0,
+      finalTotal: 30,
+      endless: false,
+    };
+    expect(validateDraft(d).target).toBe('targetPositive');
   });
 
   it('validates build-up goal and start percent', () => {
