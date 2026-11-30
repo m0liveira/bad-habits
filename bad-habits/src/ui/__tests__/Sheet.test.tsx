@@ -4,6 +4,22 @@ import { renderWithProviders } from '../../../test/renderWithProviders';
 import { Sheet } from '../Sheet';
 
 describe('Sheet', () => {
+  it('tells the sheet to move with the keyboard', async () => {
+    await renderWithProviders(
+      <Sheet open onClose={jest.fn()}>
+        <Text>content</Text>
+      </Sheet>,
+    );
+    const { __modalProps } = jest.requireMock('@gorhom/bottom-sheet');
+    // adjustPan, not adjustResize: with Android edge-to-edge the window never resizes, and
+    // the library skips its own keyboard offset in adjustResize mode.
+    expect(__modalProps.last).toMatchObject({
+      keyboardBehavior: 'interactive',
+      keyboardBlurBehavior: 'restore',
+      android_keyboardInputMode: 'adjustPan',
+    });
+  });
+
   it('shows its title and children only while open', async () => {
     const view = await renderWithProviders(
       <Sheet open={false} onClose={jest.fn()} title="Day entries">

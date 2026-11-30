@@ -57,6 +57,12 @@ export function Sheet(p: { open: boolean; onClose(): void; title?: string; child
     <BottomSheetModal
       ref={ref}
       enableDynamicSizing
+      // The sheet lifts itself above the keyboard (inputs must be BottomSheetTextInput). Not
+      // 'adjustResize': Android's edge-to-edge window never resizes for the keyboard, and in
+      // that mode the library skips its own keyboard offset, leaving the sheet covered.
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustPan"
       animationConfigs={animationConfigs}
       onDismiss={() => {
         presented.current = false;

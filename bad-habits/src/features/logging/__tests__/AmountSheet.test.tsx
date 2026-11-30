@@ -16,6 +16,11 @@ const type = async (text: string) => {
 };
 
 describe('AmountSheet', () => {
+  it('uses the sheet-aware text input', async () => {
+    await setup();
+    expect(screen.getByTestId('sheet-text-input')).toBe(screen.getByLabelText(/^Minutes/));
+  });
+
   it.each(['abc', '0'])('rejects %j with a kind message', async (text) => {
     const onSubmit = await setup();
     await type(text);

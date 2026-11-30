@@ -22,3 +22,14 @@ In each item below, use a habit with a reminder on every day. Android may delive
   - **How:** leave a daily habit unlogged. Settings → **Evening check** on → **Evening check time** = 2 minutes from now, then change it to 4 minutes from now. Open the block: every `evening:` line is **ok** with the new time, and 0 not in plan. Lock the phone: nothing arrives at the first time, one evening check arrives at the second. Set your usual time back.
 
 **If an old reminder still arrives:** open the block right away (before **Run notification check**), copy the whole text and note the time it arrived. Also copy any "Could not schedule notifications" or "Notifications left over after sync" warning from the Metro terminal.
+
+## Sheets and the keyboard
+
+Needs a JS reload only (no native change). Android: the sheet lifts itself above the keyboard (`adjustPan`), so the input and its button must both be visible.
+
+- [ ] The Amount sheet keeps the input and its button above the keyboard
+  - **How:** on Today, open a minutes, count or money habit's quick-log amount sheet (the **+** on its card). The keyboard opens: the field and the **Add** button sit fully above it. Type a value and press **Add**: it logs. Close the keyboard (back): the sheet settles back to its normal height.
+- [ ] The calendar Day sheet keeps the input and its button above the keyboard
+  - **How:** habit's Detail → tap a calendar day. Tap the **Add entry** field: the field and the **Add entry** button sit above the keyboard. Tap an existing entry's field to edit it: that field is above the keyboard too.
+- [ ] Both sheets still work at 1.3x font
+  - **How:** Android Settings → Display → Font size → largest (or about 1.3x), then repeat the two items above. Nothing is cut off behind the keyboard.
