@@ -1,0 +1,276 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { X } from 'lucide-react-native';
+import { useAppStore } from '@/state/store';
+import { useTheme } from '@/theme/ThemeProvider';
+import { recapColors } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { useMotion } from '@/ui/motion';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+import { Touchable } from '@/ui/Touchable';
+import { useScreenReader } from '@/ui/useScreenReader';
+import { RecapCardView } from './RecapCardView';
+import { recapCards, type RecapCard } from './recapModel';
+import { useRecap } from './useRecap';
+
+/** How long a card stays before the story moves on by itself. */
+export const ADVANCE_MS = 6000;
+
+const TRACK_OPACITY = 0.35;
+
+/** The kind message for a year with no recap, and a way out. */
+export function RecapUnavailable(p: { onDone(): void }) {
+  const { t } = useTranslation();
+  const { space } = useTheme();
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: 'center', gap: space.xl }}>
+        <Text accessibilityLiveRegion="polite">{t('recap.unavailable')}</Text>
+        <Button label={t('recap.done')} onPress={p.onDone} />
+      </View>
+    </Screen>
+  );
+}
+
+/** A pill button in the card's light ink, for the controls drawn over a recap card. */
+function InkButton(p: { label: string; onPress(): void; filled?: boolean; color: string }) {
+  const { radius, space } = useTheme();
+  return (
+    <Touchable
+      accessibilityRole="button"
+      accessibilityLabel={p.label}
+      onPress={p.onPress}
+      radius={radius.pill}
+      rippleColor={recapColors.shape}
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: space.xl,
+        borderRadius: radius.pill,
+        borderWidth: 1,
+        borderColor: recapColors.ink,
+        backgroundColor: p.filled ? recapColors.ink : 'transparent',
+      }}
+    >
+      <Text variant="label" style={{ color: p.filled ? p.color : recapColors.ink }}>
+        {p.label}
+      </Text>
+    </Touchable>
+  );
+}
+
+/** One thin bar per card: past cards full, the current one filling, later ones empty. */
+function ProgressBars(p: { count: number; index: number; fill: { value: number } }) {
+  const { t } = useTranslation();
+  const { radius, space } = useTheme();
+  const fillStyle = useAnimatedStyle(() => ({ width: `${p.fill.value * 100}%` }));
+  return (
+    <View
+      accessible
+      accessibilityLabel={t('recap.position', { n: p.index + 1, total: p.count })}
+      style={{ flex: 1, flexDirection: 'row', gap: space.xs }}
+    >
+      {Array.from({ length: p.count }, (_, i) => (
+        <View
+          key={i}
+          style={{
+            flex: 1,
+            height: space.xs,
+            borderRadius: radius.pill,
+            overflow: 'hidden',
+          }}
+        >
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: recapColors.shape, opacity: TRACK_OPACITY },
+            ]}
+          />
+          {i < p.index ? (
+            <View style={{ flex: 1, backgroundColor: recapColors.ink }} />
+          ) : i === p.index ? (
+            <Animated.View
+              style={[{ height: '100%', backgroundColor: recapColors.ink }, fillStyle]}
+            />
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The year in review as a full-screen story (spec §5.4). Tap the right two-thirds to go on, the
+ * left third to go back, hold to pause. Cards move on every ADVANCE_MS unless reduced motion or a
+ * screen reader is on; then nothing runs on a timer and Next/Back buttons show instead.
+ */
+export function RecapStory(p: {
+  year: number;
+  onClose(): void;
+  /** Shares a card as an image; no Share button without it. */
+  onShare?: (card: RecapCard) => void;
+}) {
+  const recap = useRecap(p.year);
+  const currency = useAppStore((s) => s.settings.currency);
+  const { t } = useTranslation();
+  const cards = useMemo(
+    () => (recap === null ? [] : recapCards(recap, t, currency)),
+    [recap, t, currency],
+  );
+  if (cards.length === 0) return <RecapUnavailable onDone={p.onClose} />;
+  return <Story cards={cards} currency={currency} onClose={p.onClose} onShare={p.onShare} />;
+}
+
+function Story(p: {
+  cards: RecapCard[];
+  currency: Parameters<typeof RecapCardView>[0]['currency'];
+  onClose(): void;
+  onShare?: (card: RecapCard) => void;
+}) {
+  const { t } = useTranslation();
+  const { space, size } = useTheme();
+  const insets = useSafeAreaInsets();
+  const motion = useMotion();
+  const screenReader = useScreenReader();
+  const auto = !motion.reduced && !screenReader;
+  const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const card = p.cards[index];
+  const last = index === p.cards.length - 1;
+
+  const fill = useSharedValue(0);
+  // Time left on the current card; reset whenever the card changes.
+  const remaining = useRef(ADVANCE_MS);
+  const shownIndex = useRef(index);
+
+  const next = useCallback(() => setIndex((i) => Math.min(i + 1, p.cards.length - 1)), [p.cards]);
+  const back = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
+
+  useEffect(() => {
+    if (shownIndex.current !== index) {
+      shownIndex.current = index;
+      remaining.current = ADVANCE_MS;
+    }
+    if (!auto) {
+      fill.set(1);
+      return;
+    }
+    if (remaining.current === ADVANCE_MS) fill.set(0);
+    if (held || last) {
+      if (last) fill.set(1);
+      return;
+    }
+    const started = Date.now();
+    const ms = remaining.current;
+    fill.set(withTiming(1, { duration: ms, easing: Easing.linear }));
+    const timer = setTimeout(next, ms);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(fill);
+      remaining.current = Math.max(0, ms - (Date.now() - started));
+    };
+  }, [index, auto, held, last, next, fill]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: card.color }}>
+      <StatusBar style="light" />
+      <RecapCardView key={card.key} card={card} currency={p.currency} />
+
+      {screenReader ? null : (
+        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('recap.previousCard')}
+            onPress={back}
+            onPressIn={() => setHeld(true)}
+            onPressOut={() => setHeld(false)}
+            style={{ flex: 1 }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('recap.nextCard')}
+            onPress={next}
+            onPressIn={() => setHeld(true)}
+            onPressOut={() => setHeld(false)}
+            style={{ flex: 2 }}
+          />
+        </View>
+      )}
+
+      <View
+        style={{
+          position: 'absolute',
+          top: insets.top + space.md,
+          left: space.lg,
+          right: space.sm,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+        }}
+      >
+        <ProgressBars count={p.cards.length} index={index} fill={fill} />
+        <Touchable
+          accessibilityRole="button"
+          accessibilityLabel={t('recap.close')}
+          onPress={p.onClose}
+          rippleColor={recapColors.shape}
+          style={{ alignItems: 'center', justifyContent: 'center' }}
+        >
+          <X size={size.icon} color={recapColors.ink} strokeWidth={1.75} />
+        </Touchable>
+      </View>
+
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          bottom: insets.bottom + space.xl,
+          left: space.lg,
+          right: space.lg,
+          gap: space.md,
+        }}
+      >
+        {last ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.md }}>
+            <InkButton
+              label={t('recap.watchAgain')}
+              onPress={() => setIndex(0)}
+              color={card.color}
+            />
+            <InkButton label={t('recap.done')} onPress={p.onClose} filled color={card.color} />
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+          {!auto && index > 0 ? (
+            <InkButton label={t('recap.back')} onPress={back} color={card.color} />
+          ) : (
+            <View />
+          )}
+          {p.onShare ? (
+            <InkButton
+              label={t('recap.share')}
+              onPress={() => p.onShare?.(card)}
+              color={card.color}
+            />
+          ) : null}
+          {!auto && !last ? (
+            <InkButton label={t('recap.next')} onPress={next} filled color={card.color} />
+          ) : (
+            <View />
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}

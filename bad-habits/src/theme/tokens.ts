@@ -98,6 +98,8 @@ export const size = numbers<
   | 'paceTickW'
   | 'paceTickH'
   | 'calendarCellMin'
+  | 'recapNumber'
+  | 'recapNumberLine'
 >(raw.size);
 export const duration = numbers<'fast' | 'log' | 'sheetEnter' | 'sheetExit' | 'reducedCrossfade'>(
   raw.duration,

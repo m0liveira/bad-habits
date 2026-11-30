@@ -6,7 +6,10 @@ import type { AppState } from './store';
 const stateCache = new WeakMap<HabitBundle, { today: ISODate; state: HabitState }>();
 
 /** Memoized per (bundle reference, today); writes replace the bundle, which invalidates it. */
-export function selectHabitState(s: AppState, habitId: string): HabitState {
+export function selectHabitState(
+  s: Pick<AppState, 'bundles' | 'today'>,
+  habitId: string,
+): HabitState {
   const bundle = s.bundles[habitId];
   if (!bundle) throw new Error(`Unknown habit: ${habitId}`);
   const cached = stateCache.get(bundle);

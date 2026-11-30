@@ -451,6 +451,17 @@ export const en = {
     summaryStreak_month_other: 'Best run: {{count}} months',
     summaryLevelUps_one: '{{count}} level up',
     summaryLevelUps_other: '{{count}} level ups',
+    close: 'Close',
+    next: 'Next',
+    back: 'Back',
+    nextCard: 'Next card',
+    previousCard: 'Previous card',
+    watchAgain: 'Watch again',
+    done: 'Done',
+    share: 'Share',
+    position: 'Card {{n}} of {{total}}',
+    unavailable:
+      "There's no review for this year yet. It opens from Dec 26, once you've shown up on 14 days.",
   },
   errors: {
     startupTitle: 'Something went wrong starting the app',

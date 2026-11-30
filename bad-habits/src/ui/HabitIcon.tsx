@@ -105,6 +105,8 @@ export function HabitIcon(p: {
   tile?: boolean;
   /** Stroke colour; `primary` by default. */
   color?: ColorToken;
+  /** A raw stroke colour for theme-independent surfaces (the recap cards); wins over `color`. */
+  tint?: string;
   testID?: string;
 }) {
   const { colors, radius, size: sizes } = useTheme();
@@ -116,7 +118,7 @@ export function HabitIcon(p: {
     <Icon
       size={glyph}
       strokeWidth={1.75}
-      color={colors[p.color ?? 'primary']}
+      color={p.tint ?? colors[p.color ?? 'primary']}
       testID={`habit-icon-${key}`}
     />
   );
