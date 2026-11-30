@@ -28,8 +28,8 @@ In each item below, use a habit with a reminder on every day. Android may delive
 Needs a JS reload only (no native change). Android: the sheet lifts itself above the keyboard (`adjustPan`), so the input and its button must both be visible.
 
 - [ ] The Amount sheet keeps the input and its button above the keyboard
-  - **How:** on Today, open a minutes, count or money habit's quick-log amount sheet (the **+** on its card). The keyboard opens: the field and the **Add** button sit fully above it. Type a value and press **Add**: it logs. Close the keyboard (back): the sheet settles back to its normal height.
-- [ ] The calendar Day sheet keeps the input and its button above the keyboard
-  - **How:** habit's Detail → tap a calendar day. Tap the **Add entry** field: the field and the **Add entry** button sit above the keyboard. Tap an existing entry's field to edit it: that field is above the keyboard too.
+  - **How:** on Today, tap the **+** on a minutes or money habit's card (a count or check habit logs straight away and never opens it). The keyboard opens: the field and the **Add** button sit fully above it. Type a value and press **Add**: it logs. Close the keyboard (back): the sheet settles back to its normal height.
+- [ ] The calendar Day sheet keeps the add field and its button above the keyboard
+  - **How:** habit's Detail → tap a calendar day with 4 or 5 entries (add some first). The sheet is as tall as the screen allows and its content scrolls. Tap the **Add entry** field: the field and the **Add entry** button both end up above the keyboard. Then tap the field of the first and of the last entry: each is above the keyboard. Repeat on a day with no entries: the sheet is short and the field and button are above the keyboard.
 - [ ] Both sheets still work at 1.3x font
-  - **How:** Android Settings → Display → Font size → largest (or about 1.3x), then repeat the two items above. Nothing is cut off behind the keyboard.
+  - **How:** Android Settings → Display → Font size → largest (or about 1.3x), then repeat the two items above (including the 4 or 5 entry day). Nothing is cut off behind the keyboard.

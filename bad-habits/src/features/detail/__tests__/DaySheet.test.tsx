@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
 import type { Habit, LogEntry } from '@/domain/types';
 import { selectHabitState } from '@/state/selectors';
@@ -37,6 +37,20 @@ async function openDay(store: StoreApi<AppState>, date: string) {
 }
 
 describe('DaySheet', () => {
+  it('keeps every entry, the add field and its button inside the scrollable', async () => {
+    const store = storeWith(
+      {},
+      [3, 4, 5, 6, 7].map((n) => makeLog('2026-11-10', n)),
+    );
+    await openDay(store, '2026-11-10');
+    const scroll = screen.getByTestId('sheet-scroll');
+    for (const n of [3, 4, 5, 6, 7]) {
+      expect(within(scroll).getByLabelText(`Delete entry ${n} min`)).toBeTruthy();
+    }
+    expect(within(scroll).getByLabelText(/^Minutes/)).toBeTruthy();
+    expect(within(scroll).getByRole('button', { name: 'Add entry' })).toBeTruthy();
+  });
+
   it('lists the entries of the tapped day under a formatted title', async () => {
     const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
     await openDay(store, '2026-11-10');

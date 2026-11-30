@@ -4,6 +4,21 @@ import { renderWithProviders } from '../../../test/renderWithProviders';
 import { Sheet } from '../Sheet';
 
 describe('Sheet', () => {
+  it('keeps the plain layout unless asked to scroll', async () => {
+    const view = await renderWithProviders(
+      <Sheet open onClose={jest.fn()}>
+        <Text>content</Text>
+      </Sheet>,
+    );
+    expect(screen.queryByTestId('sheet-scroll')).toBeNull();
+    await view.rerender(
+      <Sheet open scroll onClose={jest.fn()}>
+        <Text>content</Text>
+      </Sheet>,
+    );
+    expect(screen.getByTestId('sheet-scroll')).toBeTruthy();
+  });
+
   it('tells the sheet to move with the keyboard', async () => {
     await renderWithProviders(
       <Sheet open onClose={jest.fn()}>

@@ -192,7 +192,12 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModal,
     BottomSheetModalProvider: ({ children }: { children?: React.ReactNode }) => children,
     BottomSheetView: Passthrough,
-    BottomSheetScrollView: ScrollView,
+    BottomSheetScrollView: React.forwardRef(function BottomSheetScrollView(
+      props: React.ComponentProps<typeof ScrollView>,
+      ref: React.Ref<React.ElementRef<typeof ScrollView>>,
+    ) {
+      return React.createElement(ScrollView, { testID: 'sheet-scroll', ...props, ref });
+    }),
     BottomSheetTextInput,
     BottomSheetBackdrop: () => null,
     useBottomSheetTimingConfigs: (config: object) => config,

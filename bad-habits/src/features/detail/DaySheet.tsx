@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import type { ISODate, LogEntry } from '@/domain/types';
@@ -26,6 +27,7 @@ export function DaySheet(p: {
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const currency = useAppStore((s) => s.settings.currency);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const entries = useMemo(() => (logs ?? []).filter((l) => l.date === p.date), [logs, p.date]);
@@ -72,6 +74,8 @@ export function DaySheet(p: {
           : ''
       }
       onClose={close}
+      scroll
+      scroller={scrollRef}
     >
       {entries.length === 0 ? <Text color="inkMuted">{t('day.empty')}</Text> : null}
       {measure === 'check'
@@ -100,6 +104,11 @@ export function DaySheet(p: {
           <TextField
             input={BottomSheetTextInput}
             label={label}
+            // The add field and its button are last: once the keyboard has resized the sheet,
+            // scroll them into view together.
+            onFocus={() =>
+              setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300)
+            }
             value={text}
             onChangeText={(next) => {
               setText(next);
