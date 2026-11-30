@@ -4,12 +4,13 @@ import * as Notifications from 'expo-notifications';
 import { useTranslation } from 'react-i18next';
 import { CHANNEL_ID, ensureReminderChannel } from '@/notifications/channel';
 import { ensureNotificationPermission } from '@/notifications/permissions';
-import { staleIds, syncNotifications } from '@/notifications/scheduler';
+import { syncNotifications } from '@/notifications/scheduler';
 import { planFromState } from '@/notifications/sync';
 import { useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { compareSchedule, type ScheduleRow } from './compareSchedule';
 
 const describe = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -33,6 +34,28 @@ export function NotificationDiagnostics() {
   const [lines, setLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
+  // Read-only: shows what the app's own sync left on the phone, without repairing it.
+  const compare = async () => {
+    setBusy(true);
+    const line = await step('Scheduled vs plan', async () => {
+      const rows = compareSchedule(
+        await Notifications.getAllScheduledNotificationsAsync(),
+        planFromState(store.getState(), new Date(), t),
+      );
+      const count = (status: ScheduleRow['status']) =>
+        rows.filter((r) => r.status === status).length;
+      return [
+        `${count('not in plan')} not in plan, ${count('wrong time')} wrong time, ${count('not scheduled')} not scheduled, ${count('time unknown')} time unknown`,
+        ...rows.map(
+          (r) =>
+            `• ${r.id}: ${r.status}, scheduled ${r.scheduledAt ?? 'unknown or none'}, plan ${r.plannedAt ?? 'none'}`,
+        ),
+      ].join('\n');
+    });
+    setLines([line]);
+    setBusy(false);
+  };
+
   const run = async () => {
     setBusy(true);
     const out: string[] = [];
@@ -54,28 +77,6 @@ export function NotificationDiagnostics() {
       await step('Channel', async () => {
         await ensureReminderChannel();
         return 'ok';
-      }),
-    );
-    // Before the steps below add tests and re-apply the schedule: what the app left on the phone.
-    out.push(
-      await step('Scheduled vs plan', async () => {
-        const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-        const plan = planFromState(store.getState(), new Date(), t);
-        const ids = scheduled.map((n) => n.identifier);
-        const stale = new Set(staleIds(ids, plan));
-        return [
-          `${scheduled.length} scheduled, ${plan.length} planned, ${stale.size} not in plan`,
-          'Scheduled:',
-          ...scheduled.map(
-            (n) =>
-              `• ${n.identifier} ${JSON.stringify(n.trigger)}${stale.has(n.identifier) ? ' (not in plan)' : ''}`,
-          ),
-          'Plan:',
-          ...plan.map(
-            (n) =>
-              `• ${n.id} ${n.hour}:${String(n.minute).padStart(2, '0')}${ids.includes(n.id) ? '' : ' (not scheduled)'}`,
-          ),
-        ].join('\n');
       }),
     );
     out.push(
@@ -126,6 +127,12 @@ export function NotificationDiagnostics() {
         tone="secondary"
         disabled={busy}
         onPress={() => void run()}
+      />
+      <Button
+        label="Scheduled vs plan (read-only)"
+        tone="secondary"
+        disabled={busy}
+        onPress={() => void compare()}
       />
       {lines.map((line, i) => (
         <Text key={i} variant="caption" selectable>

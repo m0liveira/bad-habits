@@ -131,6 +131,37 @@ describe('startNotificationSync', () => {
       stop();
     });
 
+    it('re-applies an unchanged plan once when the app returns', async () => {
+      const { store, sync, stop } = setup();
+      store.getState().createHabit(read);
+      await flush();
+      changeTo('active');
+      await flush(200);
+      changeTo('active');
+      await flush(499);
+      expect(sync).toHaveBeenCalledTimes(1);
+      await flush(1);
+      expect(sync).toHaveBeenCalledTimes(2);
+      expect(sync.mock.calls[1][0]).toEqual(sync.mock.calls[0][0]);
+      store.getState().acknowledge('x', { levelUpsSeen: 0, finishSeen: false });
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(2);
+      stop();
+    });
+
+    it('re-applies after returning even when a sync was still running', async () => {
+      const { sync, stop } = setup();
+      let finish = () => {};
+      sync.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+      await flush();
+      changeTo('active');
+      await flush();
+      finish();
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(2);
+      stop();
+    });
+
     it('retries a failed sync when the app returns, without another change', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
       const { sync, stop } = setup();
