@@ -40,10 +40,16 @@ Use test habits for these, not your real ones: undoing deletes the mark.
 
 - [ ] A weekly or monthly yes/no mark shows a check on its day
   - **How:** mark a weekly yes/no habit, open Detail: the calendar shows a **check** on the day you marked, and only that day, in light and in dark. A daily yes/no habit keeps its filled day with a dot. In the first, partly filled week of a month the check sits on the right day.
+- [ ] The check is whole
+  - **How:** look closely at that check, at the default Display size and at the largest one: no edge of it is cut off, and it does not touch the number or the cell's outline (also when the marked day is today).
+- [ ] TalkBack says a marked day is done
+  - **How:** with TalkBack on, focus the marked day of a weekly or monthly yes/no habit: it ends with **done**, not **has entries**. The days of a weekly count habit with logs still say **has entries**.
 - [ ] The day sheet of another day in the week says when it was done
   - **How:** tap another day of the same week: the sheet says **Done on Tuesday** (monthly: **Done on November 3**) and offers **Undo done**, not **Mark done**. Tap the marked day itself: only **Undo done**.
 - [ ] Undo from another day removes the mark and can be taken back
-  - **How:** on that other day press **Undo done**: the check leaves the calendar and **Entry deleted** appears. Press **Undo**: the check is back on its original day. A mark in another week is untouched. A day of a week with no mark offers **Mark done** and adds the check on that day.
+  - **How:** on that other day press **Undo done**: the sheet closes, the check leaves the calendar and **Entry deleted** shows at the bottom, not behind the sheet. Press **Undo**: the check is back on its original day. A mark in another week is untouched. A day of a week with no mark offers **Mark done**, adds the check on that day and keeps the sheet open. A daily habit's **Undo done** closes the sheet too.
+- [ ] A double tap does not move the mark
+  - **How:** on another day of a marked week, double tap **Undo done** quickly: the sheet closes, the mark is removed and the day you had open is not marked. **Undo** brings it back on its original day.
 
 ## Icons
 

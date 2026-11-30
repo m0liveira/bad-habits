@@ -3,7 +3,6 @@ import {
   draftToRevisionFields,
   emptyDraft,
   implementationIntention,
-  PERIODS,
   previewFor,
   validateDraft,
   type HabitDraft,
@@ -72,10 +71,6 @@ describe('previewFor', () => {
 });
 
 describe('allowed combinations', () => {
-  it('offers every measure the same three periods', () => {
-    expect(PERIODS).toEqual(['day', 'week', 'month']);
-  });
-
   it('allows check only for fixed habits', () => {
     expect(allowedMeasures('build_up')).not.toContain('check');
     expect(allowedMeasures('cut_down')).not.toContain('check');

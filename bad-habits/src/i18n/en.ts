@@ -140,6 +140,7 @@ export const en = {
     dayHit: 'done',
     dayMiss: 'missed',
     dayLevelUp: 'done, level up',
+    dayDone: 'done',
     dayLogged: 'has entries',
     dayToday: 'today',
     dayNotCounted: 'not counted',

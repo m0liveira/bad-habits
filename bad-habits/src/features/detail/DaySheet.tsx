@@ -61,6 +61,15 @@ export function DaySheet(p: {
     const removed = list.map((l) => store.getState().deleteLog(p.habitId, l.id));
     p.onDeleted(removed);
   };
+  // Closing puts the host's Undo in view, and keeps a double tap from marking the open day. The
+  // second tap can still hold this render's `done`, whose logs are gone by then.
+  const undoDone = () => {
+    const logged = store.getState().bundles[p.habitId]?.logs ?? [];
+    const left = done.filter((l) => logged.some((x) => x.id === l.id));
+    if (left.length === 0) return;
+    remove(left);
+    close();
+  };
   const add = (value: number) => {
     if (!date) return;
     try {
@@ -123,7 +132,7 @@ export function DaySheet(p: {
         <Button
           label={done.length > 0 ? t('day.undoDone') : t('day.markDone')}
           tone={done.length > 0 ? 'secondary' : 'primary'}
-          onPress={() => (done.length > 0 ? remove(done) : add(1))}
+          onPress={() => (done.length > 0 ? undoDone() : add(1))}
         />
       ) : (
         <>

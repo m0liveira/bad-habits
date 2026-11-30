@@ -40,6 +40,18 @@ async function openDay(store: StoreApi<AppState>, date: string) {
   await fireEvent.press(screen.getByTestId(`day-${date}`));
 }
 
+/**
+ * Two presses of one button before the app has rendered the first, like a quick double tap. Both
+ * run in one `act` through the button's own handler: two `fireEvent` calls would render between.
+ */
+async function doublePress(name: string) {
+  const { onClick } = screen.getByRole('button', { name }).props;
+  await act(async () => {
+    onClick({ stopPropagation: () => {} });
+    onClick({ stopPropagation: () => {} });
+  });
+}
+
 describe('DaySheet', () => {
   it('keeps every entry, the add field and its button inside the scrollable', async () => {
     const store = storeWith(
@@ -159,7 +171,31 @@ describe('DaySheet', () => {
     expect(logsOf(store)).toHaveLength(1);
     await fireEvent.press(screen.getByText('Undo done'));
     expect(logsOf(store)).toHaveLength(0);
+    await fireEvent.press(screen.getByTestId('day-2026-11-26'));
     expect(screen.getByText('Mark done')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Mark done'));
+    expect(logsOf(store)).toHaveLength(1);
+    expect(screen.getByText('Undo done')).toBeTruthy();
+  });
+
+  it('closes after undoing a daily yes/no day, leaving the snackbar in view', async () => {
+    const store = storeWith({ measure: 'check' }, [makeLog('2026-11-10', 1)]);
+    await openDay(store, '2026-11-10');
+    await fireEvent.press(screen.getByText('Undo done'));
+    expect(logsOf(store)).toHaveLength(0);
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+  });
+
+  it('a second press of the same Undo done changes nothing more', async () => {
+    const store = storeWith({ measure: 'check' }, [makeLog('2026-11-10', 1)]);
+    await openDay(store, '2026-11-10');
+    await doublePress('Undo done');
+    expect(logsOf(store)).toEqual([]);
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(logsOf(store)).toHaveLength(1);
   });
 
   it('shows a kind error when the store refuses the day', async () => {
@@ -233,6 +269,61 @@ describe('DaySheet', () => {
       await openDay(store, '2026-11-10');
       expect(screen.getByText('Done on November 3')).toBeTruthy();
     });
+
+    it('closes after undoing from another day', async () => {
+      const store = weekly([makeLog('2026-11-24', 1)]);
+      await openDay(store, '2026-11-25');
+      await fireEvent.press(screen.getByText('Undo done'));
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.queryByTestId('sheet')).toBeNull();
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+    });
+
+    it('a double tap on another day does not move the mark', async () => {
+      const store = weekly([makeLog('2026-11-24', 1)]);
+      const before = logsOf(store);
+      await openDay(store, '2026-11-25');
+      await doublePress('Undo done');
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(logsOf(store)).toEqual(before);
+    });
+
+    it('a monthly undo from another day removes that log and Undo brings it back', async () => {
+      const store = storeWith({ ...yesNo, period: 'month' }, [makeLog('2026-11-03', 1)], once);
+      const before = logsOf(store);
+      await openDay(store, '2026-11-10');
+      await fireEvent.press(screen.getByText('Undo done'));
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.queryByTestId('sheet')).toBeNull();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(logsOf(store)).toEqual(before);
+    });
+
+    it.each(['week', 'month'] as const)(
+      'a screen reader hears a marked %s day as done',
+      async (period) => {
+        const store = storeWith({ ...yesNo, period }, [makeLog('2026-11-24', 1)], once);
+        await renderWithProviders(<DetailScreen habitId="read" />, { store });
+        const day = (date: string) => screen.getByTestId(`day-${date}`);
+        expect(day('2026-11-24').props.accessibilityLabel).toBe('November 24, done');
+        expect(day('2026-11-25').props.accessibilityLabel).toBe('November 25');
+      },
+    );
+  });
+
+  it('a screen reader hears entries on the days of other habits', async () => {
+    const logs = [makeLog('2026-11-24', 1)];
+    const label = () => screen.getByTestId('day-2026-11-24').props.accessibilityLabel;
+    const daily = storeWith({ measure: 'check', kind: 'fixed' }, logs, { target: 1 });
+    const first = await renderWithProviders(<DetailScreen habitId="read" />, { store: daily });
+    expect(label()).toBe('November 24, done, has entries');
+    await first.unmount();
+    const weeklyCount = { measure: 'count', kind: 'fixed', period: 'week' } as const;
+    const count = storeWith(weeklyCount, logs, { target: 1 });
+    await renderWithProviders(<DetailScreen habitId="read" />, { store: count });
+    expect(label()).toBe('November 24, has entries');
   });
 
   it('names an entry of one in the singular', async () => {

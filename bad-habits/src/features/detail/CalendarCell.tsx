@@ -24,7 +24,8 @@ const column = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as cons
 
 /**
  * One day. Hit is a soft filled cell with a dot, miss a hollow `miss` ring (no cross, no red),
- * level-up a hit with chevrons, today a 2dp `ink` outline. Muted and future days fade.
+ * level-up a hit with chevrons, today a 2dp `ink` outline. A weekly or monthly yes/no mark is a
+ * check, other days with logs a small `ink` dot. Muted and future days fade.
  */
 
 export const CalendarCell = memo(function CalendarCell(p: {
@@ -44,7 +45,7 @@ export const CalendarCell = memo(function CalendarCell(p: {
     cell.isToday ? t('detail.dayToday') : null,
     state in STATE_TEXT ? t(STATE_TEXT[state as keyof typeof STATE_TEXT]) : null,
     state === 'muted' ? t('detail.dayNotCounted') : null,
-    cell.hasLogs ? t('detail.dayLogged') : null,
+    cell.checked ? t('detail.dayDone') : cell.hasLogs ? t('detail.dayLogged') : null,
   ];
   return (
     <View style={column}>
