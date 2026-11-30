@@ -95,6 +95,27 @@ describe('useKeepInView', () => {
     expect(scroller.scrollTo).toHaveBeenLastCalledWith({ y: 210, animated: true });
   });
 
+  it('refreshes a focused row that moves, and forgets focus and position on reset', async () => {
+    const { scroller, keep, measure } = await setup();
+    await measure(200, 600);
+    await act(async () => keep().rowLayout('a')(layout(50, 60)));
+    await act(async () => keep().focusRow('a'));
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    await act(async () => keep().rowLayout('a')(layout(300, 60))); // the row moved
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ y: 160, animated: true });
+    scroller.scrollTo.mockClear();
+    await act(async () =>
+      keep().scrollProps.onScroll({ nativeEvent: { contentOffset: { y: 90 } } } as never),
+    );
+    await act(async () => keep().reset());
+    await measure(200, 700);
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    // The old offset (90) is gone too: a row at y 100 is visible from 0.
+    await act(async () => keep().rowLayout('a')(layout(100, 60)));
+    await act(async () => keep().focusRow('a'));
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('scrolls without animation under reduced motion', async () => {
     mockReduced = true;
     const { scroller, keep, measure } = await setup();

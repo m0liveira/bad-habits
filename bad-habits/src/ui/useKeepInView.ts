@@ -60,6 +60,11 @@ export function useKeepInView() {
     else ref.current?.scrollTo({ y: plan.y, animated });
   }, [reduced]);
 
+  const reset = useCallback(() => {
+    focused.current = null;
+    metrics.current.offset = 0;
+  }, []);
+
   const rowTarget = (key: string): InViewTarget | null => {
     const r = rows.current.get(key);
     return r ? { kind: 'row', ...r } : null;
@@ -99,6 +104,8 @@ export function useKeepInView() {
       focused.current = target ? { key, target } : null;
       reveal();
     },
+    /** Forget the focus and the scroll position, for when the sheet closes. */
+    reset,
     blur(key: string) {
       if (focused.current?.key === key) focused.current = null;
     },
@@ -106,6 +113,10 @@ export function useKeepInView() {
     rowLayout: (key: string) => (e: LayoutChangeEvent) => {
       const { y, height } = e.nativeEvent.layout;
       rows.current.set(key, { y, height });
+      if (focused.current?.key === key) {
+        focused.current.target = { kind: 'row', y, height };
+        reveal();
+      }
     },
   };
 }

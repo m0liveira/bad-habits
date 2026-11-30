@@ -1,9 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { createRef } from 'react';
 import { Keyboard, Platform, Text } from 'react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { Sheet } from '../Sheet';
 
 describe('Sheet', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('keeps the plain layout unless asked to scroll', async () => {
     const view = await renderWithProviders(
       <Sheet open onClose={jest.fn()}>
@@ -26,7 +29,16 @@ describe('Sheet', () => {
       return { remove: jest.fn() };
     }) as never);
     await renderWithProviders(
-      <Sheet open scroll onClose={jest.fn()}>
+      <Sheet
+        open
+        scroll={{
+          ref: createRef(),
+          onLayout: jest.fn(),
+          onContentSizeChange: jest.fn(),
+          onScroll: jest.fn(),
+        }}
+        onClose={jest.fn()}
+      >
         <Text>content</Text>
       </Sheet>,
     );
@@ -43,7 +55,6 @@ describe('Sheet', () => {
       handlers.get(ios ? 'keyboardWillHide' : 'keyboardDidHide')?.({});
     });
     expect(__modalProps.last.maxDynamicContentSize).toBe(before);
-    jest.restoreAllMocks();
   });
 
   it('tells the sheet to move with the keyboard', async () => {

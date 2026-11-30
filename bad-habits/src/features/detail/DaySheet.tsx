@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
@@ -29,6 +29,7 @@ export function DaySheet(p: {
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const currency = useAppStore((s) => s.settings.currency);
   const keep = useKeepInView();
+  const { reset } = keep;
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const entries = useMemo(() => (logs ?? []).filter((l) => l.date === p.date), [logs, p.date]);
@@ -36,6 +37,10 @@ export function DaySheet(p: {
   // Keep the title while the sheet animates closed.
   const [shownDate, setShownDate] = useState(date);
   if (date && date !== shownDate) setShownDate(date);
+  // A closed sheet keeps no focus or scroll position for the next day it opens.
+  useEffect(() => {
+    if (date === null) reset();
+  }, [date, reset]);
   if (!habit) return null;
   const measure = habit.measure;
 

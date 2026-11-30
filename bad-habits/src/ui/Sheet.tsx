@@ -50,7 +50,7 @@ export function Sheet(p: {
   const { colors, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const keyboard = useKeyboardHeight(p.scroll === true);
+  const keyboard = useKeyboardHeight(Boolean(p.scroll));
   const ref = useRef<BottomSheetModal>(null);
 
   // True while the parent wants the sheet open; a dismissal that arrives while
