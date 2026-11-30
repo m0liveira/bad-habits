@@ -186,6 +186,16 @@ function strongestMonthOf(days: Set<ISODate>): Recap['strongestMonth'] {
   return best;
 }
 
+/**
+ * The target the habit stands at after `last`: a period's `target` is the level it was
+ * judged on, before its own level change. The next period starts on the new level (on the
+ * ladder then in effect); without one, the habit's final level.
+ */
+function targetAfter(state: HabitState, last: PeriodSummary): number {
+  const next = state.periods[state.periods.indexOf(last) + 1];
+  return next === undefined ? state.currentTarget : next.target;
+}
+
 function growthOf(
   sorted: RecapHabitInput[],
   periodsOf: Map<string, PeriodSummary[]>,
@@ -198,7 +208,7 @@ function growthOf(
     const levels = levelUpsOf(periods);
     if (levels === 0) continue;
     const from = periods[0].target;
-    const to = periods[periods.length - 1].target;
+    const to = targetAfter(h.state, periods[periods.length - 1]);
     const change = from > 0 ? Math.abs(to - from) / from : 0;
     if (
       best &&

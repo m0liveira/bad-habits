@@ -297,6 +297,29 @@ describe('buildRecap', () => {
     });
   });
 
+  it('ends growth on the level reached in the last period', () => {
+    // 14 good days Dec 18–31: the level-up lands on Dec 31, the last year period.
+    const habits = inputs(
+      [read(dailyLogs('2026-12-18', '2026-12-31', 30), { createdOn: '2026-12-18' })],
+      AFTER_2026,
+    );
+    const growth = buildRecap(habits, 2026, AFTER_2026)?.growth;
+    expect(growth?.levels).toBe(1);
+    expect(growth?.from).toBe(6);
+    expect(growth?.to).toBe(12);
+    // Completed on Jan 1: the completion period still starts on the level reached.
+    const completed = inputs(
+      [
+        {
+          ...read(dailyLogs('2026-12-18', '2026-12-31', 30), { createdOn: '2026-12-18' }),
+          decisions: [['completed', '2027-01-01']],
+        },
+      ],
+      AFTER_2026,
+    );
+    expect(buildRecap(completed, 2026, AFTER_2026)?.growth?.to).toBe(12);
+  });
+
   it('has no growth card without level-ups', () => {
     const habits = inputs(
       [
