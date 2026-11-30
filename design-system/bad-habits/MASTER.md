@@ -35,6 +35,7 @@ Semantic names only. Every pair below was checked against WCAG 2.x: text needs �
 | `bg` | `#F6F1E7` | `#191815` | Screen background (paper) | — |
 | `surface` | `#FBF8F2` | `#23211D` | Cards, sheets, inputs | — |
 | `surfaceSunken` | `#EDE6D8` | `#2D2A25` | Segmented controls, calendar day background, preview box | — |
+| `surfaceRaised` | `#FBF8F2` | `#2D2A25` | Floating surfaces drawn over content (the nav bar): the same as `surface` in light, lighter than `surface` in dark so it stands out without a shadow; pair it with a 1 dp `border` outline in dark | 14.0 / 11.6 ink, 6.4 / 5.7 inkMuted, 5.8 / 6.5 primary |
 | `border` | `#DDD3C1` | `#3B372F` | Hairline card/input borders, dividers | 1.4 / 1.36 on surface |
 | `ink` | `#2B2722` | `#EDE7DA` | Primary text, titles | 14.0 / 13.0 on surface |
 | `inkMuted` | `#625A4E` | `#ABA392` | Secondary text, labels, captions | 6.4 / 6.4 on surface |

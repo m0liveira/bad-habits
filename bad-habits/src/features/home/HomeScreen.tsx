@@ -144,7 +144,7 @@ export function HomeScreen() {
             style={{
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: radius.pill,
+              borderRadius: radius.md,
               backgroundColor: colors.primarySoft,
             }}
           >

@@ -55,7 +55,7 @@ export function RecapUnavailable(p: { onDone(): void }) {
   );
 }
 
-/** A pill button in the card's light ink, for the controls drawn over a recap card. */
+/** A text button in the card's light ink, for the controls drawn over a recap card. */
 function InkButton(p: { label: string; onPress(): void; filled?: boolean; color: string }) {
   const { radius, space } = useTheme();
   return (
@@ -63,13 +63,13 @@ function InkButton(p: { label: string; onPress(): void; filled?: boolean; color:
       accessibilityRole="button"
       accessibilityLabel={p.label}
       onPress={p.onPress}
-      radius={radius.pill}
+      radius={radius.sm}
       rippleColor={recapColors.shape}
       style={{
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: space.xl,
-        borderRadius: radius.pill,
+        borderRadius: radius.sm,
         borderWidth: 1,
         borderColor: recapColors.ink,
         backgroundColor: p.filled ? recapColors.ink : 'transparent',

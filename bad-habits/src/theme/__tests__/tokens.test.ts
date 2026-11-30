@@ -4,6 +4,7 @@ const colorTokens: ColorToken[] = [
   'bg',
   'surface',
   'surfaceSunken',
+  'surfaceRaised',
   'border',
   'ink',
   'inkMuted',

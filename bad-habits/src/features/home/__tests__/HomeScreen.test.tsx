@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
+import { radius } from '@/theme/tokens';
 import type { Habit, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
@@ -105,6 +106,12 @@ const cardIds = () => screen.getAllByTestId(/^habit-card-/).map((n) => n.props.t
 beforeEach(() => mockPush.mockClear());
 
 describe('HomeScreen', () => {
+  it("the New habit button uses the quick-log button's shape", async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    const style = StyleSheet.flatten(screen.getByLabelText('Add a habit').props.style);
+    expect(style.borderRadius).toBe(radius.md);
+  });
+
   it('shows the header, the date and the tabs with their met counts', async () => {
     await renderWithProviders(<HomeScreen />, { store: seededStore() });
     expect(screen.getByText('My habits')).toBeTruthy();

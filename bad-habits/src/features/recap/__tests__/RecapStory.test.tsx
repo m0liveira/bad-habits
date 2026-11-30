@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { t } from 'i18next';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import type { StoreApi } from 'zustand';
 import { addDays } from '@/domain/engine/periods';
 import { createAppStore, type AppState } from '@/state/store';
+import { radius } from '@/theme/tokens';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -79,6 +80,13 @@ afterEach(() => {
 });
 
 describe('RecapStory', () => {
+  it('the recap buttons use the standard button shape', async () => {
+    await renderStory();
+    await fireEvent.press(screen.getByLabelText('Next card'));
+    const style = StyleSheet.flatten(screen.getByLabelText('Share').props.style);
+    expect(style.borderRadius).toBe(radius.sm);
+  });
+
   it('advances to the next card after the timer', async () => {
     await renderStory();
     expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();

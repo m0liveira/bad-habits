@@ -6,6 +6,7 @@ export type ColorToken =
   | 'bg'
   | 'surface'
   | 'surfaceSunken'
+  | 'surfaceRaised'
   | 'border'
   | 'ink'
   | 'inkMuted'

@@ -132,3 +132,16 @@ Needs a JS reload only. Check in light and dark.
   - **How:** look at fresh-install **Today**, an empty period tab on **Today**, empty **Completed** and empty **Archived**. In each, the drawing, title, text and button sit in the middle of the space between the header (or tabs) and the floating nav bar, not pushed up under the tabs and not hidden behind the nav bar.
 - [ ] Also at 1.3x font and in landscape
   - **How:** Font size **130%**, then rotate the phone sideways (if rotation is on). Everything stays reachable: if the content is taller than the space, the page scrolls, and the button can be scrolled clear above the nav bar.
+
+## Nav bar and buttons
+
+Needs a JS reload only. Check the nav bar in light and dark.
+
+- [ ] Dark: the nav bar has no shadow and stands out
+  - **How:** Settings → Theme → Dark, look at the floating nav bar on **Today**, **Completed** and **Settings**. It is lighter than the page behind it, has a thin clear outline all round and no blurry shadow under it. The selected tab still reads clearly (green icon and label) and the others are easy to read.
+- [ ] Light: the nav bar is unchanged
+  - **How:** Theme → Light: the nav bar looks as it did before (same colour, hairline border, soft shadow under it).
+- [ ] The New habit button is a rounded square
+  - **How:** on **Today**, the **+** at the top right has the same rounded-square corners as the **+** on the habit cards, not a circle.
+- [ ] The recap buttons have the app's button corners
+  - **How:** Settings → Year in review: **Share**, **Watch again** and **Done** (and **Back**, **Next**) have the same gently rounded corners as the app's other buttons, not pill ends.

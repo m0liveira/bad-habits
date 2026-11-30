@@ -1,5 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { palettes } from '@/theme/tokens';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { FloatingTabBar } from '../FloatingTabBar';
 
@@ -25,5 +27,26 @@ describe('FloatingTabBar', () => {
     expect(screen.getByRole('tab', { name: 'Completed' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
     expect(navigateToTab).toHaveBeenCalledWith('settings-k');
+  });
+
+  it('has no shadow in dark mode and stands out by its colour and outline', async () => {
+    const { props } = setup();
+    await renderWithProviders(<FloatingTabBar {...props} />, { scheme: 'dark' });
+    const style = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
+    expect(style.elevation).toBe(0);
+    expect(style.shadowOpacity).toBe(0);
+    expect(style.backgroundColor).toBe(palettes.dark.surfaceRaised);
+    expect(style.borderColor).toBe(palettes.dark.border);
+    expect(style.borderWidth).toBe(1);
+  });
+
+  it('keeps its shadow in light mode', async () => {
+    const { props } = setup();
+    await renderWithProviders(<FloatingTabBar {...props} />, { scheme: 'light' });
+    const style = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
+    expect(style.elevation).toBeGreaterThan(0);
+    expect(style.shadowOpacity).toBeGreaterThan(0);
+    expect(style.backgroundColor).toBe(palettes.light.surfaceRaised);
+    expect(style.borderWidth).toBe(StyleSheet.hairlineWidth);
   });
 });
