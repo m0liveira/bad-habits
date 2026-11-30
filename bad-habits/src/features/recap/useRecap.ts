@@ -14,12 +14,18 @@ export function recapInputs(bundles: AppState['bundles'], today: ISODate): Recap
   }));
 }
 
-/** The recap of `year`, or null when it has none; recomputed only when the bundles or today change. */
-export function useRecap(year: number): Recap | null {
+/**
+ * The recap of `year`, or null when it has none; recomputed only when the bundles or today change.
+ * `preview` (dev only) shows the year so far, whatever the date and the number of days.
+ */
+export function useRecap(year: number, preview = false): Recap | null {
   const bundles = useAppStore((s) => s.bundles);
   const today = useAppStore((s) => s.today);
   return useMemo(
-    () => (Number.isInteger(year) ? buildRecap(recapInputs(bundles, today), year, today) : null),
-    [bundles, today, year],
+    () =>
+      Number.isInteger(year)
+        ? buildRecap(recapInputs(bundles, today), year, today, { preview })
+        : null,
+    [bundles, today, year, preview],
   );
 }

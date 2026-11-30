@@ -283,6 +283,25 @@ describe('RecapStory', () => {
     expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
   });
 
+  it('previews the year so far before it opens', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ createdOn: '2026-11-26' }),
+      makeRevision({ effectiveFrom: '2026-11-26' }),
+      null,
+    );
+    for (let i = 0; i < 5; i++) repo.addLog(makeLog(addDays('2026-11-26', i), 30));
+    const store = createAppStore(repo, { now: () => new Date(2026, 10, 30, 21, 0, 0) });
+    store.getState().init();
+    const view = await renderWithProviders(<RecapStory year={2026} preview onClose={jest.fn()} />, {
+      store,
+    });
+    await act(async () => undefined);
+    expect(screen.getByText(INTRO)).toBeOnTheScreen();
+    await view.rerender(<RecapStory year={2026} onClose={jest.fn()} />);
+    expect(screen.getByText(/no review for this year yet/)).toBeOnTheScreen();
+  });
+
   it('shows a kind message for a year without a recap', async () => {
     const { onClose } = await renderStory({ year: 2024 });
     expect(screen.getByText(/no review for this year yet/)).toBeOnTheScreen();

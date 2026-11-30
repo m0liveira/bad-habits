@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { NotificationDiagnostics } from '@/dev/NotificationDiagnostics';
 import { seedMoments } from '@/dev/seedMoments';
 import { seedRecap } from '@/dev/seedRecap';
@@ -38,6 +38,7 @@ const periods: { value: Period; label: string }[] = [
 function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
   const { space } = useTheme();
   const store = useStoreApi();
+  const router = useRouter();
   const [period, setPeriod] = useState<Period>('week');
   const [done, setDone] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -65,6 +66,12 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
           label="Seed a past year (writes data)"
           tone="secondary"
           onPress={() => seedRecap(store)}
+        />
+
+        <Button
+          label="Preview this year's recap (your data, no writes)"
+          tone="secondary"
+          onPress={() => router.push(`/recap/${store.getState().today.slice(0, 4)}?preview=1`)}
         />
 
         <SectionHeader title="Notifications" />

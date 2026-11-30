@@ -87,6 +87,21 @@ describe('buildRecap', () => {
     expect(buildRecap(inputs([spec], '2026-12-26'), 2027, '2026-12-26')).toBeNull();
   });
 
+  it('a preview ignores the opening date and the 14-day minimum', () => {
+    const spec = read(dailyLogs('2026-11-26', '2026-11-30', 10), { createdOn: '2026-11-26' });
+    const habits = inputs([spec], '2026-11-30');
+    expect(buildRecap(habits, 2026, '2026-11-30')).toBeNull();
+    const preview = buildRecap(habits, 2026, '2026-11-30', { preview: true });
+    expect(preview?.daysShownUp).toBe(5);
+    expect(preview?.through).toBe('2026-11-30');
+    expect(buildRecap(habits, 2027, '2026-11-30', { preview: true })).toBeNull();
+  });
+
+  it('a preview with no days shown up has no recap', () => {
+    const habits = inputs([read([], { createdOn: '2026-11-26' })], '2026-11-30');
+    expect(buildRecap(habits, 2026, '2026-11-30', { preview: true })).toBeNull();
+  });
+
   it('reads since the first habit in its first year', () => {
     const today = '2028-01-05';
     const habits = inputs(

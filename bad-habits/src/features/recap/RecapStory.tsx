@@ -128,8 +128,8 @@ function ProgressBars(p: { count: number; index: number; fill: { value: number }
  * screen reader is on; then nothing runs on a timer and Next/Back buttons show instead.
  * Share sends the card on screen as an image; the story waits while that runs.
  */
-export function RecapStory(p: { year: number; onClose(): void }) {
-  const recap = useRecap(p.year);
+export function RecapStory(p: { year: number; preview?: boolean; onClose(): void }) {
+  const recap = useRecap(p.year, p.preview);
   const currency = useAppStore((s) => s.settings.currency);
   const { t } = useTranslation();
   const cards = useMemo(

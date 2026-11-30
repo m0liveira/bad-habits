@@ -234,8 +234,13 @@ function growthOf(
   return best?.growth ?? null;
 }
 
-function yearRecap(habits: RecapHabitInput[], year: number, today: ISODate): YearRecap | null {
-  if (!isAvailable(year, today)) return null;
+function yearRecap(
+  habits: RecapHabitInput[],
+  year: number,
+  today: ISODate,
+  preview = false,
+): YearRecap | null {
+  if (preview ? year > yearOf(today) : !isAvailable(year, today)) return null;
   const w = yearWindow(year, today);
   const sorted = habits
     .filter((h) => compareISO(h.habit.createdOn, w.through) <= 0)
@@ -255,7 +260,7 @@ function yearRecap(habits: RecapHabitInput[], year: number, today: ISODate): Yea
     const top = topHabit(h, logs);
     if (top.daysShownUp > 0) tops.push(top);
   }
-  if (shownDays.size < RECAP_MIN_DAYS) return null;
+  if (shownDays.size < (preview ? 1 : RECAP_MIN_DAYS)) return null;
 
   // Stable sort: ties on days and entries keep sort order.
   const top = tops
@@ -305,12 +310,22 @@ function yearRecap(habits: RecapHabitInput[], year: number, today: ISODate): Yea
   };
 }
 
+/** `preview` (dev only): show the year so far, before Dec 26 and under the 14-day minimum. */
+export interface RecapOptions {
+  preview?: boolean;
+}
+
 /**
  * The recap of `year` from history, or null when it is not open yet (§5.1) or has
  * fewer than `RECAP_MIN_DAYS` days shown up. Each input's `state` is `evaluate()`d for `today`.
  */
-export function buildRecap(habits: RecapHabitInput[], year: number, today: ISODate): Recap | null {
-  const recap = yearRecap(habits, year, today);
+export function buildRecap(
+  habits: RecapHabitInput[],
+  year: number,
+  today: ISODate,
+  options: RecapOptions = {},
+): Recap | null {
+  const recap = yearRecap(habits, year, today, options.preview);
   if (recap === null) return null;
   const last = yearRecap(habits, year - 1, today);
   return {

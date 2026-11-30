@@ -6,6 +6,11 @@ This round adds a native module (`react-native-view-shot`, for the share images)
 
 **Seed a past year (do this first):** Settings → **Developer gallery** → **Seed a past year (writes data)**. It adds "Seed: reading" (created Jan 1 of last year, about 200 days logged last year and 40 this year) and "Seed: coffee" (a cut-down habit, never counted as showing up). Back in Settings, **Year in review** now lists last year.
 
+**Preview with your real data (no date change, no writes):** Settings → **Developer gallery** → **Preview this year's recap (your data, no writes)**. It plays this year's recap so far from your own habits, even before Dec 26 and with fewer than 14 days. It needs at least one day with an entry on a build-up or fixed habit. Use it for everything under "Playing", "What the cards show" and "Sharing a card". Only the "Opening by itself" checks still need the date change below.
+
+- [ ] The preview opens on the intro card with your real numbers, and closes back to the gallery.
+- [ ] It doesn't mark the year as shown: when the window opens on Dec 26, the recap still opens by itself.
+
 **Changing the phone date** (for the auto-open checks): Settings → System → **Date & time** → turn **Set time automatically** off → **Date** → pick the day. Swipe Bad Habits away from Recents before opening it on the new date. Turn the automatic time back on when you finish.
 
 ## Opening by itself
