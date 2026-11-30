@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { useMotion } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { currentFinalGoal, journeySummary, suggestedNextGoal } from './momentsModel';
@@ -99,58 +100,64 @@ export function FinishScreen(p: { habitId: string }) {
 
   return (
     <Screen>
-      <KeyboardAwareScrollView
-        bottomOffset={space.xl}
-        contentContainerStyle={{ gap: space.xl, paddingTop: space.xl, paddingBottom: space['2xl'] }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View entering={FadeIn.duration(motion.enter)} style={{ gap: space.lg }}>
-          <Text variant="display" accessibilityRole="header">
-            {t('moments.finishTitle')}
-          </Text>
-          <Text>
-            {t('moments.journey', {
-              start: fmt(summary.startTarget),
-              date: formatISODate(summary.startedOn, { month: 'short', day: 'numeric' }),
-              days: summary.days,
-              final: fmt(summary.finalTarget),
-              context: state.period,
-            })}
-          </Text>
-          {habit.why ? <Text variant="why">{habit.why}</Text> : null}
-          {state.kind === 'fixed' ? null : (
-            <Staircase state={state} currency={currency} unit={habit.unit} animate />
-          )}
-        </Animated.View>
-        <View style={{ gap: space.md }}>
-          {canLevelUp ? (
-            <>
-              <TextField
-                label={t('finish.nextGoal')}
-                value={text}
-                onChangeText={(v) => {
-                  setGoalText(v);
-                  setError(null);
-                }}
-                keyboardType="decimal-pad"
-                error={error ?? undefined}
-                helper={t('finish.nextGoalHelper', { current: fmt(current) })}
-              />
-              <Button label={t('finish.levelUp')} onPress={levelUp} />
-            </>
-          ) : null}
-          {state.kind === 'cut_down' ? (
-            <>
-              <Text variant="caption" color="inkMuted">
-                {t('finish.keepGuardingHelper')}
-              </Text>
-              <Button label={t('finish.keepGuarding')} onPress={keepGuarding} />
-            </>
-          ) : null}
-          <Button label={t('finish.complete')} tone="secondary" onPress={complete} />
-        </View>
-      </KeyboardAwareScrollView>
+      <ScrollFade bleed={space.xl}>
+        <KeyboardAwareScrollView
+          bottomOffset={space.xl}
+          contentContainerStyle={{
+            gap: space.xl,
+            paddingTop: space.xl,
+            paddingBottom: space['2xl'],
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Animated.View entering={FadeIn.duration(motion.enter)} style={{ gap: space.lg }}>
+            <Text variant="display" accessibilityRole="header">
+              {t('moments.finishTitle')}
+            </Text>
+            <Text>
+              {t('moments.journey', {
+                start: fmt(summary.startTarget),
+                date: formatISODate(summary.startedOn, { month: 'short', day: 'numeric' }),
+                days: summary.days,
+                final: fmt(summary.finalTarget),
+                context: state.period,
+              })}
+            </Text>
+            {habit.why ? <Text variant="why">{habit.why}</Text> : null}
+            {state.kind === 'fixed' ? null : (
+              <Staircase state={state} currency={currency} unit={habit.unit} animate />
+            )}
+          </Animated.View>
+          <View style={{ gap: space.md }}>
+            {canLevelUp ? (
+              <>
+                <TextField
+                  label={t('finish.nextGoal')}
+                  value={text}
+                  onChangeText={(v) => {
+                    setGoalText(v);
+                    setError(null);
+                  }}
+                  keyboardType="decimal-pad"
+                  error={error ?? undefined}
+                  helper={t('finish.nextGoalHelper', { current: fmt(current) })}
+                />
+                <Button label={t('finish.levelUp')} onPress={levelUp} />
+              </>
+            ) : null}
+            {state.kind === 'cut_down' ? (
+              <>
+                <Text variant="caption" color="inkMuted">
+                  {t('finish.keepGuardingHelper')}
+                </Text>
+                <Button label={t('finish.keepGuarding')} onPress={keepGuarding} />
+              </>
+            ) : null}
+            <Button label={t('finish.complete')} tone="secondary" onPress={complete} />
+          </View>
+        </KeyboardAwareScrollView>
+      </ScrollFade>
     </Screen>
   );
 }

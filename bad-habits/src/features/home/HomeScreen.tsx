@@ -16,6 +16,7 @@ import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Snackbar } from '@/ui/Snackbar';
@@ -41,8 +42,6 @@ const KIND_KEYS = {
   cut_down: 'home.kindCutDown',
   fixed: 'home.kindFixed',
 } as const;
-/** Strips of the page colour under the header, from opaque to clear: the content fades out. */
-const FADE_OPACITY = [1, 0.6, 0.25];
 
 interface Section {
   kind: Kind;
@@ -177,36 +176,27 @@ export function HomeScreen() {
             />
           </View>
         ) : (
-          <SectionList
-            sections={sections}
-            keyExtractor={(id) => id}
-            renderSectionHeader={({ section }) => (
-              <SectionHeader title={t(KIND_KEYS[section.kind])} trailing={section.trailing} />
-            )}
-            renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
-            ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
-            stickySectionHeadersEnabled={false}
-            SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
-              leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
-            }
-            contentContainerStyle={{
-              paddingTop: space.sm * FADE_OPACITY.length,
-              paddingBottom: bottomSpace,
-            }}
-            showsVerticalScrollIndicator={false}
-          />
+          <ScrollFade bleed={space.xl} testID="home-header-fade">
+            <SectionList
+              sections={sections}
+              keyExtractor={(id) => id}
+              renderSectionHeader={({ section }) => (
+                <SectionHeader title={t(KIND_KEYS[section.kind])} trailing={section.trailing} />
+              )}
+              renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
+              ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+              stickySectionHeadersEnabled={false}
+              SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
+                leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
+              }
+              contentContainerStyle={{
+                paddingTop: space.xl,
+                paddingBottom: bottomSpace,
+              }}
+              showsVerticalScrollIndicator={false}
+            />
+          </ScrollFade>
         )}
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.fade}
-          testID="home-header-fade"
-        >
-          {FADE_OPACITY.map((opacity) => (
-            <View key={opacity} style={{ height: space.sm, backgroundColor: colors.bg, opacity }} />
-          ))}
-        </View>
       </View>
       <AmountSheet
         open={amountFor !== null && amountMeasure !== undefined}
@@ -238,5 +228,4 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  fade: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

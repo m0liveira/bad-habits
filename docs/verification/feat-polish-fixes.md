@@ -52,3 +52,18 @@ Needs a JS reload only. Light and dark: check each item in both (Settings → Ap
   - **How:** with TalkBack on, delete an entry: the message is announced and the **Undo** and **Dismiss** buttons can be focused. At the largest font size a long message wraps and stays readable.
 - [ ] Recap does not fight the snackbar
   - **How:** Settings → Year in review → share a card in a way that fails (or skip if it cannot fail). If the snackbar shows, swiping it does not skip or pause the story.
+
+## Header fade
+
+Needs a JS reload only. Light and dark: check each item in both (Settings → Appearance).
+
+- [ ] Content fades out smoothly under the top of the Today list, on every tab
+  - **How:** Today → with enough habits, scroll the **Daily**, **Weekly** and **Monthly** tabs up and down. Cards sliding up under the tabs melt into the page colour over a short stretch, with no visible bands or steps, and the card borders and shadows at the left and right edges fade too. Taps on a card still work right under the fade.
+- [ ] Nothing is faded at rest
+  - **How:** scroll to the very top on each screen below: the first card or field is fully clear, with a similar gap under the title or tabs to before.
+- [ ] Completed, Detail, the form, Finish and Settings fade the same way
+  - **How:** scroll Completed (both tabs, with a few habits), a habit's Detail (the title scrolls away and fades), the new-habit form (the Cancel / Save header stays; fields fade under it), the Finish screen (finish a habit) and Settings. Content fades under the top edge of the scrolling area.
+- [ ] Tapping a field still scrolls it into view
+  - **How:** in the form, leave the name empty and press **Save**, then tap a field near the top and one near the bottom with the keyboard open: each ends up visible, not hidden under the fade or the keyboard.
+- [ ] Screens with an empty state show no fade
+  - **How:** with no habits, Today and Completed show only their drawing and text, and nothing is washed out at the top.

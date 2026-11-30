@@ -11,6 +11,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -78,7 +79,7 @@ export function CompletedScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.lg }}>
+      <View style={{ paddingTop: space.lg, gap: space.lg }}>
         <Text variant="display">{t('completed.title')}</Text>
         <SegmentedTabs<Kind>
           tabs={[
@@ -106,14 +107,16 @@ export function CompletedScreen() {
           />
         </View>
       ) : (
-        <FlatList
-          data={ids}
-          keyExtractor={(id) => id}
-          contentContainerStyle={{ paddingTop: space.sm, paddingBottom: bottomSpace }}
-          renderItem={({ item }) => <ShelfCard habitId={item} kind={tab} />}
-          ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
-          showsVerticalScrollIndicator={false}
-        />
+        <ScrollFade bleed={space.xl}>
+          <FlatList
+            data={ids}
+            keyExtractor={(id) => id}
+            contentContainerStyle={{ paddingTop: space.xl, paddingBottom: bottomSpace }}
+            renderItem={({ item }) => <ShelfCard habitId={item} kind={tab} />}
+            ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+            showsVerticalScrollIndicator={false}
+          />
+        </ScrollFade>
       )}
     </Screen>
   );

@@ -17,7 +17,7 @@ export function FormHeader(p: { title: string; onCancel(): void; onSave(): void 
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: space.sm,
+        paddingTop: space.sm,
       }}
     >
       <Touchable

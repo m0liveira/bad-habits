@@ -9,6 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { useErrorText } from './errorText';
@@ -102,106 +103,112 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
       />
       {/* Scrolls the focused field above the keyboard; Android's edge-to-edge window no longer
           resizes for it, so a plain ScrollView left fields hidden behind the keyboard. */}
-      <KeyboardAwareScrollView
-        bottomOffset={space.xl}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.lg, paddingBottom: space['4xl'] }}
-      >
-        {saveFailed ? (
-          <Text color="error" accessibilityLiveRegion="polite">
-            {t('form.saveFailed')}
-          </Text>
-        ) : null}
-        <FormGroup title={t('form.groupAbout')}>
-          <IconPicker
-            name={draft.name}
-            value={draft.icon}
-            error={errorText(errors.icon)}
-            onChange={(icon) => form.set('icon', icon)}
-          />
-          <TextField
-            label={t('form.name')}
-            placeholder={t('form.namePlaceholder')}
-            value={draft.name}
-            onChangeText={(name) => form.set('name', name)}
-            onBlur={() => form.blur('name')}
-            maxLength={NAME_MAX_LENGTH + 10}
-            error={errorText(errors.name)}
-            required
-          />
-          <TextField
-            label={t('form.why')}
-            placeholder={t('form.whyPlaceholder')}
-            helper={t('form.whyHelper')}
-            value={draft.why}
-            onChangeText={(why) => form.set('why', why)}
-            multiline
-          />
-        </FormGroup>
-        <FormGroup title={t('form.groupGoal')}>
-          <KindMeasurePeriod
-            draft={draft}
-            readOnly={editing}
-            set={form.set}
-            afterMeasure={
-              draft.measure === 'count' ? (
-                <TextField
-                  label={t('form.unit')}
-                  placeholder={t('form.unitPlaceholder')}
-                  value={draft.unit}
-                  onChangeText={(unit) => form.set('unit', unit)}
-                  onBlur={() => form.blur('unit')}
-                  maxLength={UNIT_MAX_LENGTH + 10}
-                  error={errorText(errors.unit)}
-                  required
-                />
-              ) : null
-            }
-          />
-          <KindFields
-            draft={draft}
-            texts={form.texts}
-            set={form.set}
-            setAmountText={form.setAmountText}
-            blur={form.blur}
-            errors={errors}
-            currency={currency}
-          />
-          <PreviewBox draft={draft} currency={currency} />
-        </FormGroup>
-        <FormGroup title={t('form.groupIdentity')}>
-          <IdentityField
-            value={draft.identity}
-            onChange={(identity) => form.set('identity', identity)}
-          />
-        </FormGroup>
-        <FormGroup title={t('form.groupReminder')}>
-          <ReminderFields
-            draft={draft}
-            errors={errors}
-            onChange={(reminder) => form.set('reminder', reminder)}
-            onBlurTime={() => form.blur('reminder.time')}
-          />
-        </FormGroup>
-        {editing && habitId ? (
-          <View style={{ gap: space.md }}>
-            <Button
-              label={t('form.archive')}
-              tone="secondary"
-              onPress={() => {
-                store.getState().archive(habitId);
-                leaveToHome();
-              }}
+      <ScrollFade bleed={space.xl}>
+        <KeyboardAwareScrollView
+          bottomOffset={space.xl}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            gap: space.lg,
+            paddingTop: space.xl,
+            paddingBottom: space['4xl'],
+          }}
+        >
+          {saveFailed ? (
+            <Text color="error" accessibilityLiveRegion="polite">
+              {t('form.saveFailed')}
+            </Text>
+          ) : null}
+          <FormGroup title={t('form.groupAbout')}>
+            <IconPicker
+              name={draft.name}
+              value={draft.icon}
+              error={errorText(errors.icon)}
+              onChange={(icon) => form.set('icon', icon)}
             />
-            <Button
-              label={t('common.delete')}
-              tone="danger"
-              onPress={() => setConfirmingDelete(true)}
+            <TextField
+              label={t('form.name')}
+              placeholder={t('form.namePlaceholder')}
+              value={draft.name}
+              onChangeText={(name) => form.set('name', name)}
+              onBlur={() => form.blur('name')}
+              maxLength={NAME_MAX_LENGTH + 10}
+              error={errorText(errors.name)}
+              required
             />
-          </View>
-        ) : null}
-      </KeyboardAwareScrollView>
+            <TextField
+              label={t('form.why')}
+              placeholder={t('form.whyPlaceholder')}
+              helper={t('form.whyHelper')}
+              value={draft.why}
+              onChangeText={(why) => form.set('why', why)}
+              multiline
+            />
+          </FormGroup>
+          <FormGroup title={t('form.groupGoal')}>
+            <KindMeasurePeriod
+              draft={draft}
+              readOnly={editing}
+              set={form.set}
+              afterMeasure={
+                draft.measure === 'count' ? (
+                  <TextField
+                    label={t('form.unit')}
+                    placeholder={t('form.unitPlaceholder')}
+                    value={draft.unit}
+                    onChangeText={(unit) => form.set('unit', unit)}
+                    onBlur={() => form.blur('unit')}
+                    maxLength={UNIT_MAX_LENGTH + 10}
+                    error={errorText(errors.unit)}
+                    required
+                  />
+                ) : null
+              }
+            />
+            <KindFields
+              draft={draft}
+              texts={form.texts}
+              set={form.set}
+              setAmountText={form.setAmountText}
+              blur={form.blur}
+              errors={errors}
+              currency={currency}
+            />
+            <PreviewBox draft={draft} currency={currency} />
+          </FormGroup>
+          <FormGroup title={t('form.groupIdentity')}>
+            <IdentityField
+              value={draft.identity}
+              onChange={(identity) => form.set('identity', identity)}
+            />
+          </FormGroup>
+          <FormGroup title={t('form.groupReminder')}>
+            <ReminderFields
+              draft={draft}
+              errors={errors}
+              onChange={(reminder) => form.set('reminder', reminder)}
+              onBlurTime={() => form.blur('reminder.time')}
+            />
+          </FormGroup>
+          {editing && habitId ? (
+            <View style={{ gap: space.md }}>
+              <Button
+                label={t('form.archive')}
+                tone="secondary"
+                onPress={() => {
+                  store.getState().archive(habitId);
+                  leaveToHome();
+                }}
+              />
+              <Button
+                label={t('common.delete')}
+                tone="danger"
+                onPress={() => setConfirmingDelete(true)}
+              />
+            </View>
+          ) : null}
+        </KeyboardAwareScrollView>
+      </ScrollFade>
       <ConfirmDialog
         open={confirmingDelete}
         title={t('form.deleteTitle')}

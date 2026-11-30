@@ -25,7 +25,7 @@ export function SettingsScreen() {
 
   return (
     <Screen scroll>
-      <View style={{ gap: space['2xl'], paddingTop: space.lg }}>
+      <View style={{ gap: space['2xl'] }}>
         <Text variant="display">{t('settings.title')}</Text>
         <Field label={t('settings.currency')}>
           <SegmentedControl
