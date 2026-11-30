@@ -101,33 +101,53 @@ function reminderEntries(b: HabitBundle, t: TFunction): PlannedNotification[] {
   return entries;
 }
 
-function eveningEntries(a: {
+interface PlanInput {
   bundles: HabitBundle[];
   states: Record<string, HabitState>;
   settings: AppSettings;
   today: ISODate;
   now: Date;
-  t: TFunction;
-}): PlannedNotification[] {
+}
+
+/** How many counted habits are still open today. */
+const leftToday = (a: PlanInput): number =>
+  a.bundles.filter(countsForEvening).filter((b) => {
+    const current = a.states[b.habit.id]?.current;
+    return !current || current.total < current.target;
+  }).length;
+
+const beforeEveningTime = (a: PlanInput): boolean => {
+  const { hour, minute } = parseTime(a.settings.eveningCheck.time);
+  return a.now.getHours() * 60 + a.now.getMinutes() < hour * 60 + minute;
+};
+
+const eveningId = (date: ISODate): `evening:${ISODate}` => `evening:${date}`;
+
+/**
+ * The id of today's evening check when its time has passed and it still has something to say, so
+ * one that Android has not delivered yet should be left to arrive. Null otherwise. The plan itself
+ * cannot hold it: a time in the past can no longer be scheduled.
+ */
+export function dueEveningId(a: PlanInput): string | null {
+  const due = a.settings.eveningCheck.enabled && !beforeEveningTime(a) && leftToday(a) > 0;
+  return due ? eveningId(a.today) : null;
+}
+
+function eveningEntries(a: PlanInput & { t: TFunction }): PlannedNotification[] {
   const { enabled, time } = a.settings.eveningCheck;
   if (!enabled) return [];
   const daily = a.bundles.filter(countsForEvening);
   const { hour, minute } = parseTime(time);
-  const beforeTime = a.now.getHours() * 60 + a.now.getMinutes() < hour * 60 + minute;
-  const leftToday = daily.filter((b) => {
-    const current = a.states[b.habit.id]?.current;
-    return !current || current.total < current.target;
-  }).length;
 
   const entries: PlannedNotification[] = [];
   for (let i = 0; i < EVENING_DAYS; i++) {
     const date = addDays(a.today, i);
     // Later days have nothing logged yet, so every counted habit is still left.
-    const count = i === 0 ? (beforeTime ? leftToday : 0) : daily.length;
+    const count = i === 0 ? (beforeEveningTime(a) ? leftToday(a) : 0) : daily.length;
     if (count === 0) continue;
     entries.push({
       kind: 'evening',
-      id: `evening:${date}`,
+      id: eveningId(date),
       date,
       hour,
       minute,
@@ -140,13 +160,6 @@ function eveningEntries(a: {
 }
 
 /** Every notification the app should have scheduled right now, derived from state alone. */
-export function planNotifications(a: {
-  bundles: HabitBundle[];
-  states: Record<string, HabitState>;
-  settings: AppSettings;
-  today: ISODate;
-  now: Date;
-  t: TFunction;
-}): PlannedNotification[] {
+export function planNotifications(a: PlanInput & { t: TFunction }): PlannedNotification[] {
   return [...a.bundles.flatMap((b) => reminderEntries(b, a.t)), ...eveningEntries(a)];
 }

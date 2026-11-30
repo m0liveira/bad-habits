@@ -5,7 +5,7 @@ import type { HabitBundle } from '@/data/repository';
 import { initI18n } from '@/i18n';
 import { defaultSettings, type AppSettings } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../test/factories';
-import { planNotifications, type PlannedNotification } from '../plan';
+import { dueEveningId, planNotifications, type PlannedNotification } from '../plan';
 
 initI18n();
 const today = '2026-11-26';
@@ -42,21 +42,25 @@ function bundle(
   };
 }
 
-function plan(
-  bundles: HabitBundle[],
-  opts: { now?: Date; settings?: Partial<AppSettings> } = {},
-): PlannedNotification[] {
+interface Opts {
+  now?: Date;
+  settings?: Partial<AppSettings>;
+}
+
+function inputs(bundles: HabitBundle[], opts: Opts) {
   const states: Record<string, HabitState> = {};
   for (const b of bundles) states[b.habit.id] = evaluate({ ...b, today });
-  return planNotifications({
+  return {
     bundles,
     states,
     settings: { ...defaultSettings, ...opts.settings },
     today,
     now: opts.now ?? at(9),
-    t,
-  });
+  };
 }
+
+const plan = (bundles: HabitBundle[], opts: Opts = {}): PlannedNotification[] =>
+  planNotifications({ ...inputs(bundles, opts), t });
 
 const noEvening = { settings: { eveningCheck: { enabled: false, time: '21:30' } } };
 const reminders = (p: PlannedNotification[]) => p.filter((n) => n.kind === 'reminder');
@@ -219,5 +223,15 @@ describe('planNotifications', () => {
   it('plans no evening check when it is disabled or nothing daily is active', () => {
     expect(evenings(plan([read(), walk()], { now: at(20), ...noEvening }))).toEqual([]);
     expect(evenings(plan([phone], { now: at(20) }))).toEqual([]);
+  });
+
+  it("names tonight's check as due once its time has passed, while a habit is left", () => {
+    const due = (bundles: HabitBundle[], opts: Opts) => dueEveningId(inputs(bundles, opts));
+    const met = read([makeLog(today, 30, 'read')]);
+    expect(due([read(), walk()], { now: at(21, 29) })).toBeNull();
+    expect(due([read(), walk()], { now: at(21, 30) })).toBe(`evening:${today}`);
+    expect(due([met, walk()], { now: at(22) })).toBe(`evening:${today}`);
+    expect(due([met, phone], { now: at(22) })).toBeNull();
+    expect(due([read(), walk()], { now: at(22), ...noEvening })).toBeNull();
   });
 });

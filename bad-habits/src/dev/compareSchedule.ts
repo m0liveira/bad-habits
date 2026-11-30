@@ -1,40 +1,11 @@
-import { todayISO } from '@/lib/clock';
 import type { PlannedNotification } from '@/notifications/plan';
+import { plannedTime, scheduledTime } from '@/notifications/scheduledTime';
 
 export interface ScheduleRow {
   id: string;
   status: 'ok' | 'wrong time' | 'time unknown' | 'not in plan' | 'not scheduled';
   scheduledAt: string | null;
   plannedAt: string | null;
-}
-
-const clockTime = (hour: number, minute: number): string =>
-  `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-
-/** When a planned notification fires, with the domain's weekdays (0-6 from Sunday). */
-function plannedTime(n: PlannedNotification): string {
-  const time = clockTime(n.hour, n.minute);
-  if (n.kind === 'evening') return `${n.date} ${time}`;
-  return n.weekday === null ? `every day ${time}` : `weekday ${n.weekday} ${time}`;
-}
-
-/**
- * When a scheduled notification fires, written like `plannedTime`, read from the trigger shapes
- * Android returns (daily, weekly, date). Null for any other shape.
- */
-function scheduledTime(trigger: unknown): string | null {
-  if (typeof trigger !== 'object' || trigger === null) return null;
-  const { type, hour, minute, weekday, value } = trigger as Record<string, unknown>;
-  if (type === 'date' && typeof value === 'number' && Number.isFinite(value)) {
-    const at = new Date(value);
-    return `${todayISO(at)} ${clockTime(at.getHours(), at.getMinutes())}`;
-  }
-  if (typeof hour !== 'number' || typeof minute !== 'number') return null;
-  if (type === 'daily') return `every day ${clockTime(hour, minute)}`;
-  if (type === 'weekly' && typeof weekday === 'number') {
-    return `weekday ${weekday - 1} ${clockTime(hour, minute)}`;
-  }
-  return null;
 }
 
 /** Every scheduled notification against the plan, then the planned ones that are missing. */

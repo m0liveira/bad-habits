@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { initI18n } from '@/i18n';
+import { asRead, installFakePhone, type FakeRequest } from '../../../test/fakePhone';
 import type { PlannedNotification } from '../plan';
-import { staleIds, syncNotifications } from '../scheduler';
+import { repairNotifications, staleIds, syncNotifications } from '../scheduler';
 
 initI18n();
 const mocked = jest.mocked(Notifications);
@@ -46,30 +47,16 @@ const daily = (habitId: string, hour = 21): PlannedNotification => ({
   hour,
 });
 
-type Trigger = { hour?: number };
-/** What the fake phone would fire, by identifier: survives until cancelled or replaced. */
-let phone: Map<string, Trigger>;
+let phone: Map<string, FakeRequest>;
 
 beforeEach(() => {
   jest.resetAllMocks();
-  phone = new Map();
-  mocked.setNotificationChannelAsync.mockResolvedValue(null);
-  mocked.getAllScheduledNotificationsAsync.mockImplementation(async () =>
-    [...phone.keys()].map(
-      (identifier) => ({ identifier }) as unknown as Notifications.NotificationRequest,
-    ),
-  );
-  mocked.cancelScheduledNotificationAsync.mockImplementation(async (id) => {
-    phone.delete(id);
-  });
-  mocked.cancelAllScheduledNotificationsAsync.mockImplementation(async () => {
-    phone.clear();
-  });
-  mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
-    phone.set(req.identifier ?? '', req.trigger as Trigger);
-    return req.identifier ?? '';
-  });
+  phone = installFakePhone();
 });
+
+const at = (hour: number): FakeRequest => ({ trigger: { type: 'daily', hour, minute: 0 } });
+const firesAt = (hour: number) =>
+  expect.objectContaining({ trigger: expect.objectContaining({ hour }) });
 
 describe('syncNotifications', () => {
   it('cancels everything, then schedules each planned entry by id', async () => {
@@ -158,9 +145,9 @@ describe('replacing what is already scheduled', () => {
   afterEach(() => warn.mockRestore());
 
   it('cancels every scheduled notification that is not in the plan, one by one', async () => {
-    phone.set('reminder:old:daily', {});
-    phone.set('evening:2026-11-29', {});
-    phone.set('reminder:h1:daily', { hour: 8 });
+    phone.set('reminder:old:daily', at(8));
+    phone.set('evening:2026-11-29', at(8));
+    phone.set('reminder:h1:daily', at(8));
 
     await syncNotifications([daily('h1')]);
 
@@ -168,16 +155,16 @@ describe('replacing what is already scheduled', () => {
     expect(cancelled).toEqual(['reminder:old:daily', 'evening:2026-11-29']);
     expect(mocked.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
     expect(mocked.scheduleNotificationAsync.mock.calls[0][0].identifier).toBe('reminder:h1:daily');
-    expect([...phone]).toEqual([['reminder:h1:daily', expect.objectContaining({ hour: 21 })]]);
+    expect([...phone]).toEqual([['reminder:h1:daily', firesAt(21)]]);
     expect(warn).not.toHaveBeenCalled();
   });
 
   it('re-checks after scheduling and cancels anything left over', async () => {
-    phone.set('reminder:old:daily', {});
+    phone.set('reminder:old:daily', at(8));
     mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
-      phone.set(req.identifier ?? '', req.trigger as Trigger);
+      phone.set(req.identifier ?? '', { trigger: asRead(req.trigger) });
       // Android re-arms a repeating reminder that fires while the sync is running.
-      phone.set('reminder:old:daily', {});
+      phone.set('reminder:old:daily', at(8));
       return req.identifier ?? '';
     });
 
@@ -189,17 +176,17 @@ describe('replacing what is already scheduled', () => {
   });
 
   it('still replaces everything when cancelling all fails, then reports the failure', async () => {
-    phone.set('reminder:old:daily', {});
-    phone.set('reminder:h1:daily', { hour: 8 });
+    phone.set('reminder:old:daily', at(8));
+    phone.set('reminder:h1:daily', at(8));
     mocked.cancelAllScheduledNotificationsAsync.mockRejectedValue(new Error('cancel all broke'));
 
     await expect(syncNotifications([daily('h1')])).rejects.toThrow('cancel all broke');
 
-    expect([...phone]).toEqual([['reminder:h1:daily', expect.objectContaining({ hour: 21 })]]);
+    expect([...phone]).toEqual([['reminder:h1:daily', firesAt(21)]]);
   });
 
   it('still replaces everything when the scheduled list cannot be read', async () => {
-    phone.set('reminder:old:daily', {});
+    phone.set('reminder:old:daily', at(8));
     mocked.getAllScheduledNotificationsAsync.mockRejectedValue(new Error('cannot read'));
 
     await expect(syncNotifications([daily('h1')])).rejects.toThrow('cannot read');
@@ -208,8 +195,8 @@ describe('replacing what is already scheduled', () => {
   });
 
   it('cancels the other stale notifications when one cancel and cancelling all fail', async () => {
-    phone.set('reminder:stuck:daily', {});
-    phone.set('reminder:old:daily', {});
+    phone.set('reminder:stuck:daily', at(8));
+    phone.set('reminder:old:daily', at(8));
     mocked.cancelAllScheduledNotificationsAsync.mockRejectedValue(new Error('cancel all broke'));
     mocked.cancelScheduledNotificationAsync.mockImplementation(async (id) => {
       if (id === 'reminder:stuck:daily') throw new Error('stuck');
@@ -223,7 +210,7 @@ describe('replacing what is already scheduled', () => {
 
   it('keeps a reminder whose schedule call rejects after doing its work', async () => {
     mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
-      phone.set(req.identifier ?? '', req.trigger as Trigger);
+      phone.set(req.identifier ?? '', { trigger: asRead(req.trigger) });
       throw new Error('rejected after scheduling');
     });
 
@@ -235,27 +222,27 @@ describe('replacing what is already scheduled', () => {
   });
 
   it('cancels a planned id that survives cancelling all before scheduling it again', async () => {
-    phone.set('reminder:h1:daily', { hour: 8 });
+    phone.set('reminder:h1:daily', at(8));
     mocked.cancelAllScheduledNotificationsAsync.mockResolvedValue(undefined);
     const atSchedule: string[][] = [];
     mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
       atSchedule.push([...phone.keys()]);
-      phone.set(req.identifier ?? '', req.trigger as Trigger);
+      phone.set(req.identifier ?? '', { trigger: asRead(req.trigger) });
       return req.identifier ?? '';
     });
 
     await syncNotifications([daily('h1')]);
 
     expect(atSchedule).toEqual([[]]);
-    expect([...phone]).toEqual([['reminder:h1:daily', expect.objectContaining({ hour: 21 })]]);
+    expect([...phone]).toEqual([['reminder:h1:daily', firesAt(21)]]);
   });
 
   it('leaves no old time behind when one schedule call fails, and schedules the rest', async () => {
-    phone.set('reminder:h1:daily', { hour: 8 });
+    phone.set('reminder:h1:daily', at(8));
     mocked.cancelAllScheduledNotificationsAsync.mockRejectedValue(new Error('cancel all broke'));
     mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
       if (req.identifier === 'reminder:h1:daily') throw new Error('schedule broke');
-      phone.set(req.identifier ?? '', req.trigger as Trigger);
+      phone.set(req.identifier ?? '', { trigger: asRead(req.trigger) });
       return req.identifier ?? '';
     });
 
@@ -268,7 +255,7 @@ describe('replacing what is already scheduled', () => {
     const before = syncNotifications([daily('h1'), daily('archived'), daily('deleted')]);
     const after = syncNotifications([daily('h1', 7)]);
     await Promise.all([before, after]);
-    expect([...phone]).toEqual([['reminder:h1:daily', expect.objectContaining({ hour: 7 })]]);
+    expect([...phone]).toEqual([['reminder:h1:daily', firesAt(7)]]);
   });
 
   it('runs the next sync after one that failed', async () => {
@@ -276,5 +263,152 @@ describe('replacing what is already scheduled', () => {
     await expect(syncNotifications([daily('h1')])).rejects.toThrow('schedule broke');
     await syncNotifications([daily('h1')]);
     expect([...phone.keys()]).toEqual(['reminder:h1:daily']);
+  });
+
+  it('still replaces everything when only the second read of the list fails', async () => {
+    phone.set('reminder:old:daily', at(8));
+    phone.set('reminder:h1:daily', at(8));
+    mocked.cancelAllScheduledNotificationsAsync.mockRejectedValue(new Error('cancel all broke'));
+    const read = mocked.getAllScheduledNotificationsAsync.getMockImplementation()!;
+    let reads = 0;
+    mocked.getAllScheduledNotificationsAsync.mockImplementation(async () => {
+      reads += 1;
+      if (reads === 2) throw new Error('second read broke');
+      return read();
+    });
+    const atSchedule: string[][] = [];
+    const schedule = mocked.scheduleNotificationAsync.getMockImplementation()!;
+    mocked.scheduleNotificationAsync.mockImplementation(async (req) => {
+      atSchedule.push([...phone.keys()]);
+      return schedule(req);
+    });
+
+    await expect(syncNotifications([daily('h1')])).rejects.toThrow('second read broke');
+
+    expect(atSchedule).toEqual([[]]);
+    expect([...phone]).toEqual([['reminder:h1:daily', firesAt(21)]]);
+  });
+});
+
+describe('repairNotifications', () => {
+  const plan = [daily('h1'), reminder, money, evening];
+  const now = new Date(2026, 10, 26, 20, 0);
+  const late = new Date(2026, 10, 26, 21, 33);
+
+  /** Leaves the phone holding these entries, and forgets the calls that put them there. */
+  const holding = async (entries: PlannedNotification[]) => {
+    await syncNotifications(entries);
+    jest.clearAllMocks();
+  };
+  const scheduledNow = () =>
+    mocked.scheduleNotificationAsync.mock.calls.map(([req]) => req.identifier);
+  const cancelledNow = () => mocked.cancelScheduledNotificationAsync.mock.calls.map(([id]) => id);
+  /** Cancelling all, or scheduling again, would move a pending reminder to its next day. */
+  const expectTouched = (p: { cancelled: string[]; scheduled: string[] }) => {
+    expect(mocked.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    expect({ cancelled: cancelledNow(), scheduled: scheduledNow() }).toEqual(p);
+  };
+
+  it('leaves what matches alone, so a due reminder that is still pending arrives', async () => {
+    await holding(plan);
+    await repairNotifications(plan, null, now);
+    expectTouched({ cancelled: [], scheduled: [] });
+    expect([...phone.keys()]).toEqual(plan.map((n) => n.id));
+  });
+
+  it('cancels a stale id and touches nothing else', async () => {
+    await holding([...plan, daily('old')]);
+    await repairNotifications(plan, null, now);
+    expectTouched({ cancelled: ['reminder:old:daily'], scheduled: [] });
+  });
+
+  it('schedules a missing entry and touches nothing else', async () => {
+    await holding([reminder, money, evening]);
+    await repairNotifications(plan, null, now);
+    expectTouched({ cancelled: [], scheduled: ['reminder:h1:daily'] });
+  });
+
+  it.each<[string, PlannedNotification, PlannedNotification]>([
+    ['time', daily('h1', 8), daily('h1')],
+    ['weekday', { ...reminder, weekday: 2 }, reminder],
+    ['date', { ...evening, date: '2026-11-27' }, evening],
+    ['title', { ...reminder, title: 'Old name' }, reminder],
+    ['body', { ...evening, body: '3 habits left today.' }, evening],
+    ['log action', { ...reminder, categoryId: 'log-count' }, reminder],
+    ['missing log action', { ...reminder, categoryId: null }, reminder],
+    ['screen to open', { ...money, url: null }, money],
+    ['habit', { ...money, habitId: 'other' }, money],
+  ])('replaces an entry with the wrong %s', async (_what, old, right) => {
+    await holding([old, daily('h2')]);
+    await repairNotifications([right, daily('h2')], null, now);
+    expectTouched({ cancelled: [right.id], scheduled: [right.id] });
+    // A second repair finds nothing left to fix.
+    jest.clearAllMocks();
+    await repairNotifications([right, daily('h2')], null, now);
+    expectTouched({ cancelled: [], scheduled: [] });
+  });
+
+  it('replaces an entry whose trigger it cannot read', async () => {
+    await holding(plan);
+    phone.get('reminder:h1:daily')!.trigger = { type: 'calendar', dateComponents: { hour: 21 } };
+    await repairNotifications(plan, null, now);
+    expectTouched({ cancelled: ['reminder:h1:daily'], scheduled: ['reminder:h1:daily'] });
+    expect(phone.get('reminder:h1:daily')).toEqual(firesAt(21));
+  });
+
+  it('accepts empty data and an empty log action read back as null', async () => {
+    await holding([money, evening]);
+    Object.assign(phone.get(evening.id)!.content!, { data: null });
+    Object.assign(phone.get(money.id)!.content!, { categoryIdentifier: null });
+    await repairNotifications([money, evening], null, now);
+    expectTouched({ cancelled: [], scheduled: [] });
+  });
+
+  it("keeps today's evening check when its time has passed and it has not arrived yet", async () => {
+    await holding([reminder, evening]);
+    await repairNotifications([reminder], evening.id, late);
+    expectTouched({ cancelled: [], scheduled: [] });
+    expect([...phone.keys()]).toEqual([reminder.id, evening.id]);
+  });
+
+  it('cancels evening checks that are still ahead and not in the plan', async () => {
+    const id = 'evening:2026-11-27' as const;
+    await holding([reminder, evening, { ...evening, id, date: '2026-11-27' }]);
+    // Called due, but the phone would only show it later: an old time.
+    await repairNotifications([reminder], evening.id, now);
+    expectTouched({ cancelled: [evening.id, id], scheduled: [] });
+  });
+
+  it('cancels a pending evening check that is no longer due', async () => {
+    await holding([reminder, evening]);
+    await repairNotifications([reminder], null, late);
+    expectTouched({ cancelled: [evening.id], scheduled: [] });
+  });
+
+  it('touches nothing and reports it when the scheduled list cannot be read', async () => {
+    await holding(plan);
+    mocked.getAllScheduledNotificationsAsync.mockRejectedValue(new Error('cannot read'));
+    await expect(repairNotifications(plan, null, now)).rejects.toThrow('cannot read');
+    expectTouched({ cancelled: [], scheduled: [] });
+  });
+
+  it('repairs the rest when one call fails, then reports it', async () => {
+    await holding([daily('old'), daily('h1', 8)]);
+    mocked.cancelScheduledNotificationAsync.mockImplementation(async (id) => {
+      if (id === 'reminder:old:daily') throw new Error('stuck');
+      phone.delete(id);
+    });
+    await expect(repairNotifications([daily('h1')], null, now)).rejects.toThrow('stuck');
+    expectTouched({
+      cancelled: ['reminder:old:daily', 'reminder:h1:daily'],
+      scheduled: ['reminder:h1:daily'],
+    });
+    expect(phone.get('reminder:h1:daily')).toEqual(firesAt(21));
+  });
+
+  it('waits for a sync that is still running', async () => {
+    const replacing = syncNotifications([daily('h1', 8), daily('old')]);
+    await Promise.all([replacing, repairNotifications([daily('h1')], null, now)]);
+    expect([...phone]).toEqual([['reminder:h1:daily', firesAt(21)]]);
   });
 });
