@@ -257,6 +257,46 @@ describe('DetailScreen', () => {
     expect(store.getState().bundles.read.logs).toEqual(logs);
   });
 
+  it('Undo restores the one yes/no entry its bin deleted from a day with two', async () => {
+    const logs = [makeLog('2026-11-26', 1, 'read'), makeLog('2026-11-26', 1, 'read')];
+    const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision, logs);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getAllByLabelText('Delete entry done')[0]);
+    expect(store.getState().bundles.read.logs).toEqual([logs[1]]);
+    await fireEvent.press(screen.getByText('Undo'));
+    const restored = store.getState().bundles.read.logs;
+    expect(restored).toHaveLength(2);
+    expect(restored).toEqual(expect.arrayContaining(logs));
+  });
+
+  it('Undo restores both yes/no entries their bins deleted in a row', async () => {
+    const logs = [makeLog('2026-11-26', 1, 'read'), makeLog('2026-11-26', 1, 'read')];
+    const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision, logs);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getAllByLabelText('Delete entry done')[0]);
+    await fireEvent.press(screen.getByLabelText('Delete entry done'));
+    expect(screen.getByText('2 entries deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toEqual(logs);
+  });
+
+  it('undoes and restores an old target-3 day with the button', async () => {
+    const logs = dailyLogs('2026-11-26', '2026-11-26', 1, 'read').concat(
+      makeLog('2026-11-26', 1, 'read'),
+      makeLog('2026-11-26', 1, 'read'),
+    );
+    const store = storeWith(
+      { measure: 'check', kind: 'fixed' },
+      { ...checkRevision, target: 3 },
+      logs,
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByTestId('detail-log'));
+    expect(screen.getByText('3 entries deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toEqual(logs);
+  });
+
   it('lists only the open period’s entries', async () => {
     const store = storeWith({ createdOn: '2026-11-20' }, {}, [
       makeLog('2026-11-25', 7),

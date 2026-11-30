@@ -7,7 +7,12 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { revisionInEffect } from '@/domain/engine';
 import type { ISODate, LogEntry } from '@/domain/types';
-import { restoreEntries } from '@/features/logging/restoreEntries';
+import {
+  deletedEntries,
+  holdDeleted,
+  restoreEntries,
+  type DeletedEntry,
+} from '@/features/logging/restoreEntries';
 import { useLogAction } from '@/features/logging/useLogAction';
 import { amountLabel, formatISODate } from '@/lib/format';
 import { LevelUpSheet } from '@/features/moments/LevelUpSheet';
@@ -54,13 +59,14 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   const [selectedDay, setSelectedDay] = useState<ISODate | null>(null);
   const [sharing, setSharing] = useState(false);
   // Lives here, not in the sheet, so Undo survives the sheet closing.
-  const [deleted, setDeleted] = useState<{ id: number; entries: LogEntry[] } | null>(null);
-  // A yes/no mark that was undone, made again and undone again is still one entry to restore.
-  const onDeleted = (entries: LogEntry[]) =>
+  const [deleted, setDeleted] = useState<{ id: number; entries: DeletedEntry[] } | null>(null);
+  const onDeleted = (entries: LogEntry[]) => {
+    const next = deletedEntries(store, entries);
     setDeleted((d) => ({
       id: ++deleteSeq,
-      entries: habit?.measure === 'check' ? entries : [...(d?.entries ?? []), ...entries],
+      entries: holdDeleted(d?.entries ?? [], next, habit?.measure),
     }));
+  };
   const { quickLog, sheet } = useLogAction(p.habitId, undefined, {
     amountOpenInitially: p.openAmount === true && !p.readOnly,
     onDeleted,
