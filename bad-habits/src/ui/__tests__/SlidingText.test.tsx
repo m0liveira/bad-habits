@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { processColor, StyleSheet, useWindowDimensions } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { slidePlan, SlidingText } from '../SlidingText';
@@ -67,6 +67,16 @@ describe('SlidingText', () => {
     expect(screen.getAllByText(LONG, hidden)).toHaveLength(4);
     expect(screen.getByText(LONG).props.accessibilityLabel).toBe(LONG);
     expect(screen.getAllByRole('header', { name: LONG })).toHaveLength(1);
+  });
+
+  it('hides the still title while the copies show, with a colour Android does not drop', async () => {
+    await renderWithProviders(<SlidingText>{LONG}</SlidingText>);
+    await measured(400, 120);
+    const { color } = StyleSheet.flatten(screen.getByText(LONG).props.style);
+    const argb = Number(processColor(color));
+    expect(argb >>> 24).toBe(0);
+    // Android reads ARGB 0 ('transparent') as no colour at all and draws the text black.
+    expect(argb).not.toBe(0);
   });
 
   it('shows one line with an ellipsis', async () => {

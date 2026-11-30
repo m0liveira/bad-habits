@@ -176,7 +176,8 @@ export function SlidingText(p: {
 
 const styles = StyleSheet.create({
   box: { minWidth: 0, overflow: 'hidden' },
-  transparent: { color: 'transparent' },
+  // Not 'transparent': that is ARGB 0, which Android takes as no colour and draws the text black.
+  transparent: { color: 'rgba(255, 255, 255, 0)' },
   measureSpace: {
     position: 'absolute',
     top: 0,
