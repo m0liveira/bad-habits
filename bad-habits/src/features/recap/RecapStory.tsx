@@ -24,6 +24,12 @@ import { RecapCardView } from './RecapCardView';
 import { recapCards, type RecapCard } from './recapModel';
 import { useRecap } from './useRecap';
 
+/**
+ * A hold only pauses. React Native skips onPress after a long press only when onLongPress is
+ * set, so without this the release after a hold would change the card.
+ */
+const holdOnly = (): void => undefined;
+
 /** How long a card stays before the story moves on by itself. */
 export const ADVANCE_MS = 6000;
 
@@ -195,6 +201,7 @@ function Story(p: {
             onPress={back}
             onPressIn={() => setHeld(true)}
             onPressOut={() => setHeld(false)}
+            onLongPress={holdOnly}
             style={{ flex: 1 }}
           />
           <Pressable
@@ -203,6 +210,7 @@ function Story(p: {
             onPress={next}
             onPressIn={() => setHeld(true)}
             onPressOut={() => setHeld(false)}
+            onLongPress={holdOnly}
             style={{ flex: 2 }}
           />
         </View>

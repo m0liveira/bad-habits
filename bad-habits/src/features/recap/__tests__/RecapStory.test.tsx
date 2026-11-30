@@ -102,6 +102,29 @@ describe('RecapStory', () => {
     expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
   });
 
+  it.each([
+    ['Next card', INTRO],
+    ['Previous card', DAYS],
+  ])('stays on the card when a hold on %s is released', async (label, stays) => {
+    await renderStory();
+    if (label === 'Previous card') await fireEvent.press(screen.getByLabelText('Next card'));
+    // Drive React Native's own Pressability, as a finger would: grant, hold past the
+    // long-press delay, release. Only a press without a long press may change the card.
+    const zone = screen.getByLabelText(label);
+    const touch = { pageX: 10, pageY: 10, locationX: 10, locationY: 10, timestamp: 0 };
+    const host = { measure: (cb: (...n: number[]) => void) => cb(0, 0, 100, 100, 0, 0) };
+    const event = {
+      nativeEvent: { ...touch, touches: [touch], changedTouches: [touch] },
+      currentTarget: host,
+      target: host,
+      persist: () => undefined,
+    };
+    await fireEvent(zone, 'responderGrant', event);
+    await advance(1000);
+    await fireEvent(zone, 'responderRelease', event);
+    expect(screen.getByLabelText(stays)).toBeOnTheScreen();
+  });
+
   it('never advances on a timer with TalkBack on, and shows Next/Back', async () => {
     screenReader = true;
     await renderStory();
