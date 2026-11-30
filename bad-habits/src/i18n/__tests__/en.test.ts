@@ -7,6 +7,7 @@ const ERROR_KEYS: Record<DraftErrorKey, true> = {
   nameRequired: true,
   nameTooLong: true,
   unitRequired: true,
+  unitOneRequired: true,
   unitTooLong: true,
   comboNotAllowed: true,
   goalPositive: true,

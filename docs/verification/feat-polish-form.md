@@ -55,3 +55,12 @@ Use test habits for these, not your real ones: undoing deletes the mark.
   - **How:** press **More**: the line above does not move and the rest of the icons list below it. Pick one from the list: the line stays as it was. Press **More** again: a picked icon that was not suggested now shows on the line, after the "?".
 - [ ] TalkBack reads the icons as choices
   - **How:** with TalkBack on, the icons are read as **Question mark**, **Book** and so on, each with its selected state, and **More** says whether it is expanded.
+
+## Form text
+
+- [ ] Each amount shows an example for its measure
+  - **How:** Home → **+**. For **Minutes**, **Count** and **Money**, the empty **Final goal** reads `e.g. 30`, `e.g. 20` and `e.g. 50`. Under **Cut down**, **Current amount** reads `e.g. 120`, `e.g. 10`, `e.g. 60` and **Limit** shows `0`. Under **Fixed**, **Target** reads `e.g. 20`, `e.g. 3`, `e.g. 50` and, after **Until**, **Final total** reads `e.g. 1000`, `e.g. 100`, `e.g. 1000`. The unit fields read `e.g. pages` and `e.g. page`. The examples are faint grey and disappear when you type.
+- [ ] The start tooltip is green
+  - **How:** on a build-up form, type a **Final goal** and drag **Start at**: the bubble and its little arrow are the app's green with light text, in Light and in Dark (Settings → Appearance), and the text stays readable.
+- [ ] A blank singular is filled in, and asked for when needed
+  - **How:** edit a count habit whose **Unit (one)** was left blank (an older one or one from a backup): it opens showing the singular (**page** for **pages**) and follows the plural as you type. Clear **Unit (one)** yourself and press **Save**: it reads **Say what one of them is, like page.** while **Unit (many)** keeps its own message.

@@ -110,7 +110,8 @@ describe('validateDraft', () => {
   it('a count habit needs a singular unit', () => {
     const count = { ...read30, icon: 'book-open', measure: 'count' as const, unit: 'pages' };
     const unitOneError = (unitOne: string) => validateDraft({ ...count, unitOne }).unitOne;
-    expect(unitOneError('  ')).toBe('unitRequired');
+    expect(unitOneError('  ')).toBe('unitOneRequired');
+    expect(validateDraft({ ...count, unit: ' ', unitOne: 'page' }).unit).toBe('unitRequired');
     expect(unitOneError('x'.repeat(21))).toBe('unitTooLong');
     expect(unitOneError('x'.repeat(20))).toBeUndefined();
     expect(unitOneError('page')).toBeUndefined();

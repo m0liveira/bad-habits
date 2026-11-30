@@ -41,6 +41,7 @@ export type DraftErrorKey =
   | 'nameRequired'
   | 'nameTooLong'
   | 'unitRequired'
+  | 'unitOneRequired'
   | 'unitTooLong'
   | 'comboNotAllowed'
   | 'goalPositive'
@@ -96,7 +97,7 @@ export function validateDraft(d: HabitDraft): DraftErrors {
   if (d.measure === 'count') {
     for (const field of ['unit', 'unitOne'] as const) {
       const unit = d[field].trim();
-      if (unit.length === 0) errors[field] = 'unitRequired';
+      if (unit.length === 0) errors[field] = field === 'unit' ? 'unitRequired' : 'unitOneRequired';
       else if (unit.length > UNIT_MAX_LENGTH) errors[field] = 'unitTooLong';
     }
   }

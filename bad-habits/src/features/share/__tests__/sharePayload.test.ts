@@ -112,6 +112,18 @@ describe('share link', () => {
     expect(readShareParam(b64({ v: 1, ...older }))).toEqual({ ...older, unitOne: 'page' });
   });
 
+  it('reads a blank singular as the rule result', () => {
+    const count = { ...draft, measure: 'count', unit: 'pages' };
+    expect(readShareParam(b64({ v: 1, ...count, unitOne: '' }))?.unitOne).toBe('page');
+    expect(readShareParam(b64({ v: 1, ...count, unitOne: '  ' }))?.unitOne).toBe('page');
+  });
+
+  it('keeps a blank singular blank for a habit without a unit', () => {
+    expect(readShareParam(b64({ v: 1, ...draft, unit: '', unitOne: '' }))?.unitOne).toBe('');
+    const habit = makeHabit({ measure: 'minutes', unit: null, unitOne: '' });
+    expect(shareDraft(bundleOf({ habit }), TODAY).unitOne).toBe('');
+  });
+
   it.each([[3], [null], [['page']]])('rejects the singular unit %p', (unitOne) => {
     expect(readShareParam(b64({ v: 1, ...draft, unitOne }))).toBeNull();
   });

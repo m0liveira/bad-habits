@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { AppSettings } from '../state/store';
 import type { ISODate, Measure } from '../domain/types';
-import { singularOf } from '../domain/units';
+import { draftUnitOne, singularOf } from '../domain/units';
 
 export { singularOf };
 
@@ -85,7 +85,7 @@ export function unitName(
 ): string | undefined {
   const many = unit?.trim();
   if (!many) return undefined;
-  return value === 1 ? unitOne?.trim() || singularOf(many) : many;
+  return value === 1 ? draftUnitOne({ unit: many, unitOne }) : many;
 }
 
 /**

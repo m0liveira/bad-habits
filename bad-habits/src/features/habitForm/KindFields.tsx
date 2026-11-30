@@ -63,7 +63,7 @@ function StartSlider(p: {
               position: 'absolute',
               top: 0,
               left: bubbleX,
-              backgroundColor: colors.ink,
+              backgroundColor: colors.primary,
               borderRadius: radius.sm,
               paddingHorizontal: space.sm,
               paddingVertical: space.xs,
@@ -72,7 +72,7 @@ function StartSlider(p: {
             {/* The slider's spoken value says the same, so TalkBack skips this. */}
             <Text
               variant="caption"
-              color="bg"
+              color="onPrimary"
               numeric
               numberOfLines={1}
               accessible={false}
@@ -92,7 +92,7 @@ function StartSlider(p: {
             borderTopWidth: ARROW,
             borderLeftColor: 'transparent',
             borderRightColor: 'transparent',
-            borderTopColor: colors.ink,
+            borderTopColor: colors.primary,
           }}
         />
       </View>
@@ -158,9 +158,16 @@ export function KindFields(p: Props) {
   const errorText = useErrorText();
   const { draft, errors } = p;
 
+  // A cut-down limit is prefilled with 0, so it has no example.
+  const example = (field: AmountField): string | undefined =>
+    field === 'limit' || draft.measure === 'check'
+      ? undefined
+      : t(`form.examples.${field}.${draft.measure}`);
+
   const amount = (field: AmountField, label: string) => (
     <TextField
       label={label}
+      placeholder={example(field)}
       value={p.texts[field] ?? ''}
       onChangeText={(text) => p.setAmountText(field, text)}
       onBlur={() => p.blur(field)}
