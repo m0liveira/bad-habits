@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -17,11 +17,14 @@ import { recapColors } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { useMotion } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
+import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { useScreenReader } from '@/ui/useScreenReader';
 import { RecapCardView } from './RecapCardView';
 import { recapCards, type RecapCard } from './recapModel';
+import { shareCardImage } from './shareCard';
+import { ShareCardFrame } from './ShareCardFrame';
 import { useRecap } from './useRecap';
 
 /**
@@ -29,6 +32,9 @@ import { useRecap } from './useRecap';
  * set, so without this the release after a hold would change the card.
  */
 const holdOnly = (): void => undefined;
+
+/** Where the share frame waits while it is captured: laid out, but off the screen and unread. */
+const OFF_SCREEN = { position: 'absolute', left: -10000, top: 0 } as const;
 
 /** How long a card stays before the story moves on by itself. */
 export const ADVANCE_MS = 6000;
@@ -120,13 +126,9 @@ function ProgressBars(p: { count: number; index: number; fill: { value: number }
  * The year in review as a full-screen story (spec §5.4). Tap the right two-thirds to go on, the
  * left third to go back, hold to pause. Cards move on every ADVANCE_MS unless reduced motion or a
  * screen reader is on; then nothing runs on a timer and Next/Back buttons show instead.
+ * Share sends the card on screen as an image; the story waits while that runs.
  */
-export function RecapStory(p: {
-  year: number;
-  onClose(): void;
-  /** Shares a card as an image; no Share button without it. */
-  onShare?: (card: RecapCard) => void;
-}) {
+export function RecapStory(p: { year: number; onClose(): void }) {
   const recap = useRecap(p.year);
   const currency = useAppStore((s) => s.settings.currency);
   const { t } = useTranslation();
@@ -135,14 +137,14 @@ export function RecapStory(p: {
     [recap, t, currency],
   );
   if (cards.length === 0) return <RecapUnavailable onDone={p.onClose} />;
-  return <Story cards={cards} currency={currency} onClose={p.onClose} onShare={p.onShare} />;
+  return <Story year={p.year} cards={cards} currency={currency} onClose={p.onClose} />;
 }
 
 function Story(p: {
+  year: number;
   cards: RecapCard[];
   currency: Parameters<typeof RecapCardView>[0]['currency'];
   onClose(): void;
-  onShare?: (card: RecapCard) => void;
 }) {
   const { t } = useTranslation();
   const { space, size } = useTheme();
@@ -152,8 +154,29 @@ function Story(p: {
   const auto = !motion.reduced && !screenReader;
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
+  // The card being shared: its frame is mounted off-screen only while this is set.
+  const [sharing, setSharing] = useState<RecapCard | null>(null);
+  const [shareFailed, setShareFailed] = useState(false);
+  const frameRef = useRef<ComponentRef<typeof View>>(null);
+  const captured = useRef(false);
   const card = p.cards[index];
   const last = index === p.cards.length - 1;
+  const paused = held || sharing !== null;
+
+  const startShare = () => {
+    if (sharing !== null) return;
+    captured.current = false;
+    setShareFailed(false);
+    setSharing(card);
+  };
+  // Capture once the frame has been laid out; onLayout can run again, the share only once.
+  const onFrameReady = () => {
+    if (captured.current) return;
+    captured.current = true;
+    shareCardImage(frameRef)
+      .catch(() => setShareFailed(true))
+      .finally(() => setSharing(null));
+  };
 
   const fill = useSharedValue(0);
   // Time left on the current card; reset whenever the card changes.
@@ -173,7 +196,7 @@ function Story(p: {
       return;
     }
     if (remaining.current === ADVANCE_MS) fill.set(0);
-    if (held || last) {
+    if (paused || last) {
       if (last) fill.set(1);
       return;
     }
@@ -186,7 +209,7 @@ function Story(p: {
       cancelAnimation(fill);
       remaining.current = Math.max(0, ms - (Date.now() - started));
     };
-  }, [index, auto, held, last, next, fill]);
+  }, [index, auto, paused, last, next, fill]);
 
   return (
     <View style={{ flex: 1, backgroundColor: card.color }}>
@@ -265,13 +288,7 @@ function Story(p: {
           ) : (
             <View />
           )}
-          {p.onShare ? (
-            <InkButton
-              label={t('recap.share')}
-              onPress={() => p.onShare?.(card)}
-              color={card.color}
-            />
-          ) : null}
+          <InkButton label={t('recap.share')} onPress={startShare} color={card.color} />
           {!auto && !last ? (
             <InkButton label={t('recap.next')} onPress={next} filled color={card.color} />
           ) : (
@@ -279,6 +296,28 @@ function Story(p: {
           )}
         </View>
       </View>
+
+      {sharing ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={OFF_SCREEN}
+        >
+          <ShareCardFrame
+            ref={frameRef}
+            card={sharing}
+            year={p.year}
+            currency={p.currency}
+            onReady={onFrameReady}
+          />
+        </View>
+      ) : null}
+      <Snackbar
+        message={t('recap.shareFailed')}
+        visible={shareFailed}
+        onHide={() => setShareFailed(false)}
+      />
     </View>
   );
 }

@@ -1,5 +1,8 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
+import { t } from 'i18next';
 import { AccessibilityInfo } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import type { StoreApi } from 'zustand';
 import { addDays } from '@/domain/engine/periods';
 import { createAppStore, type AppState } from '@/state/store';
@@ -27,15 +30,16 @@ function storeWithYear(): StoreApi<AppState> {
   return store;
 }
 
+const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 640 } } };
+
 const INTRO = /Your 2026 in habits/;
 const DAYS = /days you showed up for at least one habit/;
 
-async function renderStory(opts: { year?: number; onShare?: jest.Mock } = {}) {
+async function renderStory(opts: { year?: number } = {}) {
   const onClose = jest.fn();
-  await renderWithProviders(
-    <RecapStory year={opts.year ?? 2026} onClose={onClose} onShare={opts.onShare} />,
-    { store: storeWithYear() },
-  );
+  await renderWithProviders(<RecapStory year={opts.year ?? 2026} onClose={onClose} />, {
+    store: storeWithYear(),
+  });
   // Let the screen reader check settle.
   await act(async () => undefined);
   return { onClose };
@@ -50,6 +54,8 @@ async function advance(ms: number) {
 let screenReader = false;
 beforeEach(() => {
   jest.useFakeTimers();
+  jest.mocked(captureRef).mockClear();
+  jest.mocked(Sharing.shareAsync).mockClear();
   mockReduced.mockReturnValue(false);
   screenReader = false;
   jest
@@ -174,12 +180,60 @@ describe('RecapStory', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('shares the card on screen', async () => {
-    const onShare = jest.fn();
-    await renderStory({ onShare });
+  it('shares the card on screen as an image', async () => {
+    await renderStory();
     await fireEvent.press(screen.getByLabelText('Next card'));
     await fireEvent.press(screen.getByLabelText('Share'));
-    expect(onShare).toHaveBeenCalledWith(expect.objectContaining({ kind: 'days' }));
+    // The share version mounts off-screen, hidden from screen readers; it is captured once laid out.
+    expect(screen.queryByTestId('recap-share-frame')).toBeNull();
+    const frame = screen.getByTestId('recap-share-frame', { includeHiddenElements: true });
+    expect(
+      within(frame).getByText('Bad Habits · 2026', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    await fireEvent(frame, 'layout', layout);
+    expect(captureRef).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ format: 'png', width: 1080, height: 1920 }),
+    );
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      'file:///cache/recap.png',
+      expect.objectContaining({ mimeType: 'image/png' }),
+    );
+    // Gone once the share is done.
+    expect(screen.queryByTestId('recap-share-frame', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('shows a kind message when sharing fails', async () => {
+    jest.mocked(captureRef).mockRejectedValueOnce(new Error('capture failed'));
+    await renderStory();
+    await fireEvent.press(screen.getByLabelText('Share'));
+    await fireEvent(
+      screen.getByTestId('recap-share-frame', { includeHiddenElements: true }),
+      'layout',
+      layout,
+    );
+    expect(screen.getByText(t('recap.shareFailed'))).toBeOnTheScreen();
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('recap-share-frame', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('pauses the story while sharing', async () => {
+    let finish: () => void = () => undefined;
+    jest
+      .mocked(Sharing.shareAsync)
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    await renderStory();
+    await fireEvent.press(screen.getByLabelText('Share'));
+    await fireEvent(
+      screen.getByTestId('recap-share-frame', { includeHiddenElements: true }),
+      'layout',
+      layout,
+    );
+    await advance(2 * ADVANCE_MS);
+    expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
+    await act(async () => finish());
+    await advance(ADVANCE_MS);
+    expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
   });
 
   it('shows a kind message for a year without a recap', async () => {

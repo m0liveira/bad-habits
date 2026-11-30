@@ -459,6 +459,7 @@ export const en = {
     watchAgain: 'Watch again',
     done: 'Done',
     share: 'Share',
+    shareFailed: "That card couldn't be shared. Try again in a moment.",
     position: 'Card {{n}} of {{total}}',
     unavailable:
       "There's no review for this year yet. It opens from Dec 26, once you've shown up on 14 days.",

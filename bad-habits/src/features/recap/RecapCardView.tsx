@@ -114,13 +114,24 @@ function Steps(p: { levels: number; animate: boolean }) {
  * One recap card: a block of the card's colour with two shapes drifting behind, the overline,
  * the big number counting up (Lora), the line, and the card's extras (icon, steps, comparison).
  * The whole card reads as one sentence (`card.a11y`). With reduced motion it shows its final state.
+ *
+ * `variant="share"` is the still image for sharing: the final state at once, laid out in the
+ * given `frame` instead of the window, with `footer` along the bottom.
  */
-export function RecapCardView(p: { card: RecapCard; currency: AppSettings['currency'] }) {
+export function RecapCardView(p: {
+  card: RecapCard;
+  currency: AppSettings['currency'];
+  variant?: 'story' | 'share';
+  frame?: { width: number; height: number };
+  footer?: string;
+}) {
   const { card } = p;
   const motion = useMotion();
-  const animate = !motion.reduced;
+  const share = p.variant === 'share';
+  const animate = !motion.reduced && !share;
   const { space, size } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const screenSize = useWindowDimensions();
+  const { width, height } = p.frame ?? screenSize;
   const value = useCountUp(card.bigValue, animate);
   const big = value === null ? card.big : formatAmount(value, 'count', p.currency);
   return (
@@ -140,7 +151,13 @@ export function RecapCardView(p: { card: RecapCard; currency: AppSettings['curre
         animate={animate}
       />
       <Animated.View
-        entering={animate ? FadeInRight.duration(motion.enter) : FadeIn.duration(motion.enter)}
+        entering={
+          share
+            ? undefined
+            : animate
+              ? FadeInRight.duration(motion.enter)
+              : FadeIn.duration(motion.enter)
+        }
         accessible
         accessibilityLabel={card.a11y}
         style={{
@@ -197,6 +214,14 @@ export function RecapCardView(p: { card: RecapCard; currency: AppSettings['curre
           </View>
         ) : null}
       </Animated.View>
+      {p.footer ? (
+        <Text
+          variant="overline"
+          style={[ink, { position: 'absolute', bottom: space['2xl'], left: space['2xl'] }]}
+        >
+          {p.footer}
+        </Text>
+      ) : null}
     </View>
   );
 }
