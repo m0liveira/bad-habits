@@ -33,3 +33,22 @@ Needs a JS reload only (no native change). Android: the sheet lifts itself above
   - **How:** habit's Detail → tap a calendar day with 4 or 5 entries (add some first). The sheet is as tall as the screen allows and its content scrolls. Tap the **Add entry** field: the field and the **Add entry** button both end up above the keyboard. Then tap the field of the first and of the last entry: each is above the keyboard. With the add field still focused, type 1 and press **Add entry** twice without closing the keyboard: the new rows appear and the field and button stay visible; type something invalid (for example 0) and press **Add entry**: the error line and the button stay visible. Repeat on a day with no entries: the sheet is short and the field and button are above the keyboard.
 - [ ] Both sheets still work at 1.3x font
   - **How:** Android Settings → Display → Font size → largest (or about 1.3x), then repeat the two items above (including the 4 or 5 entry day). Nothing is cut off behind the keyboard.
+
+## Snackbar
+
+Needs a JS reload only. Light and dark: check each item in both (Settings → Appearance).
+
+- [ ] On Today the snackbar sits above the nav bar, not behind it
+  - **How:** Today → log a cut-down habit with the **+** (its gentle note shows as a snackbar). The message floats fully above the nav bar with a small gap, with the card look (surface fill, thin outline, soft shadow in Light, no shadow in Dark).
+- [ ] On a habit's Detail the snackbar sits above the gesture bar
+  - **How:** Detail → open a calendar day with an entry → delete it. The **Entries deleted** snackbar with **Undo** sits just above the gesture bar (no nav bar on this screen).
+- [ ] Swiping sideways or down dismisses it, and Undo does not run
+  - **How:** delete an entry, then drag the snackbar right, then (new delete) left, then (new delete) down, each past a short distance: it slides away and the entry stays deleted. A short drag, or a drag upward, springs back and it stays. Letting it time out (5 s) still hides it once.
+- [ ] The × dismisses it, and Undo does not run
+  - **How:** delete an entry, tap the **×** at the right of the snackbar: it hides and the entry stays deleted. The × is easy to hit (48 dp).
+- [ ] A second notice replaces the first with a fresh timer
+  - **How:** delete an entry, then within a few seconds delete another: the snackbar shows the new message and stays about 5 s from the second delete.
+- [ ] TalkBack and large font
+  - **How:** with TalkBack on, delete an entry: the message is announced and the **Undo** and **Dismiss** buttons can be focused. At the largest font size a long message wraps and stays readable.
+- [ ] Recap does not fight the snackbar
+  - **How:** Settings → Year in review → share a card in a way that fails (or skip if it cannot fail). If the snackbar shows, swiping it does not skip or pause the story.

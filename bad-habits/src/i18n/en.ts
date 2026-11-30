@@ -395,6 +395,7 @@ export const en = {
     save: 'Save',
     delete: 'Delete',
     required: 'required',
+    dismiss: 'Dismiss',
   },
   recap: {
     settingsTitle: 'Year in review',

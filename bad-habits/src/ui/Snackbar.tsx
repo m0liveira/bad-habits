@@ -1,11 +1,48 @@
-import { useEffect, useRef } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useLift } from './lift';
+import { useMotion } from './motion';
 import { Text } from './Text';
 import { Touchable } from './Touchable';
 
-/** Bottom message with an optional action (e.g. Undo). Hides itself after `durationMs`. */
+/** Sideways distance (dp) past which a swipe dismisses the snackbar. */
+export const SWIPE_SIDE = 64;
+/** Downward distance (dp) past which a swipe dismisses the snackbar. */
+export const SWIPE_DOWN = 32;
+const FLING_DISTANCE = 400;
+
+/** Distance from the screen's bottom edge: above the floating nav bar on tab screens. */
+export function snackbarBottom(p: {
+  insetBottom: number;
+  aboveNavBar: boolean;
+  navBarHeight: number;
+  space: { sm: number; md: number; lg: number };
+}): number {
+  return p.aboveNavBar
+    ? p.insetBottom + p.space.md + p.navBarHeight + p.space.sm
+    : p.insetBottom + p.space.lg;
+}
+
+/** Whether a finished drag dismisses: sideways either way or down, never up. */
+export function swipeDecision(dx: number, dy: number): 'dismiss' | 'back' {
+  return Math.abs(dx) >= SWIPE_SIDE || dy >= SWIPE_DOWN ? 'dismiss' : 'back';
+}
+
+/**
+ * Bottom message with an optional action (e.g. Undo). Hides itself after `durationMs`, or on a
+ * swipe or the close button; none of those runs the action. `aboveNavBar` lifts it clear of the
+ * floating tab bar on tab screens.
+ */
 export function Snackbar(p: {
   message: string;
   actionLabel?: string;
@@ -13,55 +50,123 @@ export function Snackbar(p: {
   visible: boolean;
   onHide(): void;
   durationMs?: number;
+  aboveNavBar?: boolean;
 }) {
+  const { t } = useTranslation();
   const { colors, radius, space, size } = useTheme();
+  const lift = useLift();
+  const motion = useMotion();
   const insets = useSafeAreaInsets();
   const onHide = useRef(p.onHide);
   useEffect(() => {
     onHide.current = p.onHide;
   });
-  const { visible, durationMs = 5000 } = p;
+  const hidden = useRef(false);
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  const { visible, message, durationMs = 5000 } = p;
 
+  const hide = useCallback(() => {
+    if (hidden.current) return;
+    hidden.current = true;
+    onHide.current();
+  }, []);
+
+  // A new showing (or a new message) gets a fresh guard, a fresh position and a fresh timer.
   useEffect(() => {
     if (!visible) return undefined;
-    const timer = setTimeout(() => onHide.current(), durationMs);
+    hidden.current = false;
+    x.set(0);
+    y.set(0);
+    const timer = setTimeout(hide, durationMs);
     return () => clearTimeout(timer);
-  }, [visible, durationMs, p.message]);
+  }, [visible, durationMs, message, hide, x, y]);
+
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .onUpdate((e) => {
+          x.set(e.translationX);
+          y.set(Math.max(0, e.translationY));
+        })
+        // Runs on the gesture end, never during render; `hide` reads refs only then.
+        // eslint-disable-next-line react-hooks/refs
+        .onEnd((e) => {
+          if (swipeDecision(e.translationX, e.translationY) === 'back') {
+            x.set(withSpring(0));
+            y.set(withSpring(0));
+            return;
+          }
+          if (motion.reduced) {
+            hide();
+            return;
+          }
+          const dir = Math.abs(e.translationX) >= SWIPE_SIDE ? Math.sign(e.translationX) : 0;
+          x.set(withTiming(dir * FLING_DISTANCE, { duration: motion.exit }));
+          if (dir === 0) y.set(withTiming(FLING_DISTANCE, { duration: motion.exit }));
+          setTimeout(() => hide(), motion.exit);
+        }),
+    [hide, motion.reduced, motion.exit, x, y],
+  );
+
+  const moved = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() }, { translateY: y.get() }],
+  }));
 
   if (!visible) return null;
   return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={{
-        position: 'absolute',
-        left: space.lg,
-        right: space.lg,
-        // Sits above the tab bar and the gesture area.
-        bottom: insets.bottom + size.touchMin + space.lg,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: colors.ink,
-        borderRadius: radius.sm,
-        paddingLeft: space.lg,
-        paddingRight: space.sm,
-        minHeight: size.touchMin,
-      }}
-    >
-      <Text variant="body" color="bg" style={{ flex: 1 }}>
-        {p.message}
-      </Text>
-      {p.actionLabel ? (
+    <GestureDetector gesture={swipe}>
+      <Animated.View
+        testID="snackbar"
+        accessibilityLiveRegion="polite"
+        style={[
+          {
+            position: 'absolute',
+            left: space.lg,
+            right: space.lg,
+            bottom: snackbarBottom({
+              insetBottom: insets.bottom,
+              aboveNavBar: p.aboveNavBar ?? false,
+              navBarHeight: size.navBarHeight,
+              space,
+            }),
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderWidth: 1,
+            borderRadius: radius.md,
+            paddingLeft: space.lg,
+            minHeight: size.touchMin,
+          },
+          lift,
+          moved,
+        ]}
+      >
+        <Text variant="body" style={{ flex: 1, paddingVertical: space.sm }}>
+          {message}
+        </Text>
+        {p.actionLabel ? (
+          <Touchable
+            accessibilityRole="button"
+            onPress={p.onAction}
+            style={{ justifyContent: 'center', paddingHorizontal: space.md }}
+          >
+            <Text variant="label" color="primary">
+              {p.actionLabel}
+            </Text>
+          </Touchable>
+        ) : null}
         <Touchable
           accessibilityRole="button"
-          onPress={p.onAction}
-          style={{ justifyContent: 'center', paddingHorizontal: space.md }}
+          accessibilityLabel={t('common.dismiss')}
+          onPress={hide}
+          style={{ alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text variant="label" color="primarySoft">
-            {p.actionLabel}
-          </Text>
+          <X size={size.icon} color={colors.inkMuted} />
         </Touchable>
-      ) : null}
-    </View>
+      </Animated.View>
+    </GestureDetector>
   );
 }

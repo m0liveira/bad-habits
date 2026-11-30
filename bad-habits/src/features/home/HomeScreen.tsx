@@ -226,6 +226,7 @@ export function HomeScreen() {
         onAcknowledged={() => setLevelUpShown(true)}
       />
       <Snackbar
+        aboveNavBar
         key={notice?.id}
         message={notice?.message ?? ''}
         visible={notice !== null}

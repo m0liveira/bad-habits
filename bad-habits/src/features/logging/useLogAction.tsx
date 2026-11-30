@@ -42,7 +42,7 @@ let noticeSeq = 0;
 export function useLogAction(
   habitId: string,
   host?: LogHost,
-  opts: { amountOpenInitially?: boolean } = {},
+  opts: { amountOpenInitially?: boolean; aboveNavBar?: boolean } = {},
 ): { quickLog(): void; openAmount(): void; sheet: ReactNode } {
   const { t } = useTranslation();
   const store = useStoreApi();
@@ -88,6 +88,7 @@ export function useLogAction(
         onClose={() => setAmountOpen(false)}
       />
       <Snackbar
+        aboveNavBar={opts.aboveNavBar}
         key={notice?.id}
         message={notice?.message ?? ''}
         visible={notice !== null}
