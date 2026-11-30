@@ -80,7 +80,7 @@ Tests for the rule and each screen; phone checklist `docs/verification/feat-poli
 
 **Batch 3: Today and its cards** (Habits page 2, Habit card 1–3, General rework)
 - Percentages show the real share of the goal, beyond 100% (60 of 30 min = 200%), wherever a "% of goal" is shown; bars stay capped at full (my call).
-- Tapping a yes/no quick-log button again undoes it (with batch 2's rule for weekly/monthly).
+- Tapping a yes/no quick-log button again undoes it: moved to batch 2.
 - Holding the quick-log button on count habits counts up while held and logs the total once on release.
 - Collapsible groups (Build up / Cut down / Fixed) on Today.
 - Weekly and monthly progress bars show the final goal as the full bar, with a mark for the current goal.
