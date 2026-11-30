@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { act } from '@testing-library/react-native';
 import { Linking } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
 import type { Repository } from '@/data/repository';
 import { addDays } from '@/domain/engine/periods';
@@ -8,7 +9,7 @@ import { createAppStore, type AppState } from '@/state/store';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
-import { autoOpenYear, autoShownKey } from '../autoOpen';
+import { autoOpenYear, autoShownKey, isShareLink } from '../autoOpen';
 import { useRecapAutoOpen } from '../useRecapAutoOpen';
 
 const mockPush = jest.fn();
@@ -37,17 +38,23 @@ function Probe(p: { store: StoreApi<AppState>; repo: Repository }) {
 
 async function mount(store: StoreApi<AppState>, repo: Repository) {
   await renderWithProviders(createElement(Probe, { store, repo }), { store });
-  // Let getInitialURL resolve.
-  await act(async () => undefined);
+  // Let getInitialURL resolve, then run the deferred push.
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(0);
+  });
 }
 
 let initialURL: string | null = null;
 beforeEach(() => {
+  jest.useFakeTimers();
   mockPush.mockReset();
   initialURL = null;
   jest.spyOn(Linking, 'getInitialURL').mockImplementation(async () => initialURL);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 describe('autoOpenYear', () => {
   it('opens the closing year from Dec 26 to Jan 31', () => {
@@ -58,6 +65,17 @@ describe('autoOpenYear', () => {
     expect(autoOpenYear('2027-01-31')).toBe(2026);
     expect(autoOpenYear('2027-02-01')).toBeNull();
     expect(autoOpenYear('2026-06-15')).toBeNull();
+  });
+
+  it('knows a share link from other start links', () => {
+    expect(isShareLink('badhabits://share?h=abc')).toBe(true);
+    expect(isShareLink('badhabits:///share?h=abc')).toBe(true);
+    expect(isShareLink('badhabits://')).toBe(false);
+    expect(isShareLink('badhabits://recap/2026')).toBe(false);
+    expect(
+      isShareLink('badhabits://expo-development-client/?url=http%3A%2F%2F10.0.0.2%3A8081'),
+    ).toBe(false);
+    expect(isShareLink('exp+bad-habits://expo-development-client/?url=x')).toBe(false);
   });
 
   it('names the key per year', () => {
@@ -81,6 +99,34 @@ describe('useRecapAutoOpen', () => {
 
   it('does not auto-open over a share link', async () => {
     initialURL = 'badhabits://share?h=eyJ2IjoxfQ';
+    const { repo, store } = setup();
+    await mount(store, repo);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+  });
+
+  it('still auto-opens when the dev client passes a start URL', async () => {
+    initialURL = 'exp+bad-habits://expo-development-client/?url=http%3A%2F%2F10.0.0.2%3A8081';
+    const { repo, store } = setup();
+    await mount(store, repo);
+    expect(mockPush).toHaveBeenCalledWith('/recap/2026');
+  });
+
+  it('pushes only after the navigator has had a turn to mount', async () => {
+    const { repo, store } = setup();
+    await renderWithProviders(createElement(Probe, { store, repo }), { store });
+    await act(async () => undefined);
+    expect(mockPush).not.toHaveBeenCalled();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not auto-open over a notification tap', async () => {
+    jest
+      .mocked(Notifications.getLastNotificationResponse)
+      .mockReturnValueOnce({} as Notifications.NotificationResponse);
     const { repo, store } = setup();
     await mount(store, repo);
     expect(mockPush).not.toHaveBeenCalled();

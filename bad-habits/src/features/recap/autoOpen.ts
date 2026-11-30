@@ -15,3 +15,11 @@ export function autoOpenYear(today: ISODate): number | null {
   if (m === 1) return y - 1;
   return null;
 }
+
+/**
+ * Whether the app was started by a shared-habit link (`badhabits://share?h=…`, the route
+ * `app/share.tsx`). Other start links, such as the development launcher's, are not.
+ */
+export function isShareLink(url: string): boolean {
+  return /^badhabits:\/{2,3}share(?:[/?#]|$)/i.test(url);
+}

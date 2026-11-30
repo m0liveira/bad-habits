@@ -20,7 +20,10 @@ This round adds a native module (`react-native-view-shot`, for the share images)
   - **How:** in the window, let the review open by itself and press **Close** on the first card. Reopen the app: it does not open again.
 - [ ] A share link opened during the window wins over the review
   - **How:** clear storage and seed again, set the date to Dec 26, and with the app swiped away tap a `badhabits://share?h=…` link (Detail → **Share** → **Send link**, sent to yourself): the New habit form opens and no review appears on top. Open the app again later from the launcher: now the review opens by itself.
-  - If no review opens on the dev build at all, the development launcher may hand the app a start link: repeat the auto-open checks on the preview APK before marking them failed.
+- [ ] A notification tap during the window wins over the review
+  - **How:** clear storage and seed again, set the date to Dec 26, set a reminder 2 minutes ahead and swipe the app away. Tap the reminder when it arrives: the habit opens and no review appears on top. Open the app again later from the launcher: now the review opens by itself.
+- [ ] The development build still opens the review by itself
+  - **How:** on the dev build (opened from the launcher, connected to `npx expo start --dev-client`), run the Dec 26 check above: the review opens. A start link from the development launcher must not block it.
 
 ## Playing
 
