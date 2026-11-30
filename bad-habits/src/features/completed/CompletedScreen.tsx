@@ -7,6 +7,7 @@ import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { EmptyPage } from '@/ui/EmptyPage';
 import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { HabitIcon } from '@/ui/HabitIcon';
@@ -101,12 +102,12 @@ export function CompletedScreen() {
         />
       </View>
       {ids.length === 0 ? (
-        <View style={{ paddingTop: space['2xl'] }}>
+        <EmptyPage>
           <EmptyState
             illustration="shelf"
             title={t(tab === 'finished' ? 'completed.emptyCompleted' : 'completed.emptyArchived')}
           />
-        </View>
+        </EmptyPage>
       ) : (
         <ScrollFade bleed={space.xl}>
           <FlatList

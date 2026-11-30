@@ -13,6 +13,7 @@ import { useScreenFocused } from '@/lib/useScreenFocused';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { EmptyPage } from '@/ui/EmptyPage';
 import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
@@ -161,21 +162,23 @@ export function HomeScreen() {
       </View>
       <View style={styles.fill}>
         {noHabits ? (
-          <EmptyState
-            illustration="journal"
-            title={t('home.emptyTitle')}
-            body={t('home.emptyBody')}
-            action={<Button label={t('home.addFirst')} onPress={addHabit} />}
-          />
+          <EmptyPage>
+            <EmptyState
+              illustration="journal"
+              title={t('home.emptyTitle')}
+              body={t('home.emptyBody')}
+              action={<Button label={t('home.addFirst')} onPress={addHabit} />}
+            />
+          </EmptyPage>
         ) : sections.length === 0 ? (
-          <View style={{ paddingTop: space['2xl'] }}>
+          <EmptyPage>
             <EmptyState
               illustration="journal"
               title={t(EMPTY_KEYS[tab])}
               body={t('home.emptyTabBody')}
               action={<Button label={t('home.addHabit')} onPress={addHabit} />}
             />
-          </View>
+          </EmptyPage>
         ) : (
           <ScrollFade bleed={space.xl} testID="home-header-fade">
             <SectionList

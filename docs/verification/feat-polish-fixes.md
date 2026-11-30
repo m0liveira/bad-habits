@@ -121,3 +121,14 @@ Needs a JS reload only. Check the first two items in light and dark (Settings �
   - **How:** Today with a level-up waiting: "Level 2: … a day" is on one line; with a long unit it ends in "…" and slides.
 - [ ] The recap still shows names whole
   - **How:** Settings → Year in review → play a year with the long habit on a top-habit card: its sentence wraps and shows the whole name. **Share** it: the image shows the whole name too.
+
+## Empty states
+
+Needs a JS reload only. Check in light and dark.
+
+**Before you start:** have a way to see an empty Today (a fresh install, or delete all habits), an empty period tab (for example no monthly habits) and an empty Completed and Archived.
+
+- [ ] The drawing and text sit in the middle of the page
+  - **How:** look at fresh-install **Today**, an empty period tab on **Today**, empty **Completed** and empty **Archived**. In each, the drawing, title, text and button sit in the middle of the space between the header (or tabs) and the floating nav bar, not pushed up under the tabs and not hidden behind the nav bar.
+- [ ] Also at 1.3x font and in landscape
+  - **How:** Font size **130%**, then rotate the phone sideways (if rotation is on). Everything stays reachable: if the content is taller than the space, the page scrolls, and the button can be scrolled clear above the nav bar.

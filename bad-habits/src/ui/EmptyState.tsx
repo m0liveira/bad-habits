@@ -14,7 +14,18 @@ export function EmptyState(p: {
 }) {
   const { space } = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: space.md, padding: space.xl }}>
+    // flexGrow (not flex: 1): flex: 1 has a zero basis, which collapses to no height inside a
+    // scroll content such as the dev gallery; flexGrow fills a page that is taller than it.
+    <View
+      testID="empty-state"
+      style={{
+        flexGrow: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: space.md,
+        padding: space.xl,
+      }}
+    >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {p.illustration === 'journal' ? <EmptyJournal /> : <EmptyShelf />}
       </View>

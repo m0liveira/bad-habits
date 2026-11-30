@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { createAppStore, type AppState } from '@/state/store';
@@ -119,6 +120,13 @@ describe('CompletedScreen', () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
     await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
     expect(screen.getByText('Nothing archived. Archive a habit to pause it.')).toBeTruthy();
+  });
+
+  it('the empty list lets the empty state fill the page', async () => {
+    await renderWithProviders(<CompletedScreen />, { store: storeWith({ archived: true }) });
+    const page = screen.getByTestId('empty-page');
+    expect(StyleSheet.flatten(page.props.contentContainerStyle).flexGrow).toBe(1);
+    expect(StyleSheet.flatten(page.props.contentContainerStyle).paddingBottom).toBeGreaterThan(0);
   });
 
   it('shows the shelf when nothing is finished', async () => {
