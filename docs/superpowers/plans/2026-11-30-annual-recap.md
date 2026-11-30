@@ -14,7 +14,7 @@
 
 - `CLAUDE.md` rules: `src/domain/` stays pure (no React/RN/Expo/Drizzle imports); state only from `evaluate()`; every string in `src/i18n/en.ts`; colours via tokens (no raw hex in components); writes only through `Repository`; `ConfirmDialog`, never `Alert`.
 - Dates are local `YYYY-MM-DD`; date math with `src/domain/engine/periods.ts` helpers, never millisecond arithmetic.
-- **Shared rules (spec §5.2), verbatim intent:** a *day shown up* is a day with ≥1 log on a **build-up or fixed** habit; cut-down habits never count as showing up; *entries* = log rows on build-up/fixed habits; a period belongs to the year its **last day** falls in; `in_progress` periods are left out; streaks use `stepStreak` from `initialStreak` over the year's periods; a *comeback* is a `miss` then the next `good` of the same habit with `skipped`/`warmup` ignored between (build-up and fixed only); a *completed habit* has a `completed` decision with `at` in the year; *growth* = number of `level_up` events in the year's periods (build-up and cut-down), revision edits are not growth.
+- **Shared rules (spec §5.2), verbatim intent:** a *day shown up* is a day with ≥1 log on a **build-up or fixed** habit; cut-down habits never count as showing up; *entries* = log rows on build-up/fixed habits; a period belongs to the year its **last day** falls in; `in_progress` periods are left out; streaks use `stepStreak` from `initialStreak` over the year's periods, and the best streak counts only **build-up and fixed** habits; a *comeback* is a `miss` then the next `good` of the same habit with `skipped`/`warmup` ignored between (build-up and fixed only); a *completed habit* has a `completed` decision with `at` in the year; *growth* = number of `level_up` events in the year's periods (build-up and cut-down), revision edits are not growth.
 - A year has a recap when it has **≥ 14 days shown up**. The current year's recap exists only from **Dec 26**; until Dec 31 it covers up to today.
 - First year: when the earliest habit `createdOn` falls in the year, the recap reads "since <Mon D>".
 - Top 3: most days shown up; ties → more entries → lower `sortOrder`.
@@ -75,7 +75,7 @@ export function recapYears(habits: RecapHabitInput[], today: ISODate): number[];
 - `withinLimit.days` = distinct days covered by `good` periods (that belong to the year, clipped to Jan 1–`through`) of cut-down habits; `names` by `sortOrder`.
 - `growth`: highest `levels` (>0) among build-up and cut-down; ties → larger `|to-from|/from`, then `sortOrder`. `from` = `target` of the habit's first year period, `to` = `target` of its last closed year period.
 - `strongestMonth`: most days shown up; ties → earlier month.
-- `bestStreak`: the largest `best` after running `stepStreak` over each habit's year periods (all kinds); ties → `sortOrder`; null when 0.
+- `bestStreak`: the largest `best` after running `stepStreak` over each build-up or fixed habit's year periods (never cut-down); ties → `sortOrder`; null when 0.
 
 - [ ] **Step 1: Write the failing tests** (use `test/factories.ts` to build habits, logs and decisions, and real `evaluate()` for `state`):
 

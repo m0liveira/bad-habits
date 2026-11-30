@@ -19,12 +19,24 @@ jest.mock('react-native-reanimated', () => ({
 
 const clock = { now: () => new Date(2026, 11, 28, 9, 0, 0) };
 
-/** One daily habit logged every day from Jan 5 to Feb 13, 2026 (40 days shown up). */
-function storeWithYear(): StoreApi<AppState> {
+/**
+ * One daily habit logged every day from Jan 5 to Feb 13, 2026 (40 days shown up). `walk` adds a
+ * second habit "Walk", logged 20 days, which gives the story a second top card.
+ */
+function storeWithYear(opts: { walk?: boolean } = {}): StoreApi<AppState> {
   const repo = createFakeRepository();
   const habit = makeHabit({ createdOn: '2026-01-05' });
   repo.createHabit(habit, makeRevision({ effectiveFrom: '2026-01-05' }), null);
   for (let i = 0; i < 40; i++) repo.addLog(makeLog(addDays('2026-01-05', i), 30));
+  if (opts.walk) {
+    const walk = makeHabit({ id: 'walk', name: 'Walk', createdOn: '2026-01-05', sortOrder: 1 });
+    repo.createHabit(
+      walk,
+      makeRevision({ id: 'rev-walk', habitId: 'walk', effectiveFrom: '2026-01-05' }),
+      null,
+    );
+    for (let i = 0; i < 20; i++) repo.addLog(makeLog(addDays('2026-01-05', i), 30, 'walk'));
+  }
   const store = createAppStore(repo, clock);
   store.getState().init();
   return store;
@@ -35,14 +47,13 @@ const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 640 } 
 const INTRO = /Your 2026 in habits/;
 const DAYS = /days you showed up for at least one habit/;
 
-async function renderStory(opts: { year?: number } = {}) {
+async function renderStory(opts: { year?: number; walk?: boolean } = {}) {
   const onClose = jest.fn();
-  await renderWithProviders(<RecapStory year={opts.year ?? 2026} onClose={onClose} />, {
-    store: storeWithYear(),
-  });
+  const store = storeWithYear({ walk: opts.walk });
+  await renderWithProviders(<RecapStory year={opts.year ?? 2026} onClose={onClose} />, { store });
   // Let the screen reader check settle.
   await act(async () => undefined);
-  return { onClose };
+  return { onClose, store };
 }
 
 async function advance(ms: number) {
@@ -141,6 +152,42 @@ describe('RecapStory', () => {
     expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Back'));
     expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
+  });
+
+  it('announces the new card to TalkBack after Next or Back', async () => {
+    screenReader = true;
+    // React Native's jest setup already mocks it, so clear the calls other tests made.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    await renderStory();
+    expect(announce).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Next'));
+    expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(DAYS));
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(INTRO));
+    expect(announce).toHaveBeenCalledTimes(2);
+  });
+
+  it('announces nothing without TalkBack', async () => {
+    // React Native's jest setup already mocks it, so clear the calls other tests made.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    await renderStory();
+    await fireEvent.press(screen.getByLabelText('Next card'));
+    await advance(ADVANCE_MS);
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('stays on a card when the card list gets shorter', async () => {
+    const { store } = await renderStory({ walk: true });
+    for (let i = 0; i < 20 && !screen.queryByLabelText('Watch again'); i++) {
+      await fireEvent.press(screen.getByLabelText('Next card'));
+    }
+    const before = screen.getByLabelText(/^Card \d+ of \d+$/).props.accessibilityLabel as string;
+    await act(async () => store.getState().deleteHabit('walk'));
+    const total = Number(before.split(' ').pop()) - 1;
+    expect(screen.getByLabelText(`Card ${total} of ${total}`)).toBeOnTheScreen();
+    expect(screen.getByText('Bad Habits · 2026')).toBeOnTheScreen();
   });
 
   it('never advances on a timer with reduced motion on', async () => {

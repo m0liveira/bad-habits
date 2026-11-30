@@ -13,9 +13,14 @@ import { autoOpenYear, autoShownKey, isShareLink } from '../autoOpen';
 import { useRecapAutoOpen } from '../useRecapAutoOpen';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ router: { push: (url: string) => mockPush(url) } }));
+let mockPathname = '/';
+jest.mock('expo-router', () => ({
+  router: { push: (url: string) => mockPush(url) },
+  usePathname: () => mockPathname,
+}));
 
-const clock = { now: () => new Date(2026, 11, 28, 9, 0, 0) };
+let now = new Date(2026, 11, 28, 9, 0, 0);
+const clock = { now: () => now };
 
 /** A daily habit created Jan 5, 2026, logged on `days` days from then. */
 function setup(days = 40): { repo: Repository; store: StoreApi<AppState> } {
@@ -48,6 +53,8 @@ let initialURL: string | null = null;
 beforeEach(() => {
   jest.useFakeTimers();
   mockPush.mockReset();
+  mockPathname = '/';
+  now = new Date(2026, 11, 28, 9, 0, 0);
   initialURL = null;
   jest.spyOn(Linking, 'getInitialURL').mockImplementation(async () => initialURL);
 });
@@ -131,6 +138,59 @@ describe('useRecapAutoOpen', () => {
     await mount(store, repo);
     expect(mockPush).not.toHaveBeenCalled();
     expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+  });
+
+  /** Moves the clock to Dec 26 and lets the store notice, as on a foreground or at midnight. */
+  async function rollOverToDec26(store: StoreApi<AppState>) {
+    now = new Date(2026, 11, 26, 0, 0, 5);
+    await act(async () => store.getState().refreshToday());
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+  }
+
+  it('auto-opens when the day rolls over into Dec 26 while the app is open', async () => {
+    now = new Date(2026, 11, 25, 23, 0, 0);
+    const { repo, store } = setup();
+    await mount(store, repo);
+    expect(mockPush).not.toHaveBeenCalled();
+
+    await rollOverToDec26(store);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/recap/2026');
+    expect(repo.getSetting(autoShownKey(2026))).toBe(true);
+  });
+
+  it('does not push over a non-tab screen on a re-check', async () => {
+    now = new Date(2026, 11, 25, 23, 0, 0);
+    const { repo, store } = setup();
+    await mount(store, repo);
+    mockPathname = '/habit/habit-1';
+
+    await rollOverToDec26(store);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+  });
+
+  it('re-checks over every tab screen', async () => {
+    now = new Date(2026, 11, 25, 23, 0, 0);
+    const { repo, store } = setup();
+    await mount(store, repo);
+    mockPathname = '/settings';
+
+    await rollOverToDec26(store);
+    expect(mockPush).toHaveBeenCalledWith('/recap/2026');
+  });
+
+  it('keeps the launch skips to launch only', async () => {
+    // A share link opened the app on Dec 25; the later rollover still opens the review.
+    initialURL = 'badhabits://share?h=eyJ2IjoxfQ';
+    now = new Date(2026, 11, 25, 23, 0, 0);
+    const { repo, store } = setup();
+    await mount(store, repo);
+
+    await rollOverToDec26(store);
+    expect(mockPush).toHaveBeenCalledWith('/recap/2026');
   });
 
   it('does not auto-open a year without a recap', async () => {

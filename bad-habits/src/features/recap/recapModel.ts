@@ -196,7 +196,7 @@ export function recapCards(r: Recap, t: TFunction, currency: AppSettings['curren
     const { bigValue, ...rest } = d;
     const big = bigValue === undefined ? null : formatAmount(bigValue, 'count', currency);
     const spoken = d.compare
-      ? `${d.line} ${d.compare.map((c) => `${c.label}: ${c.last}, now ${c.now}.`).join(' ')}`
+      ? `${d.line} ${d.compare.map((c) => t('recap.compareSpoken', c)).join(' ')}`
       : d.line;
     return {
       ...rest,

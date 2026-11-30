@@ -22,6 +22,8 @@ This round adds a native module (`react-native-view-shot`, for the share images)
   - **How:** clear storage and seed again, set the date to Dec 26, and with the app swiped away tap a `badhabits://share?h=…` link (Detail → **Share** → **Send link**, sent to yourself): the New habit form opens and no review appears on top. Open the app again later from the launcher: now the review opens by itself.
 - [ ] A notification tap during the window wins over the review
   - **How:** clear storage and seed again, set the date to Dec 26, set a reminder 2 minutes ahead and swipe the app away. Tap the reminder when it arrives: the habit opens and no review appears on top. Open the app again later from the launcher: now the review opens by itself.
+- [ ] A warm resume into the window opens the review over a tab, never over another screen
+  - **How:** clear storage and seed again, set the date to **Dec 25** and open the app on Home. Press the Home button (do not swipe the app away), set the date to **Dec 26** and bring Bad Habits back from Recents: the review opens by itself over Home. Repeat from a fresh seed, but leave the app on a habit's Detail screen before switching apps: on return no review appears; go back to Home, then press Home and return again the next day (Dec 27): now it opens. While the app stays open across midnight on Dec 25, it also opens at 00:00 if a tab is showing.
 - [ ] The development build still opens the review by itself
   - **How:** on the dev build (opened from the launcher, connected to `npx expo start --dev-client`), run the Dec 26 check above: the review opens. A start link from the development launcher must not block it.
 
@@ -32,7 +34,7 @@ This round adds a native module (`react-native-view-shot`, for the share images)
 - [ ] The last card offers **Watch again** and **Done**
   - **How:** play to the summary card. **Watch again** starts from the intro; **Done** leaves.
 - [ ] TalkBack: nothing advances on a timer, Next/Back buttons show, and each card reads its stat in one sentence
-  - **How:** turn on TalkBack (volume keys shortcut), open a review, wait 15 seconds: the card does not change. Swipe to **Next** and double tap to move on; **Back** goes back. On each card TalkBack reads one full sentence, such as "212 days you showed up for at least one habit."
+  - **How:** turn on TalkBack (volume keys shortcut), open a review, wait 15 seconds: the card does not change. Swipe to **Next** and double tap to move on; **Back** goes back. On each card TalkBack reads one full sentence, such as "212 days you showed up for at least one habit." After each **Next** or **Back**, TalkBack reads the new card's sentence straight away, without swiping back to the card.
 - [ ] Reduced motion: no timer, Next/Back buttons, everything in its final state
   - **How:** Settings → Accessibility → Color and motion → **Remove animations** on. Open a review: numbers show their final value with no count-up, the staircase is already grown, nothing slides, and cards wait for **Next**. Turn it back off afterwards.
 - [ ] At 1.3x font every card's text fits

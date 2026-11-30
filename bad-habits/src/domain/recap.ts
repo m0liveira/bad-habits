@@ -262,8 +262,10 @@ function yearRecap(habits: RecapHabitInput[], year: number, today: ISODate): Yea
     .sort((a, b) => b.daysShownUp - a.daysShownUp || b.entries - a.entries)
     .slice(0, 3);
 
+  // Build-up and fixed only: a cut-down habit's run of within-limit days would read as the bad
+  // habit being the achievement. The within-limit card celebrates that instead.
   let bestStreak: Recap['bestStreak'] = null;
-  for (const h of sorted) {
+  for (const h of showing) {
     const length = bestStreakOf(periodsOf.get(h.habit.id) ?? []);
     if (length > (bestStreak?.length ?? 0)) {
       bestStreak = { habitId: h.habit.id, name: h.habit.name, length, period: h.habit.period };

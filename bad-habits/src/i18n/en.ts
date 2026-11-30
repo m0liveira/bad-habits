@@ -441,6 +441,7 @@ export const en = {
     compareDays: 'Days showing up',
     compareEntries: 'Entries',
     compareLevelUps: 'Level ups',
+    compareSpoken: '{{label}}: {{last}}, now {{now}}.',
     summaryOverline: 'Bad Habits · {{year}}',
     summaryDays_one: '{{count}} day showing up',
     summaryDays_other: '{{count}} days showing up',

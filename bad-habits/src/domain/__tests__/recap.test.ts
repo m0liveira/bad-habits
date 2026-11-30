@@ -335,6 +335,29 @@ describe('buildRecap', () => {
     expect(recap?.growth).toBeNull();
   });
 
+  it('never gives the best streak to a cut-down habit', () => {
+    // Coffee stays within its limit all year: a 365-day run that must not count as an achievement.
+    const coffee: Spec = {
+      habit: { id: 'coffee', name: 'Coffee', kind: 'cut_down', measure: 'count', sortOrder: 1 },
+    };
+    const habits = inputs(
+      [read(dailyLogs('2026-03-01', '2026-03-20', 30), { createdOn: '2026-03-01' }), coffee],
+      AFTER_2026,
+    );
+    expect(buildRecap(habits, 2026, AFTER_2026)?.bestStreak).toMatchObject({
+      habitId: 'read',
+      length: 20,
+    });
+    // Shown up on 20 days but never met the goal: no build-up streak, and coffee does not fill in.
+    const noRun = inputs(
+      [read(dailyLogs('2026-03-01', '2026-03-20', 1), { createdOn: '2026-03-01' }), coffee],
+      AFTER_2026,
+    );
+    const recap = buildRecap(noRun, 2026, AFTER_2026);
+    expect(recap).not.toBeNull();
+    expect(recap?.bestStreak).toBeNull();
+  });
+
   it('gives cut-down habits the within-limit days', () => {
     const habits = inputs(
       [

@@ -62,7 +62,7 @@ These were settled with the author after the builder check. Builder: put each in
 - **Cut-down habits** get their own card instead (§5.3 card 7). Their logged amounts are never shown as an achievement anywhere.
 - **Entries:** the number of log rows (not summed values) on build-up and fixed habits. Cut-down logs are left out.
 - **Which year a period belongs to:** the year its last day falls in (a week Dec 29 – Jan 4 belongs to the new year). Periods still `in_progress` are left out (relevant to the current year's recap from Dec 26).
-- **Streak rule:** the engine's own rule (`stepStreak`: one miss pauses, a second consecutive miss resets; `skipped` and `warmup` pass through as in the engine), run over the habit's periods that belong to the year, so it reads like the streak on Detail.
+- **Streak rule:** the engine's own rule (`stepStreak`: one miss pauses, a second consecutive miss resets; `skipped` and `warmup` pass through as in the engine), run over the habit's periods that belong to the year, so it reads like the streak on Detail. Only build-up and fixed habits have a best streak: a cut-down habit's run of within-limit days would read as the bad habit being the achievement, and the within-limit card already celebrates it.
 - **Comeback:** a `miss` period followed by a `good` period of the same habit, with any `skipped` or `warmup` periods in between ignored. Applies to build-up and fixed habits.
 - **Completed habit:** a habit whose `completed` decision falls in the year (the Completed tab). Reaching a final goal and raising it is not a completion.
 - **Growth:** levels climbed in the year = the number of `level_up` events in the habit's year periods, for build-up and cut-down habits. Target changes made by editing a revision are not growth.
@@ -74,7 +74,7 @@ A card whose stat is zero or missing is skipped. Example copy is the voice to ke
 1. **Intro**: "Your 2026 in habits" (or "since Nov 26").
 2. **Days you showed up**: total days shown up (§5.2). "31 days you showed up for at least one habit."
 3. **Your top 3**: one card per build-up or fixed habit, the three with the most days shown up (ties: more entries, then the habit's sort order). Each shows the habit's icon and name, its days shown up, and its year total in its own unit via `formatAmountUnit` ("2,140 pages", "48 h", "€320"); check habits show days done. Fewer than three such habits → fewer cards.
-4. **Best streak**: the longest streak (§5.2 rule) of any one habit within the year, in that habit's period ("21 days in a row of Reading", "8 weeks in a row of Gym").
+4. **Best streak**: the longest streak (§5.2 rule) of any one build-up or fixed habit within the year, in that habit's period ("21 days in a row of Reading", "8 weeks in a row of Gym").
 5. **Comebacks**: the number of comebacks (§5.2) across habits. "You came back 14 times after a missed day. That's the habit too." Never shows the miss count on its own.
 6. **Levels and completions**: level-ups reached in the year (all kinds) and habits completed in the year (§5.2). One card; either half can be absent.
 7. **Within your limit**: only when the year has cut-down habits. Days within the limit across them (a day counts when it lies in a `good` period of that habit, per its period) and their names. "You stayed within your limit on 280 days: Coffee, Smoking."

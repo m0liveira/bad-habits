@@ -1,6 +1,6 @@
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -152,7 +152,9 @@ function Story(p: {
   const motion = useMotion();
   const screenReader = useScreenReader();
   const auto = !motion.reduced && !screenReader;
-  const [index, setIndex] = useState(0);
+  const [rawIndex, setIndex] = useState(0);
+  // The list can get shorter while the story is open (a reload, a new day): stay on its end.
+  const index = Math.min(rawIndex, p.cards.length - 1);
   const [held, setHeld] = useState(false);
   // The card being shared: its frame is mounted off-screen only while this is set.
   const [sharing, setSharing] = useState<RecapCard | null>(null);
@@ -184,7 +186,18 @@ function Story(p: {
   const shownIndex = useRef(index);
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, p.cards.length - 1)), [p.cards]);
-  const back = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
+  const back = useCallback(
+    () => setIndex((i) => Math.max(Math.min(i, p.cards.length - 1) - 1, 0)),
+    [p.cards],
+  );
+
+  // Focus stays on Next or Back while the card changes, so TalkBack reads the new card aloud.
+  const announced = useRef(index);
+  useEffect(() => {
+    if (announced.current === index) return;
+    announced.current = index;
+    if (screenReader) AccessibilityInfo.announceForAccessibility(card.a11y);
+  }, [index, screenReader, card]);
 
   useEffect(() => {
     if (shownIndex.current !== index) {

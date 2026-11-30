@@ -156,6 +156,18 @@ describe('recapCards', () => {
     }
   });
 
+  it('reads the comparison to TalkBack from en.ts', () => {
+    const r = recap({ previous: { daysShownUp: 80, entries: 150, levelUps: 1 } });
+    const compare = cards(r).find((c) => c.kind === 'compare')!;
+    const spoken = t('recap.compareSpoken', { label: 'Days showing up', last: '80', now: '120' });
+    expect(spoken).toBe('Days showing up: 80, now 120.');
+    expect(compare.a11y).toBe(
+      `Compared with 2025. More days than last year. ${spoken} ` +
+        `${t('recap.compareSpoken', { label: 'Entries', last: '150', now: '200' })} ` +
+        `${t('recap.compareSpoken', { label: 'Level ups', last: '1', now: '4' })}`,
+    );
+  });
+
   it('pluralises the streak by the habit period', () => {
     const streak = (period: 'day' | 'week' | 'month', length: number) =>
       cards(recap({ bestStreak: { habitId: 'h', name: 'Read', length, period } })).find(
