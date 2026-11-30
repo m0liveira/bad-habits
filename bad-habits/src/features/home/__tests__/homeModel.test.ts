@@ -36,7 +36,15 @@ const read = (o: { logs?: number[] } = {}) =>
   );
 
 /** Weekly count build-up. */
-const gym = (o: { unit?: string | null; target?: number; final?: number; logs?: number[] } = {}) =>
+const gym = (
+  o: {
+    unit?: string | null;
+    unitOne?: string | null;
+    target?: number;
+    final?: number;
+    logs?: number[];
+  } = {},
+) =>
   stateOf(
     makeHabit({
       id: 'gym',
@@ -44,6 +52,7 @@ const gym = (o: { unit?: string | null; target?: number; final?: number; logs?: 
       measure: 'count',
       period: 'week',
       unit: o.unit ?? null,
+      unitOne: o.unitOne ?? null,
       createdOn: '2026-11-23',
     }),
     { finalGoal: o.final ?? 3, startTarget: o.target ?? 3, startPercent: null },
@@ -158,6 +167,36 @@ describe('toCardModel', () => {
       leftText: '1 more this week',
       goalText: '33% of 3 sessions / wk',
     });
+  });
+
+  it('names the unit by the number beside it', () => {
+    const one = model(gym({ unit: 'sessions', target: 1, final: 1 }));
+    expect(one.progressText).toBe('0 / 1 session');
+    expect(one.goalText).toBe('0% of 1 session / wk');
+    expect(one.a11yLogLabel).toContain('0 of 1 session this week');
+    expect(model(gym({ unit: 'sessions', target: 3, logs: [1] })).progressText).toBe(
+      '1 / 3 sessions',
+    );
+    const glass = gym({ unit: 'glasses', unitOne: 'glass', target: 1, final: 1, logs: [1] });
+    expect(model(glass).progressText).toBe('1 / 1 glass');
+    expect(model(glass).goalText).toBe('100% of 1 glass / wk');
+    expect(model(glass).a11yLogLabel).toContain('1 of 1 glass this week');
+  });
+
+  it('names a limit of one in the singular', () => {
+    const wine = stateOf(
+      makeHabit({
+        id: 'wine',
+        kind: 'cut_down',
+        measure: 'count',
+        unit: 'glasses',
+        unitOne: 'glass',
+        createdOn: TODAY,
+      }),
+      { finalGoal: null, startPercent: null, baseline: 2, limit: 1 },
+    );
+    expect(model(wine).progressText).toBe('0 / 1 max glass');
+    expect(model(wine).goalText).toMatch(/toward 1 glass$/);
   });
 
   it('describes cut-down room and journey percent', () => {

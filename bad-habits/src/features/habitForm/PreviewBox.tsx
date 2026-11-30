@@ -23,7 +23,8 @@ export function useAmountPerPeriod() {
     period: Period,
     currency: AppSettings['currency'],
     unit?: string | null,
-  ) => `${formatAmountUnit(value, measure, currency, unit, t)}${t(PER[period])}`;
+    unitOne?: string | null,
+  ) => `${formatAmountUnit(value, measure, currency, unit, t, unitOne)}${t(PER[period])}`;
 }
 
 /** The ladder, level-up cadence and rough duration for the draft, updating as it changes. */
@@ -43,7 +44,7 @@ export function PreviewBox(p: { draft: HabitDraft; currency: AppSettings['curren
         ? draft.measure === 'minutes'
           ? String(value)
           : formatAmount(value, draft.measure, p.currency)
-        : formatAmountUnit(value, draft.measure, p.currency, draft.unit, t),
+        : formatAmountUnit(value, draft.measure, p.currency, draft.unit, t, draft.unitOne),
     );
     const estimate = t('form.estimateWeeks', { count: preview.estimatedWeeks });
     lines = [
@@ -54,7 +55,14 @@ export function PreviewBox(p: { draft: HabitDraft; currency: AppSettings['curren
     ];
   } else if (draft.kind === 'fixed' && draft.endless && (draft.target ?? 0) > 0) {
     lines = [
-      perPeriod(draft.target ?? 0, draft.measure, draft.period, p.currency, draft.unit),
+      perPeriod(
+        draft.target ?? 0,
+        draft.measure,
+        draft.period,
+        p.currency,
+        draft.unit,
+        draft.unitOne,
+      ),
       t('form.previewEndless'),
     ];
   } else {

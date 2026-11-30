@@ -13,11 +13,14 @@ import { useScreenFocused } from '@/lib/useScreenFocused';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { EmptyPage } from '@/ui/EmptyPage';
 import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { SlidingText } from '@/ui/SlidingText';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -41,8 +44,6 @@ const KIND_KEYS = {
   cut_down: 'home.kindCutDown',
   fixed: 'home.kindFixed',
 } as const;
-/** Strips of the page colour under the header, from opaque to clear: the content fades out. */
-const FADE_OPACITY = [1, 0.6, 0.25];
 
 interface Section {
   kind: Kind;
@@ -130,8 +131,8 @@ export function HomeScreen() {
     <Screen>
       <View style={{ paddingTop: space.lg, gap: space.lg }} testID="home-header">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <Text variant="display">{t('home.title')}</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <SlidingText variant="display">{t('home.title')}</SlidingText>
             <Text variant="caption" color="inkMuted">
               {formatISODate(today, { weekday: 'long', month: 'short', day: 'numeric' })}
             </Text>
@@ -143,7 +144,7 @@ export function HomeScreen() {
             style={{
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: radius.pill,
+              borderRadius: radius.md,
               backgroundColor: colors.primarySoft,
             }}
           >
@@ -161,52 +162,45 @@ export function HomeScreen() {
       </View>
       <View style={styles.fill}>
         {noHabits ? (
-          <EmptyState
-            illustration="journal"
-            title={t('home.emptyTitle')}
-            body={t('home.emptyBody')}
-            action={<Button label={t('home.addFirst')} onPress={addHabit} />}
-          />
+          <EmptyPage>
+            <EmptyState
+              illustration="journal"
+              title={t('home.emptyTitle')}
+              body={t('home.emptyBody')}
+              action={<Button label={t('home.addFirst')} onPress={addHabit} />}
+            />
+          </EmptyPage>
         ) : sections.length === 0 ? (
-          <View style={{ paddingTop: space['2xl'] }}>
+          <EmptyPage>
             <EmptyState
               illustration="journal"
               title={t(EMPTY_KEYS[tab])}
               body={t('home.emptyTabBody')}
               action={<Button label={t('home.addHabit')} onPress={addHabit} />}
             />
-          </View>
+          </EmptyPage>
         ) : (
-          <SectionList
-            sections={sections}
-            keyExtractor={(id) => id}
-            renderSectionHeader={({ section }) => (
-              <SectionHeader title={t(KIND_KEYS[section.kind])} trailing={section.trailing} />
-            )}
-            renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
-            ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
-            stickySectionHeadersEnabled={false}
-            SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
-              leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
-            }
-            contentContainerStyle={{
-              paddingTop: space.sm * FADE_OPACITY.length,
-              paddingBottom: bottomSpace,
-            }}
-            showsVerticalScrollIndicator={false}
-          />
+          <ScrollFade bleed={space.xl} testID="home-header-fade">
+            <SectionList
+              sections={sections}
+              keyExtractor={(id) => id}
+              renderSectionHeader={({ section }) => (
+                <SectionHeader title={t(KIND_KEYS[section.kind])} trailing={section.trailing} />
+              )}
+              renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
+              ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+              stickySectionHeadersEnabled={false}
+              SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
+                leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
+              }
+              contentContainerStyle={{
+                paddingTop: space.xl,
+                paddingBottom: bottomSpace,
+              }}
+              showsVerticalScrollIndicator={false}
+            />
+          </ScrollFade>
         )}
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.fade}
-          testID="home-header-fade"
-        >
-          {FADE_OPACITY.map((opacity) => (
-            <View key={opacity} style={{ height: space.sm, backgroundColor: colors.bg, opacity }} />
-          ))}
-        </View>
       </View>
       <AmountSheet
         open={amountFor !== null && amountMeasure !== undefined}
@@ -226,6 +220,7 @@ export function HomeScreen() {
         onAcknowledged={() => setLevelUpShown(true)}
       />
       <Snackbar
+        aboveNavBar
         key={notice?.id}
         message={notice?.message ?? ''}
         visible={notice !== null}
@@ -237,5 +232,4 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  fade: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

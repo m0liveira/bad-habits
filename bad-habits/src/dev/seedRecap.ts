@@ -17,7 +17,9 @@ export function seedRecap(store: { getState(): AppState }): void {
   const start: ISODate = `${year - 1}-01-01`;
   const thisYear: ISODate = `${year}-01-01`;
 
-  const habit = (fields: Pick<Habit, 'name' | 'icon' | 'kind' | 'measure' | 'unit'>): Habit => ({
+  const habit = (
+    fields: Pick<Habit, 'name' | 'icon' | 'kind' | 'measure' | 'unit' | 'unitOne'>,
+  ): Habit => ({
     id: uuid(),
     ...fields,
     period: 'day',
@@ -51,6 +53,7 @@ export function seedRecap(store: { getState(): AppState }): void {
     kind: 'build_up',
     measure: 'minutes',
     unit: null,
+    unitOne: null,
   });
   repo.createHabit(reading, revision(reading.id, { finalGoal: 30, startPercent: 20 }), null);
   const coffee = habit({
@@ -59,6 +62,7 @@ export function seedRecap(store: { getState(): AppState }): void {
     kind: 'cut_down',
     measure: 'count',
     unit: 'cups',
+    unitOne: 'cup',
   });
   repo.createHabit(coffee, revision(coffee.id, { baseline: 4, limit: 2 }), null);
 

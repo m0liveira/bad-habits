@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
 import type { Habit, Period, Revision } from '@/domain/types';
-import { formatAmount, formatAmountUnit } from '@/lib/format';
+import { formatAmount, formatAmountUnit, unitName } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 
 type Currency = AppSettings['currency'];
@@ -84,8 +84,10 @@ function progressText(h: Habit, s: HabitState, t: TFunction, c: Currency): strin
     total: formatAmount(cur.total, s.measure, c),
     target: formatAmount(cur.target, s.measure, c),
   };
-  if (s.measure === 'count' && h.unit) {
-    return t(cut ? 'home.progressMaxUnit' : 'home.progressPairUnit', { ...values, unit: h.unit });
+  // The unit follows the number beside it, the target: "1 / 3 pages", "0 / 1 page".
+  const unit = s.measure === 'count' ? unitName(cur.target, h.unit, h.unitOne) : undefined;
+  if (unit) {
+    return t(cut ? 'home.progressMaxUnit' : 'home.progressPairUnit', { ...values, unit });
   }
   return t(cut ? 'home.progressMax' : 'home.progressPair', values);
 }
@@ -119,15 +121,9 @@ const CARD_STREAK_KEYS = {
 } as const;
 
 /** "33% of 30 min", "33% of 3 / wk", "20% toward 0", "32% of €2,000", "streak 6 days". */
-function goalText(
-  s: HabitState,
-  revision: Revision,
-  t: TFunction,
-  c: Currency,
-  unit: string | null,
-): string {
+function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency, h: Habit): string {
   // "33% of 30 pages": the goal names what a count habit counts.
-  const fmt = (n: number) => formatAmountUnit(n, s.measure, c, unit, t);
+  const fmt = (n: number) => formatAmountUnit(n, s.measure, c, h.unit, t, h.unitOne);
   const final = s.ladder[s.ladder.length - 1];
   if (s.kind === 'cut_down') {
     const baseline = revision.baseline ?? s.ladder[0];
@@ -158,7 +154,14 @@ function a11yLabel(h: Habit, s: HabitState, action: LogAction, t: TFunction, c: 
   return t(keys[action], {
     name: h.name,
     total: formatAmount(s.current?.total ?? 0, s.measure, c),
-    target: formatAmountUnit(s.current?.target ?? s.currentTarget, s.measure, c, h.unit, t),
+    target: formatAmountUnit(
+      s.current?.target ?? s.currentTarget,
+      s.measure,
+      c,
+      h.unit,
+      t,
+      h.unitOne,
+    ),
     when: t(when[s.period]),
   });
 }
@@ -196,7 +199,7 @@ export function toCardModel(
     },
     progressText: progressText(h, s, t, currency),
     leftText: leftText(s, t, currency),
-    goalText: goalText(s, revision, t, currency, h.unit),
+    goalText: goalText(s, revision, t, currency, h),
     a11yLogLabel: a11yLabel(h, s, logActionFor(h), t, currency),
     finishBanner: s.awaitingFinishChoice,
   };

@@ -11,6 +11,7 @@ import { Card } from '@/ui/Card';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { QuickLogButton } from '@/ui/QuickLogButton';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { toCardModel } from './homeModel';
 
@@ -65,10 +66,8 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
             onLayout={(e) => setRowHeight(e.nativeEvent.layout.height)}
           >
             <HabitIcon icon={m.icon} size="sm" />
-            <View style={{ flex: 1 }}>
-              <Text variant="heading" numberOfLines={2}>
-                {m.title}
-              </Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <SlidingText variant="heading">{m.title}</SlidingText>
               <Text variant="caption" color="inkMuted" numeric>
                 {m.goalText}
               </Text>

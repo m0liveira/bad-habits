@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
@@ -47,6 +48,7 @@ export function AmountSheet(p: {
       }}
     >
       <TextField
+        input={BottomSheetTextInput}
         label={label}
         value={text}
         onChangeText={(next) => {

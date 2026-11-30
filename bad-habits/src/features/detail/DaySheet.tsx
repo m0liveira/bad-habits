@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import type { ISODate, LogEntry } from '@/domain/types';
@@ -9,6 +10,7 @@ import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { useKeepInView } from '@/ui/useKeepInView';
 import { DayEntryRow } from './DayEntryRow';
 
 /**
@@ -26,6 +28,8 @@ export function DaySheet(p: {
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const currency = useAppStore((s) => s.settings.currency);
+  const keep = useKeepInView();
+  const { reset } = keep;
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const entries = useMemo(() => (logs ?? []).filter((l) => l.date === p.date), [logs, p.date]);
@@ -33,6 +37,10 @@ export function DaySheet(p: {
   // Keep the title while the sheet animates closed.
   const [shownDate, setShownDate] = useState(date);
   if (date && date !== shownDate) setShownDate(date);
+  // A closed sheet keeps no focus or scroll position for the next day it opens.
+  useEffect(() => {
+    if (date === null) reset();
+  }, [date, reset]);
   if (!habit) return null;
   const measure = habit.measure;
 
@@ -72,22 +80,26 @@ export function DaySheet(p: {
           : ''
       }
       onClose={close}
+      scroll={keep.scrollProps}
     >
       {entries.length === 0 ? <Text color="inkMuted">{t('day.empty')}</Text> : null}
       {measure === 'check'
         ? null
         : entries.map((entry) => (
-            <DayEntryRow
-              key={entry.id}
-              entry={entry}
-              measure={measure}
-              currency={currency}
-              unit={habit.unit}
-              label={label}
-              input={BottomSheetTextInput}
-              onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
-              onDelete={() => remove([entry])}
-            />
+            <View key={entry.id} onLayout={keep.rowLayout(entry.id)}>
+              <DayEntryRow
+                entry={entry}
+                measure={measure}
+                currency={currency}
+                unit={habit.unit}
+                unitOne={habit.unitOne}
+                label={label}
+                input={BottomSheetTextInput}
+                onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
+                onDelete={() => remove([entry])}
+                onFocusChange={(on) => (on ? keep.focusRow(entry.id) : keep.blur(entry.id))}
+              />
+            </View>
           ))}
       {measure === 'check' ? (
         <Button
@@ -100,6 +112,8 @@ export function DaySheet(p: {
           <TextField
             input={BottomSheetTextInput}
             label={label}
+            onFocus={() => keep.focusEnd()}
+            onBlur={() => keep.blur('end')}
             value={text}
             onChangeText={(next) => {
               setText(next);

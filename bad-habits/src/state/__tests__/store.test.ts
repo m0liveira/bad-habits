@@ -54,6 +54,32 @@ describe('app store', () => {
     expect(store.getState().restartDraft(other).unit).toBe('');
   });
 
+  it('saves the singular for count habits only', () => {
+    const { store } = setup();
+    const count: HabitDraft = { ...read30, measure: 'count', unit: 'glasses', unitOne: ' glass ' };
+    const id = store.getState().createHabit(count);
+    const habit = (habitId: string) => store.getState().bundles[habitId].habit;
+    expect(habit(id).unitOne).toBe('glass');
+    expect(store.getState().restartDraft(id).unitOne).toBe('glass');
+    store.getState().updateHabit(id, { ...count, unit: 'cups', unitOne: ' cup ' });
+    expect(habit(id)).toMatchObject({ unit: 'cups', unitOne: 'cup' });
+    const other = store.getState().createHabit({ ...count, measure: 'minutes' });
+    expect(habit(other).unitOne).toBeNull();
+    store.getState().updateHabit(other, { ...count, measure: 'minutes' });
+    expect(habit(other).unitOne).toBeNull();
+    expect(store.getState().restartDraft(other).unitOne).toBe('');
+  });
+
+  it('drafts a missing singular from the unit', () => {
+    const { repo, store } = setup();
+    const id = store
+      .getState()
+      .createHabit({ ...read30, measure: 'count', unit: 'pages', unitOne: 'page' });
+    repo.updateHabitMeta(id, { unitOne: null });
+    store.getState().init();
+    expect(store.getState().restartDraft(id).unitOne).toBe('page');
+  });
+
   it('creates a habit that shows in the day section with the current weekStart', () => {
     const { store } = setup();
     const id = store.getState().createHabit(read30);

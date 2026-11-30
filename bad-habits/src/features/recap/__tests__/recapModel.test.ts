@@ -13,6 +13,7 @@ function top(over: Partial<RecapTopHabit> = {}): RecapTopHabit {
     icon: 'book',
     measure: 'count',
     unit: 'pages',
+    unitOne: null,
     daysShownUp: 31,
     entries: 40,
     total: 2140,
@@ -64,6 +65,7 @@ describe('recapCards', () => {
         kind: 'build_up',
         measure: 'minutes',
         unit: null,
+        unitOne: null,
         period: 'day',
         levels: 3,
         from: 6,
@@ -94,6 +96,33 @@ describe('recapCards', () => {
       strongestMonth: null,
     });
     expect(kinds(bare)).toEqual(['intro', 'days', 'summary']);
+  });
+
+  it('names a total and a level of one in the singular', () => {
+    const r = recap({
+      top: [
+        top({ habitId: 'a', name: 'Read', total: 1 }),
+        top({ habitId: 'b', name: 'Water', unit: 'glasses', unitOne: 'glass', total: 1 }),
+      ],
+      growth: {
+        habitId: 'b',
+        name: 'Water',
+        kind: 'build_up',
+        measure: 'count',
+        unit: 'glasses',
+        unitOne: 'glass',
+        period: 'day',
+        levels: 2,
+        from: 1,
+        to: 3,
+      },
+    });
+    const lines = cards(r).filter((c) => c.kind === 'top');
+    expect(lines[0].line).toMatch(/\b1 page\b/);
+    expect(lines[1].a11y).toMatch(/\b1 glass\b/);
+    const growth = cards(r).find((c) => c.kind === 'growth');
+    expect(growth?.line).toMatch(/\b1 glass\b/);
+    expect(growth?.line).toMatch(/\b3 glasses\b/);
   });
 
   it('formats each measure on top cards', () => {

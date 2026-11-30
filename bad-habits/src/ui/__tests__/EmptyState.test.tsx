@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { EmptyState } from '../EmptyState';
 
@@ -19,6 +19,15 @@ describe('EmptyState', () => {
     expect(
       screen.getByTestId('illustration-journal', { includeHiddenElements: true }),
     ).toBeTruthy();
+  });
+
+  it('centres itself in the space it is given', async () => {
+    await renderWithProviders(<EmptyState illustration="journal" title="Nothing here yet" />);
+    // flexGrow, not flex: 1, so it still has its own height inside a scroll content (gallery).
+    expect(StyleSheet.flatten(screen.getByTestId('empty-state').props.style)).toMatchObject({
+      flexGrow: 1,
+      justifyContent: 'center',
+    });
   });
 
   it('draws the shelf', async () => {

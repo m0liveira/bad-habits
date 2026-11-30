@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
+import { ScrollFade } from './ScrollFade';
 import { useBottomSpace } from './useBottomSpace';
 
 export function Screen({
@@ -24,15 +25,17 @@ export function Screen({
       testID={testID}
     >
       {scroll ? (
-        <KeyboardAwareScrollView
-          bottomOffset={space.xl}
-          keyboardShouldPersistTaps="handled"
-          style={styles.fill}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[padding, { paddingBottom: bottomSpace }]}
-        >
-          {children}
-        </KeyboardAwareScrollView>
+        <ScrollFade>
+          <KeyboardAwareScrollView
+            bottomOffset={space.xl}
+            keyboardShouldPersistTaps="handled"
+            style={styles.fill}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[padding, { paddingTop: space.xl, paddingBottom: bottomSpace }]}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        </ScrollFade>
       ) : (
         <View style={[styles.fill, padding]}>{children}</View>
       )}

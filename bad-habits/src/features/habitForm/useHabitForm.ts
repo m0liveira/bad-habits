@@ -6,7 +6,7 @@ import {
   type DraftErrors,
   type HabitDraft,
 } from '@/domain/habitForm';
-import { amountToEditText, parseAmountInput } from '@/lib/format';
+import { amountToEditText, parseAmountInput, singularOf } from '@/lib/format';
 
 export type AmountField = 'finalGoal' | 'baseline' | 'limit' | 'target' | 'finalTotal';
 export type AmountTexts = Partial<Record<AmountField, string>>;
@@ -46,6 +46,10 @@ export function useHabitForm(initial: HabitDraft) {
   const [texts, setTexts] = useState<AmountTexts>(() => textsFor(normalize(initial)));
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [attempted, setAttempted] = useState(false);
+  /** Once the singular is edited by hand, typing the plural no longer fills it. */
+  const [unitOneEdited, setUnitOneEdited] = useState(
+    () => initial.unitOne !== singularOf(initial.unit),
+  );
 
   const allErrors = useMemo<DraftErrors>(() => {
     const errors = validateDraft(draft);
@@ -56,6 +60,8 @@ export function useHabitForm(initial: HabitDraft) {
 
   const set = <K extends keyof HabitDraft>(key: K, value: HabitDraft[K]): void => {
     const next = normalize({ ...draft, [key]: value });
+    if (key === 'unitOne') setUnitOneEdited(true);
+    if (key === 'unit' && !unitOneEdited) next.unitOne = singularOf(next.unit);
     if (next.measure !== draft.measure) {
       for (const field of AMOUNT_FIELDS) {
         const text = texts[field];

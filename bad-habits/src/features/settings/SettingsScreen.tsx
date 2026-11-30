@@ -8,6 +8,7 @@ import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { BackupSection } from './BackupSection';
 import { EveningCheckRow } from './EveningCheckRow';
@@ -25,8 +26,8 @@ export function SettingsScreen() {
 
   return (
     <Screen scroll>
-      <View style={{ gap: space['2xl'], paddingTop: space.lg }}>
-        <Text variant="display">{t('settings.title')}</Text>
+      <View style={{ gap: space['2xl'] }}>
+        <SlidingText variant="display">{t('settings.title')}</SlidingText>
         <Field label={t('settings.currency')}>
           <SegmentedControl
             accessibilityLabel={t('settings.currency')}

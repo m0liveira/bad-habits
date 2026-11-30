@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
+import { radius } from '@/theme/tokens';
 import type { Habit, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
@@ -104,6 +106,12 @@ const cardIds = () => screen.getAllByTestId(/^habit-card-/).map((n) => n.props.t
 beforeEach(() => mockPush.mockClear());
 
 describe('HomeScreen', () => {
+  it("the New habit button uses the quick-log button's shape", async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    const style = StyleSheet.flatten(screen.getByLabelText('Add a habit').props.style);
+    expect(style.borderRadius).toBe(radius.md);
+  });
+
   it('shows the header, the date and the tabs with their met counts', async () => {
     await renderWithProviders(<HomeScreen />, { store: seededStore() });
     expect(screen.getByText('My habits')).toBeTruthy();
@@ -245,6 +253,25 @@ describe('HomeScreen', () => {
     expect(screen.queryByRole('tab')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Add your first habit' }));
     expect(mockPush).toHaveBeenCalledWith('/habit/new');
+  });
+
+  const flatContent = (page: { props: Record<string, unknown> }) =>
+    StyleSheet.flatten(page.props.contentContainerStyle as object) as {
+      flexGrow: number;
+      paddingBottom: number;
+    };
+
+  it('the empty list lets the empty state fill the page on first launch', async () => {
+    await renderWithProviders(<HomeScreen />);
+    const content = flatContent(screen.getByTestId('empty-page'));
+    expect(content.flexGrow).toBe(1);
+    expect(content.paddingBottom).toBeGreaterThan(0);
+  });
+
+  it('the empty list lets the empty state fill the page on an empty period tab', async () => {
+    await renderWithProviders(<HomeScreen />, { store: seededStore() });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Monthly/ }));
+    expect(flatContent(screen.getByTestId('empty-page')).flexGrow).toBe(1);
   });
 
   it('opens the add form from the header button', async () => {

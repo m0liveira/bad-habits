@@ -40,6 +40,7 @@ function seed(repo: Repository): void {
       kind: 'cut_down',
       measure: 'count',
       unit: 'glasses',
+      unitOne: 'glass',
       period: 'week',
       sortOrder: 1,
     }),
@@ -123,6 +124,42 @@ describe('round trip', () => {
     expect(target.getSetting('settings.eveningCheck')).toEqual({ enabled: false, time: '20:00' });
     expect(target.getSetting('ack.read')).toEqual(source.getSetting('ack.read'));
     expect(target.getSetting('notifications.handled')).toBeUndefined();
+  });
+
+  it('exports unitOne', () => {
+    const parsed = fileOf(JSON.stringify(snapshot(source, exportedAt)));
+    expect(parsed.format).toBe(1);
+    expect(parsed.data.habits.map((h) => h.unitOne)).toEqual([null, 'glass']);
+    target.replaceAll(parsed.data);
+    expect(target.loadAll().map((b) => b.habit.unitOne)).toEqual([null, 'glass']);
+  });
+
+  it.each([
+    ['without unitOne', undefined],
+    ['with a null unitOne', null],
+  ])('imports a backup %s', (_, unitOne) => {
+    const file = snapshot(source, exportedAt);
+    const older = {
+      ...file,
+      // JSON.stringify leaves out an undefined key.
+      data: { ...file.data, habits: file.data.habits.map((h) => ({ ...h, unitOne })) },
+    };
+    const parsed = fileOf(JSON.stringify(older));
+    expect(parsed.data.habits.map((h) => h.unitOne)).toEqual([null, null]);
+    target.replaceAll(parsed.data);
+    const habits = target.loadAll().map((b) => b.habit);
+    expect(habits).toEqual(source.loadAll().map((b) => ({ ...b.habit, unitOne: null })));
+    expect(target.loadAll().map((b) => b.logs)).toEqual(source.loadAll().map((b) => b.logs));
+  });
+
+  it('restores a backup whose habits carry keys this build does not know', () => {
+    const file = snapshot(source, exportedAt);
+    const newer = {
+      ...file,
+      data: { ...file.data, habits: file.data.habits.map((h) => ({ ...h, later: 'x' })) },
+    };
+    target.replaceAll(fileOf(JSON.stringify(newer)).data);
+    expect(target.loadAll()).toEqual(source.loadAll());
   });
 
   it('round-trips non-ASCII text', () => {
@@ -289,6 +326,17 @@ describe('parseBackup', () => {
       () =>
         withData({
           habits: [{ ...file.data.habits[0], unit: 3 as unknown as string }, file.data.habits[1]],
+        }),
+      'invalid',
+    ],
+    [
+      'a habit with a numeric singular unit',
+      () =>
+        withData({
+          habits: [
+            { ...file.data.habits[0], unitOne: 3 as unknown as string },
+            file.data.habits[1],
+          ],
         }),
       'invalid',
     ],

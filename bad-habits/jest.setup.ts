@@ -138,12 +138,22 @@ jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { View, Pressable, TextInput, ScrollView } =
     jest.requireActual<typeof import('react-native')>('react-native');
+  // Tests read the props the last BottomSheetModal render received.
+  const modalProps: { last?: object } = {};
+  // Marked so tests can tell a sheet-aware input from a plain TextInput.
+  const BottomSheetTextInput = React.forwardRef(function BottomSheetTextInput(
+    props: React.ComponentProps<typeof TextInput>,
+    ref: React.Ref<React.ElementRef<typeof TextInput>>,
+  ) {
+    return React.createElement(TextInput, { testID: 'sheet-text-input', ...props, ref });
+  });
   const Passthrough = ({ children }: { children?: React.ReactNode }) =>
     React.createElement(View, null, children);
   const BottomSheetModal = React.forwardRef(function BottomSheetModal(
     props: { children?: React.ReactNode; onDismiss?: () => void },
     ref: React.Ref<{ present(): void; dismiss(): void }>,
   ) {
+    modalProps.last = props;
     const [open, setOpen] = React.useState(false);
     const openRef = React.useRef(false);
     const stuck = React.useRef(false);
@@ -178,11 +188,17 @@ jest.mock('@gorhom/bottom-sheet', () => {
       : null;
   });
   return {
+    __modalProps: modalProps,
     BottomSheetModal,
     BottomSheetModalProvider: ({ children }: { children?: React.ReactNode }) => children,
     BottomSheetView: Passthrough,
-    BottomSheetScrollView: ScrollView,
-    BottomSheetTextInput: TextInput,
+    BottomSheetScrollView: React.forwardRef(function BottomSheetScrollView(
+      props: React.ComponentProps<typeof ScrollView>,
+      ref: React.Ref<React.ElementRef<typeof ScrollView>>,
+    ) {
+      return React.createElement(ScrollView, { testID: 'sheet-scroll', ...props, ref });
+    }),
+    BottomSheetTextInput,
     BottomSheetBackdrop: () => null,
     useBottomSheetTimingConfigs: (config: object) => config,
   };

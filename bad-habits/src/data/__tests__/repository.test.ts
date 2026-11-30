@@ -428,6 +428,36 @@ describe('migrations', () => {
     expect(r.loadAll()[0].habit).toMatchObject({ icon: 'dumbbell', unit: 'sessions' });
   });
 
+  it('adds the singular unit empty and keeps every habit and log', () => {
+    const sqlite = new Database(':memory:');
+    upToIcons(sqlite);
+    addIcons(sqlite);
+    sqlite.exec(`
+      INSERT INTO habits (id, name, emoji, icon, unit, kind, measure, period, week_start, created_on, status, sort_order)
+        VALUES ('a', 'Read', '', 'book-open', 'pages', 'build_up', 'count', 'day', 1, '2026-11-01', 'active', 0);
+      INSERT INTO logs VALUES ('l1', 'a', '2026-11-02', 1, '2026-11-02T12:00:00.000Z');
+    `);
+    run(sqlite, '0005_milky_dormammu.sql');
+    expect(sqlite.prepare('SELECT id, name, unit, unit_one FROM habits').all()).toEqual([
+      { id: 'a', name: 'Read', unit: 'pages', unit_one: null },
+    ]);
+    expect(sqlite.prepare('SELECT id, value FROM logs').all()).toEqual([{ id: 'l1', value: 1 }]);
+  });
+
+  it('round-trips unitOne', () => {
+    const r = createRepository(createTestDb());
+    r.createHabit(
+      makeHabit({ measure: 'count', unit: 'glasses', unitOne: 'glass' }),
+      makeRevision(),
+      null,
+    );
+    expect(r.loadAll()[0].habit.unitOne).toBe('glass');
+    r.updateHabitMeta('habit-1', { unit: 'cups', unitOne: 'cup' });
+    expect(r.loadAll()[0].habit).toMatchObject({ unit: 'cups', unitOne: 'cup' });
+    r.updateHabitMeta('habit-1', { unitOne: null });
+    expect(r.loadAll()[0].habit.unitOne).toBeNull();
+  });
+
   it('round-trips decision seq and loads same-day decisions in seq order', () => {
     const r = createRepository(createTestDb());
     r.createHabit(makeHabit(), makeRevision(), null);

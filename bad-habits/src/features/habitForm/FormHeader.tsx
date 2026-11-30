@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 
@@ -17,7 +18,8 @@ export function FormHeader(p: { title: string; onCancel(): void; onSave(): void 
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: space.sm,
+        gap: space.md,
+        paddingTop: space.sm,
       }}
     >
       <Touchable
@@ -28,7 +30,9 @@ export function FormHeader(p: { title: string; onCancel(): void; onSave(): void 
       >
         <Text color="inkMuted">{t('form.cancel')}</Text>
       </Touchable>
-      <Text variant="heading">{p.title}</Text>
+      <View style={{ flexShrink: 1, minWidth: 0 }}>
+        <SlidingText variant="heading">{p.title}</SlidingText>
+      </View>
       <Touchable
         accessibilityRole="button"
         accessibilityLabel={t('form.save')}

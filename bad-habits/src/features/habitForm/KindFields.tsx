@@ -188,10 +188,24 @@ export function KindFields(p: Props) {
     let spoken: string = t('form.startAtPercent', { percent });
     let bubble: string = spoken;
     if (first !== undefined) {
-      const shown = formatAmountUnit(first, draft.measure, p.currency, draft.unit, t);
+      const shown = formatAmountUnit(
+        first,
+        draft.measure,
+        p.currency,
+        draft.unit,
+        t,
+        draft.unitOne,
+      );
       spoken = t('form.startAtValue', {
         percent,
-        amount: perPeriod(first, draft.measure, draft.period, p.currency, draft.unit),
+        amount: perPeriod(
+          first,
+          draft.measure,
+          draft.period,
+          p.currency,
+          draft.unit,
+          draft.unitOne,
+        ),
       });
       bubble = t('form.startBubble', { percent, amount: shown });
     }

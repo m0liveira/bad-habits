@@ -112,7 +112,10 @@ export function parseBackup(text: string): ParseResult {
     app: 'bad-habits',
     format: raw.format,
     exportedAt: raw.exportedAt,
-    data: raw.data,
+    data: {
+      ...raw.data,
+      habits: raw.data.habits.map((h) => ({ ...h, unitOne: h.unitOne ?? null })),
+    },
   };
   return {
     ok: true,
@@ -190,6 +193,8 @@ const isHabit = shape({
   name: isStr,
   icon: isStr,
   unit: nullable(isStr),
+  // Left out by backups made before the singular existed.
+  unitOne: optional(nullable(isStr)),
   kind: oneOf('build_up', 'cut_down', 'fixed'),
   measure: oneOf('check', 'count', 'minutes', 'money'),
   period: oneOf('day', 'week', 'month'),

@@ -28,6 +28,15 @@ describe('ShareCardFrame', () => {
     expect(screen.queryByLabelText(/Card \d+ of/)).toBeNull();
   });
 
+  it('keeps a long name in full, wrapped and never cut or sliding', async () => {
+    const line = 'days with Read a chapter of a novel every evening before bed.';
+    await renderWithProviders(
+      <ShareCardFrame card={card({ kind: 'top', line })} year={2026} currency="EUR" />,
+    );
+    expect(screen.getByText(line).props.numberOfLines).toBeUndefined();
+    expect(screen.queryByTestId('sliding-box')).toBeNull();
+  });
+
   it('shows the footer once on the summary card', async () => {
     await renderWithProviders(
       <ShareCardFrame

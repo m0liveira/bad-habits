@@ -23,7 +23,7 @@ const PERIOD_KEYS = {
 
 /**
  * Kind, measure and period pickers; read-only once the habit exists. `afterMeasure` sits between
- * Measure and Every (the form's Counting field).
+ * Measure and Every (the form's unit fields).
  */
 export function KindMeasurePeriod(p: {
   draft: HabitDraft;

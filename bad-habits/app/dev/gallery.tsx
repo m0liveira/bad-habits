@@ -49,7 +49,7 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
 
   return (
     <Screen scroll testID="gallery">
-      <View style={{ gap: space.lg, paddingVertical: space.lg }}>
+      <View style={{ gap: space.lg, paddingBottom: space.lg }}>
         <Button
           label={`Scheme: ${p.scheme} (tap to switch)`}
           tone="secondary"

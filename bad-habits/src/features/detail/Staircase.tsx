@@ -26,6 +26,7 @@ export function Staircase(p: {
   animate?: boolean;
   /** What a count habit counts: shown once, on the last step, and in every step's label. */
   unit?: string | null;
+  unitOne?: string | null;
 }) {
   const motion = useMotion();
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export function Staircase(p: {
         const here = i === levelIndex;
         const rank = kind === 'cut_down' ? ladder.length - 1 - i : i;
         const isLast = i === ladder.length - 1;
-        const withUnit = formatAmountUnit(target, measure, p.currency, p.unit, t);
+        const withUnit = formatAmountUnit(target, measure, p.currency, p.unit, t, p.unitOne);
         const text = isLast ? withUnit : formatAmount(target, measure, p.currency);
         const label = t(here ? 'detail.stepLabelHere' : 'detail.stepLabel', {
           level: i + 1,

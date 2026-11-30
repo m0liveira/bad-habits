@@ -152,10 +152,22 @@ describe('buildRecap', () => {
       icon: 'book-open',
       measure: 'minutes',
       unit: null,
+      unitOne: null,
       daysShownUp: 20,
       entries: 25,
       total: 225,
     });
+  });
+
+  it('carries the singular unit into the top habits and the growth', () => {
+    const count = { measure: 'count', unit: 'glasses', unitOne: 'glass' } as const;
+    const recap = buildRecap(
+      inputs([read(dailyLogs('2026-03-01', '2026-06-20', 30), count)], AFTER_2026),
+      2026,
+      AFTER_2026,
+    );
+    expect(recap?.top[0]).toMatchObject({ unit: 'glasses', unitOne: 'glass' });
+    expect(recap?.growth).toMatchObject({ unit: 'glasses', unitOne: 'glass' });
   });
 
   it('never lists a cut-down habit in the top 3 or entries', () => {
@@ -305,6 +317,7 @@ describe('buildRecap', () => {
       kind: 'build_up',
       measure: 'minutes',
       unit: null,
+      unitOne: null,
       period: 'day',
       levels: 3,
       from: 6,

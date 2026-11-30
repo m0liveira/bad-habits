@@ -8,6 +8,8 @@ export const habits = sqliteTable('habits', {
   icon: text('icon').notNull().default('unknown'),
   /** What a count habit counts, like "pages"; null for other measures. */
   unit: text('unit'),
+  /** One of what it counts, like "page"; null derives it from `unit`. */
+  unitOne: text('unit_one'),
   kind: text('kind').notNull(),
   measure: text('measure').notNull(),
   period: text('period').notNull(),

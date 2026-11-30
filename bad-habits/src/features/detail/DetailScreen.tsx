@@ -17,7 +17,9 @@ import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { SlidingText } from '@/ui/SlidingText';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -98,104 +100,123 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
 
   return (
     <Screen>
-      <KeyboardAwareScrollView
-        bottomOffset={space.xl}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          gap: space['2xl'],
-          paddingTop: space.sm,
-          paddingBottom: insets.bottom + space['2xl'],
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={{ gap: space.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {back}
-            <HabitIcon icon={habit.icon} />
-            <Text variant="title" numberOfLines={2} accessibilityRole="header" style={{ flex: 1 }}>
-              {habit.name}
-            </Text>
-            {/* A finished habit is worth passing on; an archived one was set aside. */}
-            {habit.status === 'archived' ? null : (
-              <Touchable
-                accessibilityRole="button"
-                accessibilityLabel={t('share.action')}
-                onPress={() => setSharing(true)}
-                style={{ alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Text color="primary" variant="label">
-                  {t('share.action')}
-                </Text>
-              </Touchable>
-            )}
-            {p.readOnly ? null : (
-              <Touchable
-                accessibilityRole="button"
-                accessibilityLabel={t('detail.edit')}
-                onPress={() => router.push(`/habit/${habit.id}/edit`)}
-                style={{ alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Text color="primary" variant="label">
-                  {t('detail.edit')}
-                </Text>
-              </Touchable>
-            )}
-          </View>
-          {habit.why || habit.identity ? (
-            <View style={{ gap: space.xs }}>
-              {habit.why ? (
-                <Text variant="why" color="inkMuted">
-                  {habit.why}
-                </Text>
-              ) : null}
-              {habit.identity ? (
-                <Text variant="why" color="inkMuted">
-                  {habit.identity}
-                </Text>
-              ) : null}
+      <ScrollFade bleed={space.xl}>
+        <KeyboardAwareScrollView
+          bottomOffset={space.xl}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            gap: space['2xl'],
+            paddingTop: space.xl,
+            paddingBottom: insets.bottom + space['2xl'],
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ gap: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              {back}
+              <HabitIcon icon={habit.icon} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <SlidingText variant="title" accessibilityRole="header">
+                  {habit.name}
+                </SlidingText>
+              </View>
+              {/* A finished habit is worth passing on; an archived one was set aside. */}
+              {habit.status === 'archived' ? null : (
+                <Touchable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('share.action')}
+                  onPress={() => setSharing(true)}
+                  style={{ alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text color="primary" variant="label">
+                    {t('share.action')}
+                  </Text>
+                </Touchable>
+              )}
+              {p.readOnly ? null : (
+                <Touchable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('detail.edit')}
+                  onPress={() => router.push(`/habit/${habit.id}/edit`)}
+                  style={{ alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text color="primary" variant="label">
+                    {t('detail.edit')}
+                  </Text>
+                </Touchable>
+              )}
             </View>
+            {habit.why || habit.identity ? (
+              <View style={{ gap: space.xs }}>
+                {habit.why ? (
+                  <Text variant="why" color="inkMuted">
+                    {habit.why}
+                  </Text>
+                ) : null}
+                {habit.identity ? (
+                  <Text variant="why" color="inkMuted">
+                    {habit.identity}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+          {model ? (
+            <PeriodBox
+              model={model}
+              period={state.period}
+              onLog={p.readOnly ? undefined : quickLog}
+            >
+              {showEntries
+                ? periodEntries.map((entry) => (
+                    <DayEntryRow
+                      key={entry.id}
+                      entry={entry}
+                      measure={habit.measure}
+                      currency={currency}
+                      unit={habit.unit}
+                      unitOne={habit.unitOne}
+                      label={amountLabel(habit.measure, currency, t)}
+                      day={
+                        state.period === 'day'
+                          ? undefined
+                          : formatISODate(entry.date, { month: 'short', day: 'numeric' })
+                      }
+                      onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
+                      onDelete={() => onDeleted([store.getState().deleteLog(p.habitId, entry.id)])}
+                    />
+                  ))
+                : null}
+            </PeriodBox>
           ) : null}
-        </View>
-        {model ? (
-          <PeriodBox model={model} period={state.period} onLog={p.readOnly ? undefined : quickLog}>
-            {showEntries
-              ? periodEntries.map((entry) => (
-                  <DayEntryRow
-                    key={entry.id}
-                    entry={entry}
-                    measure={habit.measure}
-                    currency={currency}
-                    unit={habit.unit}
-                    label={amountLabel(habit.measure, currency, t)}
-                    day={
-                      state.period === 'day'
-                        ? undefined
-                        : formatISODate(entry.date, { month: 'short', day: 'numeric' })
-                    }
-                    onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
-                    onDelete={() => onDeleted([store.getState().deleteLog(p.habitId, entry.id)])}
-                  />
-                ))
-              : null}
-          </PeriodBox>
-        ) : null}
-        <Journey habit={habit} state={state} currency={currency} />
-        {state.kind === 'fixed' ? null : (
-          <NextLevelMeter state={state} today={today} currency={currency} unit={habit.unit} />
-        )}
-        <View>
-          <SectionHeader title={t('detail.history')} />
-          <Calendar
-            habit={habit}
-            state={state}
-            logs={logs}
-            today={today}
-            selected={selectedDay}
-            onDayPress={setSelectedDay}
+          <Journey habit={habit} state={state} currency={currency} />
+          {state.kind === 'fixed' ? null : (
+            <NextLevelMeter
+              state={state}
+              today={today}
+              currency={currency}
+              unit={habit.unit}
+              unitOne={habit.unitOne}
+            />
+          )}
+          <View>
+            <SectionHeader title={t('detail.history')} />
+            <Calendar
+              habit={habit}
+              state={state}
+              logs={logs}
+              today={today}
+              selected={selectedDay}
+              onDayPress={setSelectedDay}
+            />
+          </View>
+          <StreakRow
+            period={state.period}
+            current={state.streak.current}
+            best={state.streak.best}
           />
-        </View>
-        <StreakRow period={state.period} current={state.streak.current} best={state.streak.best} />
-      </KeyboardAwareScrollView>
+        </KeyboardAwareScrollView>
+      </ScrollFade>
       {habit.status === 'archived' ? null : (
         <ShareSheet habitId={p.habitId} open={sharing} onClose={() => setSharing(false)} />
       )}

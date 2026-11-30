@@ -6,6 +6,12 @@
 # Screenshots
 docs/screenshots
 
+#docs
+docs/HANDOFF.md
+
 # OS files
 .DS_Store
 Thumbs.db
+
+# Graphify
+graphify-out

@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { Recap, RecapTopHabit } from '@/domain/recap';
-import { formatAmount, formatAmountUnit, formatISODate } from '@/lib/format';
+import { formatAmount, formatAmountUnit, formatISODate, unitName } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { recapColors } from '@/theme/tokens';
 
@@ -39,7 +39,7 @@ const shortDate = (iso: string): string => formatISODate(iso, { month: 'short', 
 function totalText(top: RecapTopHabit, currency: AppSettings['currency'], t: TFunction): string {
   if (top.measure !== 'count') return formatAmountUnit(top.total, top.measure, currency, null, t);
   const amount = top.total.toLocaleString('en');
-  const unit = top.unit?.trim();
+  const unit = unitName(top.total, top.unit, top.unitOne);
   return unit ? t('common.amountWithUnit', { amount, unit }) : amount;
 }
 
@@ -138,7 +138,8 @@ export function recapCards(r: Recap, t: TFunction, currency: AppSettings['curren
 
   if (r.growth !== null && r.growth.levels > 0) {
     const g = r.growth;
-    const fmt = (v: number): string => formatAmountUnit(v, g.measure, currency, g.unit, t);
+    const fmt = (v: number): string =>
+      formatAmountUnit(v, g.measure, currency, g.unit, t, g.unitOne);
     drafts.push({
       key: `growth-${g.habitId}`,
       kind: 'growth',

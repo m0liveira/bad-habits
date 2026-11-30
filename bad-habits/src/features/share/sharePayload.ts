@@ -3,6 +3,7 @@ import { DEFAULT_START_PERCENT } from '@/domain/constants';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import { isHabitIcon } from '@/domain/icons';
 import type { ISODate, Kind, Measure, Period } from '@/domain/types';
+import { draftUnitOne, singularOf } from '@/domain/units';
 import type { HabitBundle } from '@/data/repository';
 
 export const SHARE_VERSION = 1;
@@ -34,6 +35,7 @@ export function shareDraft(bundle: HabitBundle, today: ISODate): HabitDraft {
     name: habit.name,
     icon: habit.icon,
     unit: habit.unit ?? '',
+    unitOne: draftUnitOne(habit),
     why: habit.why ?? '',
     identity: habit.identity ?? '',
     kind: habit.kind,
@@ -160,6 +162,7 @@ function isDraft(value: Record<string, unknown>): boolean {
     typeof value.icon === 'string' &&
     isHabitIcon(value.icon) &&
     typeof value.unit === 'string' &&
+    (value.unitOne === undefined || typeof value.unitOne === 'string') &&
     typeof value.why === 'string' &&
     typeof value.identity === 'string' &&
     KINDS.includes(value.kind as Kind) &&
@@ -184,7 +187,11 @@ export function readShareParam(h: string): HabitDraft | null {
     if (!isRecord(parsed) || parsed.v !== SHARE_VERSION || !isDraft(parsed)) return null;
     // A shared start is always a fresh one, so a carried-over level never comes in.
     const { v: _version, startTarget: _carried, ...draft } = parsed;
-    return draft as unknown as HabitDraft;
+    // Links made before the singular existed leave it to the rule.
+    return {
+      ...draft,
+      unitOne: draft.unitOne ?? singularOf(draft.unit as string),
+    } as unknown as HabitDraft;
   } catch {
     return null;
   }

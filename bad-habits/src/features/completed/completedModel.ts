@@ -20,7 +20,7 @@ export function journeyText(
   return t('completed.journey', {
     // The unit is said once, after the final amount.
     start: state.measure === 'minutes' ? String(j.startTarget) : fmt(j.startTarget),
-    final: formatAmountUnit(final, state.measure, currency, habit.unit, t),
+    final: formatAmountUnit(final, state.measure, currency, habit.unit, t, habit.unitOne),
     from: formatISODate(j.startedOn, day),
     to: formatISODate(addDays(j.startedOn, j.days - 1), day),
     count: j.days,

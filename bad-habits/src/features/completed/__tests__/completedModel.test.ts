@@ -28,4 +28,30 @@ describe('journeyText', () => {
     const { habit, state } = countHabit(null);
     expect(journeyText(habit, state, 'EUR', t)).toMatch(/^6 → 30 · /);
   });
+
+  it('names a final amount of one in the singular', () => {
+    const habit = makeHabit({
+      createdOn: '2026-11-08',
+      measure: 'count',
+      unit: 'glasses',
+      unitOne: 'glass',
+      kind: 'cut_down',
+    });
+    const state = evaluate({
+      habit,
+      revisions: [
+        makeRevision({
+          effectiveFrom: '2026-11-08',
+          finalGoal: null,
+          startPercent: null,
+          baseline: 3,
+          limit: 1,
+        }),
+      ],
+      logs: [],
+      decisions: [],
+      today: '2026-11-26',
+    });
+    expect(journeyText(habit, state, 'EUR', t)).toMatch(/ → 1 glass · /);
+  });
 });

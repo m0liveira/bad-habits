@@ -2,15 +2,18 @@ import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useLift } from '@/ui/lift';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 
 /** A floating, rounded tab bar inset like the cards, instead of an edge-to-edge bar. */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
-  const { colors, radius, size, space } = useTheme();
+  const { colors, radius, scheme, size, space } = useTheme();
+  const lift = useLift();
   const insets = useSafeAreaInsets();
   return (
     <View
+      testID="tab-bar"
       accessibilityRole="tablist"
       style={[
         styles.bar,
@@ -20,12 +23,14 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
           bottom: insets.bottom + space.md,
           height: size.navBarHeight,
           borderRadius: radius.lg,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.surfaceRaised,
           borderColor: colors.border,
-          shadowColor: colors.ink,
+          // Dark has no shadow, so a full 1 dp outline carries the edge; light keeps its hairline.
+          borderWidth: scheme === 'dark' ? 1 : StyleSheet.hairlineWidth,
           padding: space.xs,
           gap: space.xs,
         },
+        lift,
       ]}
     >
       {state.routes.map((route, index) => {
@@ -69,11 +74,6 @@ const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
     flexDirection: 'row',
-    borderWidth: StyleSheet.hairlineWidth,
-    elevation: 6,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

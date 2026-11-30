@@ -10,6 +10,7 @@ import { useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { compareSchedule, type ScheduleRow } from './compareSchedule';
 
 const describe = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -32,6 +33,28 @@ export function NotificationDiagnostics() {
   const store = useStoreApi();
   const [lines, setLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+
+  // Read-only: shows what the app's own sync left on the phone, without repairing it.
+  const compare = async () => {
+    setBusy(true);
+    const line = await step('Scheduled vs plan', async () => {
+      const rows = compareSchedule(
+        await Notifications.getAllScheduledNotificationsAsync(),
+        planFromState(store.getState(), new Date(), t),
+      );
+      const count = (status: ScheduleRow['status']) =>
+        rows.filter((r) => r.status === status).length;
+      return [
+        `${count('not in plan')} not in plan, ${count('wrong time')} wrong time, ${count('not scheduled')} not scheduled, ${count('time unknown')} time unknown`,
+        ...rows.map(
+          (r) =>
+            `• ${r.id}: ${r.status}, scheduled ${r.scheduledAt ?? 'unknown or none'}, plan ${r.plannedAt ?? 'none'}`,
+        ),
+      ].join('\n');
+    });
+    setLines([line]);
+    setBusy(false);
+  };
 
   const run = async () => {
     setBusy(true);
@@ -104,6 +127,12 @@ export function NotificationDiagnostics() {
         tone="secondary"
         disabled={busy}
         onPress={() => void run()}
+      />
+      <Button
+        label="Scheduled vs plan (read-only)"
+        tone="secondary"
+        disabled={busy}
+        onPress={() => void compare()}
       />
       {lines.map((line, i) => (
         <Text key={i} variant="caption" selectable>

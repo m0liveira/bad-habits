@@ -18,6 +18,8 @@ export interface HabitDraft {
   icon: string;
   /** What a count habit counts, like "pages"; ignored for other measures. */
   unit: string;
+  /** One of what a count habit counts, like "page"; ignored for other measures. */
+  unitOne: string;
   why: string;
   identity: string;
   kind: Kind;
@@ -65,6 +67,7 @@ export const emptyDraft: HabitDraft = {
   name: '',
   icon: UNKNOWN_ICON,
   unit: '',
+  unitOne: '',
   why: '',
   identity: '',
   kind: 'build_up',
@@ -96,9 +99,11 @@ export function validateDraft(d: HabitDraft): DraftErrors {
   if (d.icon === UNKNOWN_ICON || !isHabitIcon(d.icon)) errors.icon = 'iconRequired';
 
   if (d.measure === 'count') {
-    const unit = d.unit.trim();
-    if (unit.length === 0) errors.unit = 'unitRequired';
-    else if (unit.length > UNIT_MAX_LENGTH) errors.unit = 'unitTooLong';
+    for (const field of ['unit', 'unitOne'] as const) {
+      const unit = d[field].trim();
+      if (unit.length === 0) errors[field] = 'unitRequired';
+      else if (unit.length > UNIT_MAX_LENGTH) errors[field] = 'unitTooLong';
+    }
   }
 
   if (!allowedMeasures(d.kind).includes(d.measure)) errors.measure = 'comboNotAllowed';

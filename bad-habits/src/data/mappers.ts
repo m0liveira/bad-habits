@@ -25,6 +25,7 @@ export const habitFromRow = (r: HabitRow): Habit => ({
   name: r.name,
   icon: r.icon,
   unit: r.unit,
+  unitOne: r.unitOne,
   kind: r.kind as Kind,
   measure: r.measure as Measure,
   period: r.period as Period,

@@ -7,11 +7,14 @@ import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { EmptyPage } from '@/ui/EmptyPage';
 import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
+import { ScrollFade } from '@/ui/ScrollFade';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { completedOnOf, journeyText } from './completedModel';
@@ -41,9 +44,9 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <HabitIcon icon={habit.icon} />
-            <Text variant="heading" numberOfLines={2} style={{ flex: 1 }}>
-              {habit.name}
-            </Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <SlidingText variant="heading">{habit.name}</SlidingText>
+            </View>
           </View>
           {finished ? (
             <Text variant="caption" color="inkMuted" numeric>
@@ -78,8 +81,8 @@ export function CompletedScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.lg }}>
-        <Text variant="display">{t('completed.title')}</Text>
+      <View style={{ paddingTop: space.lg, gap: space.lg }}>
+        <SlidingText variant="display">{t('completed.title')}</SlidingText>
         <SegmentedTabs<Kind>
           tabs={[
             {
@@ -99,21 +102,23 @@ export function CompletedScreen() {
         />
       </View>
       {ids.length === 0 ? (
-        <View style={{ paddingTop: space['2xl'] }}>
+        <EmptyPage>
           <EmptyState
             illustration="shelf"
             title={t(tab === 'finished' ? 'completed.emptyCompleted' : 'completed.emptyArchived')}
           />
-        </View>
+        </EmptyPage>
       ) : (
-        <FlatList
-          data={ids}
-          keyExtractor={(id) => id}
-          contentContainerStyle={{ paddingTop: space.sm, paddingBottom: bottomSpace }}
-          renderItem={({ item }) => <ShelfCard habitId={item} kind={tab} />}
-          ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
-          showsVerticalScrollIndicator={false}
-        />
+        <ScrollFade bleed={space.xl}>
+          <FlatList
+            data={ids}
+            keyExtractor={(id) => id}
+            contentContainerStyle={{ paddingTop: space.xl, paddingBottom: bottomSpace }}
+            renderItem={({ item }) => <ShelfCard habitId={item} kind={tab} />}
+            ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+            showsVerticalScrollIndicator={false}
+          />
+        </ScrollFade>
       )}
     </Screen>
   );

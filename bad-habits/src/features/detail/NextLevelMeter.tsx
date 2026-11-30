@@ -26,6 +26,7 @@ export function NextLevelMeter(p: {
   currency: AppSettings['currency'];
   /** What a count habit counts, named in the sentence's target. */
   unit?: string | null;
+  unitOne?: string | null;
 }) {
   const { t } = useTranslation();
   const { colors, radius, size, space } = useTheme();
@@ -64,7 +65,7 @@ export function NextLevelMeter(p: {
         ))}
       </View>
       <Text variant="caption" color="inkMuted">
-        {nextLevelSentence(p.state, p.today, t, p.currency, p.unit)}
+        {nextLevelSentence(p.state, p.today, t, p.currency, p.unit, p.unitOne)}
       </Text>
     </View>
   );
