@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { useTranslation } from 'react-i18next';
 import { CHANNEL_ID, ensureReminderChannel } from '@/notifications/channel';
 import { ensureNotificationPermission } from '@/notifications/permissions';
-import { syncNotifications } from '@/notifications/scheduler';
+import { staleIds, syncNotifications } from '@/notifications/scheduler';
 import { planFromState } from '@/notifications/sync';
 import { useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -54,6 +54,28 @@ export function NotificationDiagnostics() {
       await step('Channel', async () => {
         await ensureReminderChannel();
         return 'ok';
+      }),
+    );
+    // Before the steps below add tests and re-apply the schedule: what the app left on the phone.
+    out.push(
+      await step('Scheduled vs plan', async () => {
+        const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+        const plan = planFromState(store.getState(), new Date(), t);
+        const ids = scheduled.map((n) => n.identifier);
+        const stale = new Set(staleIds(ids, plan));
+        return [
+          `${scheduled.length} scheduled, ${plan.length} planned, ${stale.size} not in plan`,
+          'Scheduled:',
+          ...scheduled.map(
+            (n) =>
+              `• ${n.identifier} ${JSON.stringify(n.trigger)}${stale.has(n.identifier) ? ' (not in plan)' : ''}`,
+          ),
+          'Plan:',
+          ...plan.map(
+            (n) =>
+              `• ${n.id} ${n.hour}:${String(n.minute).padStart(2, '0')}${ids.includes(n.id) ? '' : ' (not scheduled)'}`,
+          ),
+        ].join('\n');
       }),
     );
     out.push(

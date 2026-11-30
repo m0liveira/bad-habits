@@ -1,3 +1,4 @@
+import { AppState as RNAppState } from 'react-native';
 import type { TFunction } from 'i18next';
 import type { HabitState } from '@/domain/engine';
 import type { StoreApi } from 'zustand';
@@ -20,7 +21,9 @@ export function planFromState(s: AppState, now: Date, t: TFunction): PlannedNoti
 /**
  * Keeps scheduled notifications in step with the store: after any change (and once at start)
  * it waits `delayMs` for things to settle, re-plans, and calls `sync` only when the plan
- * differs from the last one that was applied. Syncs run one at a time. Returns a stop function.
+ * differs from the last one that was applied. Leaving the app skips the wait (Android stops timers
+ * while it is paused); coming back checks again, which retries a sync that failed. Syncs run one at
+ * a time. Returns a stop function.
  */
 export function startNotificationSync(
   store: StoreApi<AppState>,
@@ -51,18 +54,25 @@ export function startNotificationSync(
     }
   };
 
+  const runNow = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    queue = queue.then(run, run);
+  };
   const schedule = (): void => {
     if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(() => {
-      timer = undefined;
-      queue = queue.then(run, run);
-    }, delayMs);
+    timer = setTimeout(runNow, delayMs);
   };
 
   schedule();
   const unsubscribe = store.subscribe(schedule);
+  const appState = RNAppState.addEventListener('change', (status) => {
+    if (status === 'active') schedule();
+    else if (timer !== undefined) runNow();
+  });
   return () => {
     if (timer !== undefined) clearTimeout(timer);
     unsubscribe();
+    appState.remove();
   };
 }

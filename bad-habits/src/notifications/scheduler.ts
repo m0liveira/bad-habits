@@ -41,18 +41,72 @@ function contentFor(n: PlannedNotification): Notifications.NotificationContentIn
   };
 }
 
+/** The scheduled identifiers that are not in `plan`. */
+export function staleIds(scheduled: string[], plan: PlannedNotification[]): string[] {
+  const planned = new Set<string>(plan.map((n) => n.id));
+  return scheduled.filter((id) => !planned.has(id));
+}
+
+const scheduledIds = async (): Promise<string[]> =>
+  (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
+
+/**
+ * Makes `plan` the only thing scheduled. Every native call is tried even when another one fails,
+ * so no single failure can keep an old notification alive. Rejects at the end if any call failed.
+ */
+async function replaceScheduled(plan: PlannedNotification[]): Promise<void> {
+  const failures: unknown[] = [];
+  const attempt = async <T>(call: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await call();
+    } catch (e) {
+      failures.push(e);
+      return fallback;
+    }
+  };
+  const cancelEach = async (ids: string[]): Promise<void> => {
+    for (const id of ids) {
+      await attempt(() => Notifications.cancelScheduledNotificationAsync(id), undefined);
+    }
+  };
+
+  await ensureReminderChannel();
+  await cancelEach(staleIds(await attempt(scheduledIds, []), plan));
+  await attempt(() => Notifications.cancelAllScheduledNotificationsAsync(), undefined);
+  for (const n of plan) {
+    const id = await attempt(
+      () =>
+        Notifications.scheduleNotificationAsync({
+          identifier: n.id,
+          content: contentFor(n),
+          trigger: triggerFor(n),
+        }),
+      null,
+    );
+    // The id may still be scheduled with its old time: better silent than wrong until a retry.
+    if (id === null) await cancelEach([n.id]);
+  }
+
+  const leftOver = staleIds(await attempt(scheduledIds, []), plan);
+  if (leftOver.length > 0) {
+    await cancelEach(leftOver);
+    console.warn('Notifications left over after sync', leftOver);
+  }
+  if (failures.length > 0) {
+    const messages = failures.map((e) => (e instanceof Error ? e.message : String(e)));
+    throw new Error(`Notification calls failed: ${messages.join('; ')}`);
+  }
+}
+
+let queue: Promise<void> = Promise.resolve();
+
 /**
  * Replaces everything scheduled with `plan`: daily or weekly triggers for reminders, dated ones
- * for evenings.
+ * for evenings. Calls run one at a time whoever makes them (the app, the background task, the
+ * developer gallery): overlapping ones would put an older plan's entries back.
  */
-export async function syncNotifications(plan: PlannedNotification[]): Promise<void> {
-  await ensureReminderChannel();
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const n of plan) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: n.id,
-      content: contentFor(n),
-      trigger: triggerFor(n),
-    });
-  }
+export function syncNotifications(plan: PlannedNotification[]): Promise<void> {
+  const run = queue.then(() => replaceScheduled(plan));
+  queue = run.catch(() => undefined);
+  return run;
 }

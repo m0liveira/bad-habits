@@ -1,3 +1,4 @@
+import { AppState as RNAppState, type AppStateStatus } from 'react-native';
 import { t } from 'i18next';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import { initI18n } from '@/i18n';
@@ -92,6 +93,57 @@ describe('startNotificationSync', () => {
     expect(sync).toHaveBeenCalledTimes(1);
     warn.mockRestore();
     stop();
+  });
+
+  describe('when the app changes state', () => {
+    let changeTo: (status: AppStateStatus) => void;
+    const remove = jest.fn();
+    beforeEach(() => {
+      remove.mockClear();
+      jest.spyOn(RNAppState, 'addEventListener').mockImplementation((_type, listener) => {
+        changeTo = listener as (status: AppStateStatus) => void;
+        return { remove } as unknown as ReturnType<typeof RNAppState.addEventListener>;
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('syncs a pending change at once when the app leaves the foreground', async () => {
+      const { store, sync, stop } = setup();
+      const id = store.getState().createHabit(read);
+      await flush();
+      store.getState().archive(id);
+      changeTo('background');
+      // Android stops JavaScript timers while the app is paused, so none may be needed here.
+      await flush(0);
+      expect(sync).toHaveBeenCalledTimes(2);
+      expect(sync.mock.calls[1][0].some((n) => n.kind === 'reminder')).toBe(false);
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(2);
+      stop();
+    });
+
+    it('does nothing on leaving when no change is pending', async () => {
+      const { sync, stop } = setup();
+      await flush();
+      changeTo('background');
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(1);
+      stop();
+    });
+
+    it('retries a failed sync when the app returns, without another change', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { sync, stop } = setup();
+      sync.mockRejectedValueOnce(new Error('boom'));
+      await flush();
+      expect(warn).toHaveBeenCalledTimes(1);
+      changeTo('background');
+      changeTo('active');
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(2);
+      stop();
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('stops listening after stop()', async () => {
