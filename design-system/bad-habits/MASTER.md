@@ -19,7 +19,7 @@ Generated with UI/UX Pro Max (`--design-system`, query "habit tracker journal ca
 | "Avoid: muted colors, low energy" | Removed | Contradicts Calm journal. Energy comes from moments (§8.6), not saturation |
 | Web rules (hover, `cursor:pointer`, GSAP scroll reveal, landing-page pattern, 375–1440px breakpoints) | Replaced with native touch, Reanimated, and safe-area rules | Mobile-only RN app |
 | Light palette only | Light and dark palettes, each checked for contrast | Spec §8: system/light/dark |
-| Drop shadows on cards | Hairline borders on paper; elevation only on sheets | Paper look |
+| Drop shadows on cards | Hairline borders on paper; elevation on sheets and dialogs, a soft lift under the nav bar and snackbar in light only (§3) | Paper look |
 | 24px standard padding | 16 / 20 / 24 scale tuned for phone screens | Generated spacing was sized for web hero layouts |
 
 Search coverage: `--domain color`, `typography`, `style`, `ux` (touch, contrast, reduced motion, forms, progress, confirmation) and `--stack react-native` (touch, a11y, lists, animation, feedback, loading). The React Native searches for **dark mode** and **safe area** returned nothing, even after a narrower retry. Those rules come from the skill's `references/pro-rules.md`.
@@ -52,7 +52,7 @@ Semantic names only. Every pair below was checked against WCAG 2.x: text needs �
 
 Rules:
 - State is never shown by color alone. Pace has a tick mark on the bar, and the numbers under it ("10 / 6 min", "8 left today") say where the period stands; the words never say "behind". Calendar states have distinct shapes (§5). Done shows a ✓ glyph.
-- No pure `#000` / `#FFF` backgrounds. No gradients or glass effects.
+- No pure `#000` / `#FFF` backgrounds. No glass effects, and no gradients except the header fade (§4).
 - The dark theme is its own palette, not an inverted light one. Re-check contrast whenever a token changes (the script is in §9).
 - Annual recap cards are theme-independent colour blocks (`recapColor` in `tokens.json`, not part of the light/dark palettes): one ink (`#FBF8F2`) on four card colours that cycle, each checked at 4.5 by `contrast.py`. The `shape` token is the same cream, drawn at low opacity as decoration only, so it is not checked.
 - Every icon is a line icon from one vector set: **Lucide** (`lucide-react-native`), 1.75 stroke, 24dp. That covers structural icons (tabs, add, back, edit) and habit icons, which come from the curated set in `src/domain/icons.ts` and are drawn by `HabitIcon`. Habits have no emoji; a habit without a picked icon shows "?" until it is edited.
@@ -92,21 +92,23 @@ Rules:
 
 | Radius | dp | Use |
 |---|---|---|
-| `sm` | 8 | Inputs, segmented control items, calendar cells |
-| `md` | 14 | Cards, preview box |
-| `lg` | 20 | Bottom sheets (top corners) |
-| `pill` | 999 | Chips, quick-log button, progress bars |
+| `sm` | 8 | Inputs, buttons, segmented control items, calendar cells |
+| `md` | 14 | Cards, snackbar, preview box, quick-log and New habit buttons |
+| `lg` | 20 | Bottom sheets (top corners), nav bar |
+| `pill` | 999 | Chips, dots, progress bars (never buttons) |
 
-Elevation: cards are flat (`surface` plus a 1dp `border`). Only bottom sheets and dialogs get elevation (Android `elevation: 8`; iOS shadow `0 8 24 rgba(0,0,0,0.12)`).
+Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dialogs get elevation (Android `elevation: 8`; iOS shadow `0 8 24 rgba(0,0,0,0.12)`). The floating nav bar and the snackbar get a softer lift in light only (`useLift()`: Android `elevation: 6`; iOS shadow `0 4 12` of `ink` at 8%); in dark they have no shadow and their `border` outline does the work.
 
 ## 4. Layout and interaction rules
 
 - **Touch targets:** 48×48dp minimum on Android, 44×44pt on iOS. Use 48 everywhere. Leave ≥ 8dp between targets. Use `hitSlop` on small icons.
 - **Pressables:** use `Pressable` with visible feedback: `android_ripple` (color `primarySoft`) on Android, opacity 0.7 on iOS. No hover styles.
 - **Safe areas:** use `react-native-safe-area-context` on every screen. The floating tab bar and sheet footers sit above the gesture area. Tab screens pad their lists with `useBottomSpace()` so the last card clears the floating bar; stack screens (Detail, the form) pad only for the gesture area. Screens with inputs scroll with `KeyboardAwareScrollView` so fields stay above the keyboard. Scroll bars are hidden.
-- **Navigation:** a floating tab bar (`FloatingTabBar`) about a card's width, with card corners (not a pill), `surface` with the hairline `border`, above the gesture area. Items **Today · Completed · Settings** (Lucide `house`, `award`, `settings` plus text labels); the selected item sits on a `primarySoft` rounded background. Detail and Create/Edit are stack screens with a predictable back. Create/Edit opens as a modal with Cancel and Save in the header.
+- **Navigation:** a floating tab bar (`FloatingTabBar`) about a card's width, with rounded corners (`lg`, not a pill), `surfaceRaised` with a `border` outline (hairline in light, 1dp in dark), above the gesture area. Items **Today · Completed · Settings** (Lucide `house`, `award`, `settings` plus text labels); the selected item sits on a `primarySoft` rounded background. Detail and Create/Edit are stack screens with a predictable back. Create/Edit opens as a modal with Cancel and Save in the header.
 - **Lists:** Home has segmented tabs **Daily / Weekly / Monthly** (`SegmentedTabs`), each with its met count ("Daily 1/3"); it opens on Daily. Inside a tab, headings **Build up / Cut down / Fixed** appear only for kinds that have habits; build-up and fixed headings show their met count ("1 / 2 done"), cut down has none. Met habits sink to the bottom of their heading. An empty tab still shows, with an `EmptyState` drawing and a line of copy. Use `React.memo` cards and a stable key.
 - **Accessibility:** every interactive element gets an `accessibilityLabel` and `accessibilityRole`. A quick-log button reads like "Log 1 for Gym. 1 of 3 this week." Progress bars use `accessibilityRole="progressbar"` with `accessibilityValue`. Test with TalkBack on the Pixel (the primary device).
+- **Header fade** (`ScrollFade`): content scrolling up under the top edge fades into `bg` over a short eased band (20dp). Nothing is faded at rest, touches pass through, and an empty state has no fade.
+- **One-line titles** (`SlidingText`): habit names and screen, sheet and form titles stay on one line. A title that doesn't fit ends in "…" and, after a pause, slides calmly to its end and back; one that fits never moves. With reduced motion it stays at "…". Screen readers get the full text once.
 - **Loading:** reads are local SQLite and near-instant. Show skeleton cards only if a load passes 300ms, and never show a blank screen.
 - **Confirm destructive actions:** confirm before Delete habit with the app's own `ConfirmDialog` ("Delete this habit?", Cancel, and Delete in `danger`), never the system `Alert`. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
 - **Feedback on success:** every log gives visual confirmation (check animation plus updated numbers) and a light haptic. Never log silently.
@@ -123,6 +125,8 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Only bottom sheets an
 **Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level).
 
 **Segmented tabs** (`SegmentedTabs`): the segmented control used as tabs, on `surfaceSunken`. Home uses Daily / Weekly / Monthly; Completed uses Completed / Archived.
+
+**Snackbar** (`Snackbar`): `surface`, 1dp `border`, `md` radius and the nav bar's lift; an `ink` message, a `primary` text action (Undo) and an `inkMuted` × to dismiss. It floats above the nav bar on tab screens and above the gesture area elsewhere. It hides after 5s, on × or on a swipe sideways or down; none of those runs the action.
 
 **Empty state** (`EmptyState`): a simple line drawing in token colours (an open journal page for Home, a small shelf for Completed) with a line of copy, in both themes.
 
@@ -146,7 +150,7 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Only bottom sheets an
 
 Tapping a day opens a bottom sheet with that day's entries (edit, delete, add for backfill).
 
-**Create/Edit form**: four grouped cards: **About** (Icon and Name, both required, then Why), **Goal** (Kind, Measure, **Counting** for count habits (required), the period, the kind's amounts, Start at, Preview), **Identity** (a fixed "I am someone who" start; the person types the rest) and **Reminder** (a No / Yes switch). The icon picker shows one row of icons suggested from the name, plus More for the full curated set. A habit saved before icons and units existed opens with "?" and, if it counts, an empty Counting field; Save asks for both before it saves. Every field has a visible label above it, never placeholder-only; text inputs carry example placeholders ("e.g. pages, sessions"). Kind/measure/period use segmented controls. On edit they're shown read-only (`surfaceSunken` background, Lucide `lock` glyph, and the caption "To change this, create a new habit."), not greyed-out controls that look broken. Validate on blur and show errors directly under the field, in kind words. Required marks and field errors use the `error` token, never `danger`. The **Preview** box (`surfaceSunken`, `md` radius) updates live. The implementation-intention sentence appears in the `why` style.
+**Create/Edit form**: four grouped cards: **About** (Icon and Name, both required, then Why), **Goal** (Kind, Measure, **Unit (many)** then **Unit (one)** for count habits (both required; the singular fills in from the plural until it is edited), the period, the kind's amounts, Start at, Preview), **Identity** (a fixed "I am someone who" start; the person types the rest) and **Reminder** (a No / Yes switch). The icon picker shows one row of icons suggested from the name, plus More for the full curated set. A habit saved before icons and units existed opens with "?" and, if it counts, empty unit fields; Save asks for what is missing before it saves. Every field has a visible label above it, never placeholder-only; text inputs carry example placeholders ("pages" and "page" for the units). Kind/measure/period use segmented controls. On edit they're shown read-only (`surfaceSunken` background, Lucide `lock` glyph, and the caption "To change this, create a new habit."), not greyed-out controls that look broken. Validate on blur and show errors directly under the field, in kind words. Required marks and field errors use the `error` token, never `danger`. The **Preview** box (`surfaceSunken`, `md` radius) updates live. The implementation-intention sentence appears in the `why` style.
 
 **Bottom sheets** (day entries, amount entry, level-up): `lg` top radius, a drag handle, and the primary action in the thumb zone.
 
@@ -166,7 +170,7 @@ Library: `react-native-reanimated`. Haptics: `expo-haptics`.
 
 - Exits are faster than enters. Animate `transform` and `opacity` only, never layout width or height.
 - **Reduced motion:** with `useReducedMotion()` (Reanimated) or `AccessibilityInfo.isReduceMotionEnabled`, replace all of the above with a 120ms opacity crossfade and jump to the final state. Haptics stay.
-- No looping, idle, or attention-seeking animation. No confetti storms; at most one restrained burst on Finish, and none under reduced motion.
+- No looping, idle, or attention-seeking animation, except a title too long for its line (§4). No confetti storms; at most one restrained burst on Finish, and none under reduced motion.
 
 ## 7. Voice and copy
 
@@ -195,10 +199,10 @@ Kind, specific, and quiet. The *why* appears at the moments people are most like
 - ❌ Greyed-out controls with no explanation for read-only fields.
 - ❌ Touch targets under 48dp, or packed buttons with less than 8dp between them.
 - ❌ Text under 12dp, or gray-on-gray contrast below 4.5:1 in either theme.
-- ❌ Pure black or white surfaces, gradients, glassmorphism, heavy drop shadows.
+- ❌ Pure black or white surfaces, gradients (except the header fade), glassmorphism, heavy drop shadows.
 - ❌ Points, badges, leaderboards, streak-freeze shops, or loss-aversion language (spec §2).
 - ❌ Notification spam: one reminder per habit, plus at most one evening check.
-- ❌ Animating layout properties, looping animations, or ignoring reduced motion.
+- ❌ Animating layout properties, looping animations (except long titles), or ignoring reduced motion.
 - ❌ Content under the notch, status bar, or gesture bar.
 - ❌ Proportional digits in changing numbers (layout jitter).
 

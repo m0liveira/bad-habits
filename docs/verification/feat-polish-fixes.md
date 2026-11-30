@@ -8,18 +8,22 @@ No native changes: the current development build works. Start it with `npx expo 
 
 **Before you start:** a reminder from another copy of the project (Expo Go opened on this project, for example) is not the app's own and the app cannot cancel it. If an old one still arrives, long-press it and write down the app name Android shows, then follow the note at the end of this section.
 
-**Scheduled vs plan block:** Settings → **Developer gallery** → **Scheduled vs plan (read-only)**. It compares what the phone has scheduled with what the app wants (the plan) and changes nothing. All is well when it says **0 not in plan, 0 wrong time, 0 not scheduled**. Read it without leaving the app first unless the item says so, because coming back to the app applies the plan again. Do not press **Run notification check** between the steps: it applies the plan too and would hide the problem.
+**Scheduled vs plan block:** Settings → **Developer gallery** → **Scheduled vs plan (read-only)**. It compares what the phone has scheduled with what the app wants (the plan) and changes nothing. All is well when it says **0 not in plan, 0 wrong time, 0 not scheduled**. Read it without leaving the app first unless the item says so, because coming back to the app repairs whatever differs from the plan. Just after the evening check's time, one `evening:` line for today may read **not in plan**: it is the one still on its way. Do not press **Run notification check** between the steps: it applies the plan too and would hide the problem.
 
 In each item below, use a habit with a reminder on every day. Android may deliver a few minutes late when exact alarms are not allowed: press **Run notification check** once now, before you start, and read its **Exact alarms** line.
 
+**Waiting for a notification:** lock the phone and leave it locked until the notification arrives, up to 10 minutes past its time. Do not open the app around the due time unless the item says so. "Nothing arrives" means nothing within those 10 minutes.
+
 - [ ] A changed reminder time fires only at the new time
-  - **How:** habit's Detail → **Edit** → Reminder **Yes** → **At** = 2 minutes from now → **Save**. Straight away, **Edit** again → **At** = 4 minutes from now → **Save**. Open the block: the habit has one line, **ok**, with the new time. Lock the phone: nothing arrives at the first time, one reminder arrives at the second.
+  - **How:** habit's Detail → **Edit** → Reminder **Yes** → **At** = 2 minutes from now → **Save**. Straight away, **Edit** again → **At** = 4 minutes from now → **Save**. Open the block: the habit has one line, **ok**, with the new time. Lock the phone and leave it locked until the reminder arrives, up to 10 minutes past the second time: nothing before the second time, then exactly one reminder.
 - [ ] An archived habit's reminder never fires
-  - **How:** set a reminder 2 minutes ahead and save, then archive the habit and press the Home button at once (do not wait). Open the app again and open the block: no line has that habit's id and 0 not in plan. Lock the phone past the reminder time: nothing arrives. Repeat once with a new reminder 2 minutes ahead, without opening the app again after pressing Home.
+  - **How:** set a reminder 2 minutes ahead and save, then archive the habit and press the Home button at once (do not wait). Open the app again and open the block: no line has that habit's id and 0 not in plan. Lock the phone until 10 minutes past the reminder time: nothing arrives. Repeat once with a new reminder 2 minutes ahead, without opening the app again after pressing Home.
 - [ ] A deleted habit's reminder never fires
-  - **How:** set a reminder 2 minutes ahead and save, then delete the habit. Open the block: no line has that habit's id and 0 not in plan. Lock the phone past the reminder time: nothing arrives.
+  - **How:** set a reminder 2 minutes ahead and save, then delete the habit. Open the block: no line has that habit's id and 0 not in plan. Lock the phone until 10 minutes past the reminder time: nothing arrives.
 - [ ] A changed evening-check time fires only at the new time
-  - **How:** leave a daily habit unlogged. Settings → **Evening check** on → **Evening check time** = 2 minutes from now, then change it to 4 minutes from now. Open the block: every `evening:` line is **ok** with the new time, and 0 not in plan. Lock the phone: nothing arrives at the first time, one evening check arrives at the second. Set your usual time back.
+  - **How:** leave a daily habit unlogged. Settings → **Evening check** on → **Evening check time** = 2 minutes from now, then change it to 4 minutes from now. Open the block: every `evening:` line is **ok** with the new time, and 0 not in plan. Lock the phone and leave it locked until the evening check arrives, up to 10 minutes past the second time: nothing before the second time, then exactly one evening check. Set your usual time back.
+- [ ] Opening the app does not lose a reminder that is due
+  - **How:** only says something when **Exact alarms** reads not allowed (Android then delivers late). Set a reminder 2 minutes ahead, save and press Home. At the due time, if it has not arrived yet, open the app, press Home again without changing anything and lock the phone: the reminder still arrives within 10 minutes. Repeat with the evening check (a daily habit left unlogged).
 
 **If an old reminder still arrives:** open the block right away (before **Run notification check**), copy the whole text and note the time it arrived. Also copy any "Could not schedule notifications" or "Notifications left over after sync" warning from the Metro terminal.
 
@@ -36,33 +40,33 @@ Needs a JS reload only (no native change). Android: the sheet lifts itself above
 
 ## Snackbar
 
-Needs a JS reload only. Light and dark: check each item in both (Settings → Appearance).
+Needs a JS reload only. Light and dark: check each item in both (Settings → **Theme**).
 
 - [ ] On Today the snackbar sits above the nav bar, not behind it
   - **How:** Today → log a cut-down habit with the **+** (its gentle note shows as a snackbar). The message floats fully above the nav bar with a small gap, with the card look (surface fill, thin outline, soft shadow in Light, no shadow in Dark).
 - [ ] On a habit's Detail the snackbar sits above the gesture bar
-  - **How:** Detail → open a calendar day with an entry → delete it. The **Entries deleted** snackbar with **Undo** sits just above the gesture bar (no nav bar on this screen).
+  - **How:** Detail → log with the **+** of the **Today** box → tap the **bin** of that entry. Use this bin in every item below too: deleting from a calendar day leaves that day's sheet above the snackbar. The **Entry deleted** snackbar with **Undo** sits just above the gesture bar (no nav bar on this screen).
 - [ ] Swiping sideways or down dismisses it, and Undo does not run
-  - **How:** delete an entry, then drag the snackbar right, then (new delete) left, then (new delete) down, each past a short distance: it slides away and the entry stays deleted. Start one of the drags on the **Undo** label itself: it still swipes away and does not undo. Just after a swipe, a new delete shows a new snackbar that is not dismissed by the old swipe. A short drag, or a drag upward, springs back and it stays. Letting it time out (5 s) still hides it once.
+  - **How:** delete an entry of the **Today** box with its bin, then drag the snackbar right, then (new delete) left, then (new delete) down, each past a short distance: it slides away and the entry stays deleted. Start one of the drags on the **Undo** label itself: it still swipes away and does not undo. Just after a swipe, a new delete shows a new snackbar that is not dismissed by the old swipe. A short drag, or a drag upward, springs back and it stays. Letting it time out (5 s) still hides it once.
 - [ ] The × dismisses it, and Undo does not run
-  - **How:** delete an entry, tap the **×** at the right of the snackbar: it hides and the entry stays deleted. The × is easy to hit (48 dp).
+  - **How:** delete an entry of the **Today** box with its bin, tap the **×** at the right of the snackbar: it hides and the entry stays deleted. The × is easy to hit (48 dp).
 - [ ] A second notice replaces the first with a fresh timer
-  - **How:** delete an entry, then within a few seconds delete another: the snackbar shows the new message and stays about 5 s from the second delete.
+  - **How:** with two entries in the **Today** box, delete one with its bin, then within a few seconds the other: the snackbar shows the new message ("2 entries deleted") and stays about 5 s from the second delete.
 - [ ] TalkBack and large font
-  - **How:** with TalkBack on, delete an entry: the message is announced and the **Undo** and **Dismiss** buttons can be focused. At the largest font size a long message wraps and stays readable.
+  - **How:** with TalkBack on, delete an entry of the **Today** box with its bin: the message is announced and the **Undo** and **Dismiss** buttons can be focused. At the largest font size a long message wraps and stays readable.
 - [ ] Recap does not fight the snackbar
   - **How:** Settings → Year in review → share a card in a way that fails (or skip if it cannot fail). If the snackbar shows, swiping it does not skip or pause the story.
 
 ## Header fade
 
-Needs a JS reload only. Light and dark: check each item in both (Settings → Appearance).
+Needs a JS reload only. Light and dark: check each item in both (Settings → **Theme**).
 
 - [ ] Content fades out smoothly under the top of the Today list, on every tab
   - **How:** Today → with enough habits, scroll the **Daily**, **Weekly** and **Monthly** tabs up and down. Cards sliding up under the tabs melt into the page colour over a short stretch, with no visible bands or steps, and the card borders and shadows at the left and right edges fade too. Taps on a card still work right under the fade.
 - [ ] Nothing is faded at rest
   - **How:** scroll to the very top on each screen below: the first card or field is fully clear, with a similar gap under the title or tabs to before.
 - [ ] Completed, Detail, the form, Finish and Settings fade the same way
-  - **How:** scroll Completed (both tabs, with a few habits), a habit's Detail (the title scrolls away and fades), the new-habit form (the Cancel / Save header stays; fields fade under it), the Finish screen (finish a habit) and Settings. Content fades under the top edge of the scrolling area.
+  - **How:** scroll Completed (both tabs, with a few habits), a habit's Detail (the title scrolls away and fades), the new-habit form (the Cancel / Save header stays; fields fade under it), the Finish screen (finish a habit), Settings and the **Developer gallery** (Settings, last button). If Settings is too short to scroll, use the largest font size there. Content fades under the top edge of the scrolling area.
 - [ ] Tapping a field still scrolls it into view
   - **How:** in the form, leave the name empty and press **Save**, then tap a field near the top and one near the bottom with the keyboard open: each ends up visible, not hidden under the fade or the keyboard.
 - [ ] Screens with an empty state show no fade
@@ -89,7 +93,13 @@ Needs a JS reload only. The database gains one empty column on the first start; 
 - [ ] Clearing the singular asks for it
   - **How:** **Edit** a count habit, clear **Unit (one)** and press **Save**: the soft-red message shows and nothing is saved. In a new habit, do the same but switch Measure to **Minutes**: it saves.
 - [ ] Level up, staircase, finish and recap use the singular
-  - **How:** wherever one of the unit is named (a level of 1 on the staircase's last step, "Level 2: … a day", "Aim a little higher than 1 glass", the recap's total of 1), it reads singular. TalkBack on a staircase step of 1 says the singular too.
+  - **How:** this needs clean data and the phone's date moved ahead, so do the steps in order.
+    1. Settings → export a backup, then clear the app's storage ([README.md](README.md), "Start from empty data") and open the app.
+    2. **Recap:** new habit: **Build up**, **Count**, "glasses" / "glass", every **Month**, Final goal 1. Save and log 1. Settings → **Developer gallery** → **Preview this year's recap**: the top-habit card names the total as "1 glass".
+    3. **Staircase:** new habit: **Cut down**, **Count**, "glasses" / "glass", every **Day**, Current amount 3, Limit 1. Save and log nothing. On Detail the last step reads "1 glass", and TalkBack on it says "Level 2: 1 glass".
+    4. **Level up:** phone Settings → System → Date and time → automatic time off, date **15 days ahead**. Open the app: the sheet reads "Level 2: 1 glass a day". Close it.
+    5. **Finish:** set the date **5 months after** the real one. On the monthly habit's Detail, add an entry of 1 from the calendar in each of the 4 months before the shown one. Back on Today, tap the habit's card (Monthly tab; it says "Goal reached. Choose what's next."): the journey ends "you reached 1 glass a month" and the goal field says "Aim a little higher than 1 glass."
+    6. Turn automatic time back on and restore the backup in Settings.
 - [ ] A backup made before this build restores
   - **How:** Settings → restore the backup exported before updating: every habit is back and 1 reads "1 page". Then use **Restore previous data**: your data returns, with "glass" kept.
 - [ ] Share links work across builds
@@ -97,7 +107,7 @@ Needs a JS reload only. The database gains one empty column on the first start; 
 
 ## Long titles
 
-Needs a JS reload only. Check the first two items in light and dark (Settings → Appearance).
+Needs a JS reload only. Check the first two items in light and dark (Settings → **Theme**).
 
 **Before you start:** make a habit named "Morning mindfulness meditation and yoga" (39 characters; the form allows 40) and one named "Read". The long name may just fit the **share sheet** title at the default font size, where it then rightly stays still: check that one at Font size **130%**.
 
@@ -118,7 +128,7 @@ Needs a JS reload only. Check the first two items in light and dark (Settings �
 - [ ] Large font and display size
   - **How:** Font size **130%**, then the largest, then Display size largest: on Today the **+** stays inside the card, on Detail **Share** and **Edit** stay on screen, in the calendar both arrows stay on screen, and the name slides its longer distance to the end.
 - [ ] The level-up sheet's title
-  - **How:** Today with a level-up waiting: "Level 2: … a day" is on one line; with a long unit it ends in "…" and slides.
+  - **How:** Today with a level-up waiting (Settings → **Developer gallery** → **Seed level-up and finish habits** makes one): "Level 2: … a day" is on one line; at the largest font size it ends in "…" and slides if it doesn't fit. TalkBack reads it once, as a heading.
 - [ ] The recap still shows names whole
   - **How:** Settings → Year in review → play a year with the long habit on a top-habit card: its sentence wraps and shows the whole name. **Share** it: the image shows the whole name too.
 
