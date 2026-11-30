@@ -43,7 +43,7 @@ Needs a JS reload only. Light and dark: check each item in both (Settings → Ap
 - [ ] On a habit's Detail the snackbar sits above the gesture bar
   - **How:** Detail → open a calendar day with an entry → delete it. The **Entries deleted** snackbar with **Undo** sits just above the gesture bar (no nav bar on this screen).
 - [ ] Swiping sideways or down dismisses it, and Undo does not run
-  - **How:** delete an entry, then drag the snackbar right, then (new delete) left, then (new delete) down, each past a short distance: it slides away and the entry stays deleted. A short drag, or a drag upward, springs back and it stays. Letting it time out (5 s) still hides it once.
+  - **How:** delete an entry, then drag the snackbar right, then (new delete) left, then (new delete) down, each past a short distance: it slides away and the entry stays deleted. Start one of the drags on the **Undo** label itself: it still swipes away and does not undo. Just after a swipe, a new delete shows a new snackbar that is not dismissed by the old swipe. A short drag, or a drag upward, springs back and it stays. Letting it time out (5 s) still hides it once.
 - [ ] The × dismisses it, and Undo does not run
   - **How:** delete an entry, tap the **×** at the right of the snackbar: it hides and the entry stays deleted. The × is easy to hit (48 dp).
 - [ ] A second notice replaces the first with a fresh timer

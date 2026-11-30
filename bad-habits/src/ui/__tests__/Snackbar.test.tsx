@@ -1,11 +1,40 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { StyleSheet } from 'react-native';
-import { palettes } from '@/theme/tokens';
+import { duration, palettes } from '@/theme/tokens';
+import { useLift } from '../lift';
 import { Snackbar, snackbarBottom, swipeDecision } from '../Snackbar';
 
+type PanCb = { onUpdate?: (e: object) => void; onEnd?: (e: object, ok: boolean) => void };
+const mockPan: PanCb = {};
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const pan: Record<string, unknown> = {};
+  const chain = new Proxy(pan, {
+    get: (_t, key: string) => (fn?: unknown) => {
+      if (key === 'onUpdate' || key === 'onEnd') (mockPan as Record<string, unknown>)[key] = fn;
+      return chain;
+    },
+  });
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: { Pan: () => chain },
+  };
+});
+let mockReduced = false;
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  useReducedMotion: () => mockReduced,
+}));
+
 describe('Snackbar', () => {
-  beforeEach(() => jest.useFakeTimers());
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockReduced = false;
+  });
   afterEach(() => jest.useRealTimers());
 
   it('hides itself after 5000ms', async () => {
@@ -119,5 +148,111 @@ describe('swipeDecision', () => {
   it('springs back below the thresholds and when moving up', () => {
     expect(swipeDecision(63, 31)).toBe('back');
     expect(swipeDecision(0, -80)).toBe('back');
+  });
+});
+
+describe('Snackbar swipe', () => {
+  const drag = (dx: number, dy: number, ok = true) =>
+    mockPan.onEnd?.({ translationX: dx, translationY: dy }, ok);
+  const settle = async (ms: number) =>
+    act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockReduced = false;
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('hides once after the exit animation, never runs the action', async () => {
+    const onHide = jest.fn();
+    const onAction = jest.fn();
+    await renderWithProviders(
+      <Snackbar message="A" actionLabel="Undo" onAction={onAction} visible onHide={onHide} />,
+    );
+    await act(async () => drag(80, 0));
+    expect(onHide).not.toHaveBeenCalled();
+    await settle(duration.sheetExit);
+    expect(onHide).toHaveBeenCalledTimes(1);
+    await settle(6000);
+    expect(onHide).toHaveBeenCalledTimes(1);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('hides at once with reduced motion', async () => {
+    mockReduced = true;
+    const onHide = jest.fn();
+    await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    await act(async () => drag(0, 40));
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('springs back below the threshold and when cancelled', async () => {
+    const onHide = jest.fn();
+    await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    await act(async () => drag(10, 0));
+    await act(async () => drag(200, 0, false));
+    await settle(duration.sheetExit);
+    expect(onHide).not.toHaveBeenCalled();
+  });
+
+  it('ignores Undo and later drags during the fly-out', async () => {
+    const onHide = jest.fn();
+    const onAction = jest.fn();
+    await renderWithProviders(
+      <Snackbar message="A" actionLabel="Undo" onAction={onAction} visible onHide={onHide} />,
+    );
+    await act(async () => drag(80, 0));
+    await fireEvent.press(screen.getByText('Undo'));
+    await act(async () => drag(0, 0));
+    await settle(duration.sheetExit);
+    expect(onAction).not.toHaveBeenCalled();
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not dismiss a new message shown during the fly-out (unkeyed)', async () => {
+    const onHide = jest.fn();
+    const view = await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    await act(async () => drag(80, 0));
+    await view.rerender(<Snackbar message="B" visible onHide={onHide} />);
+    await settle(duration.sheetExit);
+    expect(onHide).not.toHaveBeenCalled();
+    expect(screen.getByText('B')).toBeTruthy();
+    await settle(5000);
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not dismiss a new keyed notice shown during the fly-out', async () => {
+    const oldHide = jest.fn();
+    const newHide = jest.fn();
+    const view = await renderWithProviders(
+      <Snackbar key="1" message="A" visible onHide={oldHide} />,
+    );
+    await act(async () => drag(80, 0));
+    await view.rerender(<Snackbar key="2" message="B" visible onHide={newHide} />);
+    await settle(duration.sheetExit);
+    expect(oldHide).not.toHaveBeenCalled();
+    expect(newHide).not.toHaveBeenCalled();
+    expect(screen.getByText('B')).toBeTruthy();
+  });
+});
+
+describe('Snackbar position and lift', () => {
+  it('renders its bottom above the nav bar when asked', async () => {
+    await renderWithProviders(<Snackbar message="A" visible aboveNavBar onHide={jest.fn()} />);
+    const style = StyleSheet.flatten(screen.getByTestId('snackbar').props.style);
+    // test insets are 0: space.md + navBarHeight + space.sm
+    expect(style.bottom).toBe(12 + 64 + 8);
+  });
+  it('has no shadow in dark and a soft one in light', async () => {
+    const seen: Record<string, object> = {};
+    function Probe({ id }: { id: string }) {
+      seen[id] = useLift();
+      return null;
+    }
+    await renderWithProviders(<Probe id="dark" />, { scheme: 'dark' });
+    await renderWithProviders(<Probe id="light" />, { scheme: 'light' });
+    expect(seen.dark).toEqual({ elevation: 0, shadowOpacity: 0 });
+    expect(seen.light).toMatchObject({ elevation: 6, shadowOpacity: 0.08, shadowRadius: 12 });
   });
 });

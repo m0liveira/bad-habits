@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -19,7 +20,6 @@ import { Touchable } from './Touchable';
 export const SWIPE_SIDE = 64;
 /** Downward distance (dp) past which a swipe dismisses the snackbar. */
 export const SWIPE_DOWN = 32;
-const FLING_DISTANCE = 400;
 
 /** Distance from the screen's bottom edge: above the floating nav bar on tab screens. */
 export function snackbarBottom(p: {
@@ -62,6 +62,10 @@ export function Snackbar(p: {
     onHide.current = p.onHide;
   });
   const hidden = useRef(false);
+  // Set once a swipe has committed: the fly-out is under way and the notice is as good as gone.
+  const leaving = useRef(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { width: windowWidth } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const { visible, message, durationMs = 5000 } = p;
@@ -76,24 +80,32 @@ export function Snackbar(p: {
   useEffect(() => {
     if (!visible) return undefined;
     hidden.current = false;
+    leaving.current = false;
     x.set(0);
     y.set(0);
     const timer = setTimeout(hide, durationMs);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(leaveTimer.current);
+    };
   }, [visible, durationMs, message, hide, x, y]);
 
   const swipe = useMemo(
     () =>
       Gesture.Pan()
         .runOnJS(true)
+        // Runs on gesture events, never during render; refs are only read then.
+        // eslint-disable-next-line react-hooks/refs
         .onUpdate((e) => {
+          if (leaving.current) return;
           x.set(e.translationX);
           y.set(Math.max(0, e.translationY));
         })
         // Runs on the gesture end, never during render; `hide` reads refs only then.
         // eslint-disable-next-line react-hooks/refs
-        .onEnd((e) => {
-          if (swipeDecision(e.translationX, e.translationY) === 'back') {
+        .onEnd((e, success) => {
+          if (leaving.current) return;
+          if (!success || swipeDecision(e.translationX, e.translationY) === 'back') {
             x.set(withSpring(0));
             y.set(withSpring(0));
             return;
@@ -102,12 +114,13 @@ export function Snackbar(p: {
             hide();
             return;
           }
+          leaving.current = true;
           const dir = Math.abs(e.translationX) >= SWIPE_SIDE ? Math.sign(e.translationX) : 0;
-          x.set(withTiming(dir * FLING_DISTANCE, { duration: motion.exit }));
-          if (dir === 0) y.set(withTiming(FLING_DISTANCE, { duration: motion.exit }));
-          setTimeout(() => hide(), motion.exit);
+          x.set(withTiming(dir * windowWidth, { duration: motion.exit }));
+          if (dir === 0) y.set(withTiming(windowWidth, { duration: motion.exit }));
+          leaveTimer.current = setTimeout(hide, motion.exit);
         }),
-    [hide, motion.reduced, motion.exit, x, y],
+    [hide, motion.reduced, motion.exit, windowWidth, x, y],
   );
 
   const moved = useAnimatedStyle(() => ({
@@ -150,7 +163,9 @@ export function Snackbar(p: {
         {p.actionLabel ? (
           <Touchable
             accessibilityRole="button"
-            onPress={p.onAction}
+            onPress={() => {
+              if (!leaving.current) p.onAction?.();
+            }}
             style={{ justifyContent: 'center', paddingHorizontal: space.md }}
           >
             <Text variant="label" color="primary">
