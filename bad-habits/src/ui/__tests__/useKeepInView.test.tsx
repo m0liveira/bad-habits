@@ -110,8 +110,8 @@ describe('useKeepInView', () => {
     await act(async () => keep().reset());
     await measure(200, 700);
     expect(scroller.scrollTo).not.toHaveBeenCalled();
-    // The old offset (90) is gone too: a row at y 100 is visible from 0.
-    await act(async () => keep().rowLayout('a')(layout(100, 60)));
+    // The old offset (90) is gone too: a row at y 20 would be above it, but is visible from 0.
+    await act(async () => keep().rowLayout('a')(layout(20, 60)));
     await act(async () => keep().focusRow('a'));
     expect(scroller.scrollTo).not.toHaveBeenCalled();
   });

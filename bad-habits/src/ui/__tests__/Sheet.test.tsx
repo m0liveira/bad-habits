@@ -89,6 +89,16 @@ describe('Sheet', () => {
     expect(screen.getByText('content')).toBeTruthy();
   });
 
+  it('announces its title as one heading', async () => {
+    await renderWithProviders(
+      <Sheet open onClose={jest.fn()} title="Day entries">
+        <Text>content</Text>
+      </Sheet>,
+    );
+    // The text itself is the heading: a role on a plain wrapper View is never announced.
+    expect(screen.getByLabelText('Day entries').props.accessibilityRole).toBe('header');
+  });
+
   it('calls onClose once for a user dismissal', async () => {
     const onClose = jest.fn();
     await renderWithProviders(

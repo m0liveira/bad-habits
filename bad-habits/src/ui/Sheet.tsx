@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, useWindowDimensions } from 'react-native';
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -97,9 +97,9 @@ export function Sheet(p: {
   const inner = (
     <>
       {p.title ? (
-        <View accessibilityRole="header">
-          <SlidingText variant="heading">{p.title}</SlidingText>
-        </View>
+        <SlidingText variant="heading" accessibilityRole="header">
+          {p.title}
+        </SlidingText>
       ) : null}
       {p.children}
     </>
