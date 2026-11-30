@@ -19,6 +19,7 @@ import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { SlidingText } from '@/ui/SlidingText';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -129,8 +130,8 @@ export function HomeScreen() {
     <Screen>
       <View style={{ paddingTop: space.lg, gap: space.lg }} testID="home-header">
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <Text variant="display">{t('home.title')}</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <SlidingText variant="display">{t('home.title')}</SlidingText>
             <Text variant="caption" color="inkMuted">
               {formatISODate(today, { weekday: 'long', month: 'short', day: 'numeric' })}
             </Text>

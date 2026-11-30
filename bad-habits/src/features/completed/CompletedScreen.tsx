@@ -13,6 +13,7 @@ import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { completedOnOf, journeyText } from './completedModel';
@@ -42,9 +43,9 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <HabitIcon icon={habit.icon} />
-            <Text variant="heading" numberOfLines={2} style={{ flex: 1 }}>
-              {habit.name}
-            </Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <SlidingText variant="heading">{habit.name}</SlidingText>
+            </View>
           </View>
           {finished ? (
             <Text variant="caption" color="inkMuted" numeric>
@@ -80,7 +81,7 @@ export function CompletedScreen() {
   return (
     <Screen>
       <View style={{ paddingTop: space.lg, gap: space.lg }}>
-        <Text variant="display">{t('completed.title')}</Text>
+        <SlidingText variant="display">{t('completed.title')}</SlidingText>
         <SegmentedTabs<Kind>
           tabs={[
             {

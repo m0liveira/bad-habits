@@ -15,6 +15,7 @@ import { Button } from '@/ui/Button';
 import { useMotion } from '@/ui/motion';
 import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { currentFinalGoal, journeySummary, suggestedNextGoal } from './momentsModel';
@@ -113,9 +114,9 @@ export function FinishScreen(p: { habitId: string }) {
           showsVerticalScrollIndicator={false}
         >
           <Animated.View entering={FadeIn.duration(motion.enter)} style={{ gap: space.lg }}>
-            <Text variant="display" accessibilityRole="header">
+            <SlidingText variant="display" accessibilityRole="header">
               {t('moments.finishTitle')}
-            </Text>
+            </SlidingText>
             <Text>
               {t('moments.journey', {
                 start: fmt(summary.startTarget),

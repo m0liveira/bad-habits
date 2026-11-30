@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useMotion } from './motion';
-import { Text } from './Text';
+import { SlidingText } from './SlidingText';
 import type { KeepInViewScrollProps } from './useKeepInView';
 
 /** Height of the keyboard while it is shown, from the same events the sheet library lifts by. */
@@ -98,7 +98,7 @@ export function Sheet(p: {
     <>
       {p.title ? (
         <View accessibilityRole="header">
-          <Text variant="heading">{p.title}</Text>
+          <SlidingText variant="heading">{p.title}</SlidingText>
         </View>
       ) : null}
       {p.children}

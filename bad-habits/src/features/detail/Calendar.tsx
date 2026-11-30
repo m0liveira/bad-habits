@@ -7,6 +7,7 @@ import { parseISO, type HabitState } from '@/domain/engine';
 import type { Habit, ISODate, LogEntry } from '@/domain/types';
 import { formatISODate } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
+import { SlidingText } from '@/ui/SlidingText';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { CalendarCell } from './CalendarCell';
@@ -104,10 +105,20 @@ export function Calendar(p: {
           >
             <ChevronLeft size={space['2xl']} strokeWidth={1.75} color={colors.ink} />
           </Touchable>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Text variant="heading" accessibilityRole="header">
-              {title}
-            </Text>
+          <View
+            style={{
+              flexShrink: 1,
+              minWidth: 0,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
+          >
+            <View style={{ flexShrink: 1, minWidth: 0 }}>
+              <SlidingText variant="heading" accessibilityRole="header">
+                {title}
+              </SlidingText>
+            </View>
             <ResultMark result={model.monthResult} kind="month" />
           </View>
           <Touchable

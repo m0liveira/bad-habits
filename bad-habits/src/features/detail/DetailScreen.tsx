@@ -19,6 +19,7 @@ import { HabitIcon } from '@/ui/HabitIcon';
 import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { SlidingText } from '@/ui/SlidingText';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
@@ -114,14 +115,11 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               {back}
               <HabitIcon icon={habit.icon} />
-              <Text
-                variant="title"
-                numberOfLines={2}
-                accessibilityRole="header"
-                style={{ flex: 1 }}
-              >
-                {habit.name}
-              </Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <SlidingText variant="title" accessibilityRole="header">
+                  {habit.name}
+                </SlidingText>
+              </View>
               {/* A finished habit is worth passing on; an archived one was set aside. */}
               {habit.status === 'archived' ? null : (
                 <Touchable

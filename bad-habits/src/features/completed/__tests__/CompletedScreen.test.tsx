@@ -74,7 +74,7 @@ describe('CompletedScreen', () => {
 
   it('opens the habit and restarts it', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
-    await fireEvent.press(screen.getByLabelText('Read'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Read' }));
     expect(mockPush).toHaveBeenLastCalledWith('/habit/read');
     await fireEvent.press(screen.getByText('Restart'));
     expect(mockPush).toHaveBeenLastCalledWith({
