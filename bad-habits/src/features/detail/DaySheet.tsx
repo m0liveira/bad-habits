@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { compareISO } from '@/domain/engine';
 import type { ISODate, LogEntry } from '@/domain/types';
+import { periodLogs } from '@/domain/yesNo';
 import { readLogAmount } from '@/features/logging/readAmount';
 import { amountLabel, formatISODate } from '@/lib/format';
 import { useAppStore, useStoreApi } from '@/state/store';
@@ -43,6 +45,12 @@ export function DaySheet(p: {
   }, [date, reset]);
   if (!habit) return null;
   const measure = habit.measure;
+  // A yes/no habit is done once per period: the sheet of any day in it shows and undoes that.
+  const done = measure === 'check' && date ? periodLogs(habit, logs ?? [], date) : entries;
+  const doneElsewhere =
+    measure === 'check' && date && done.length > 0 && !done.some((l) => l.date === date)
+      ? done.reduce((a, b) => (compareISO(b.date, a.date) > 0 ? b : a)).date
+      : null;
 
   const close = () => {
     setText('');
@@ -82,7 +90,17 @@ export function DaySheet(p: {
       onClose={close}
       scroll={keep.scrollProps}
     >
-      {entries.length === 0 ? <Text color="inkMuted">{t('day.empty')}</Text> : null}
+      {done.length === 0 ? <Text color="inkMuted">{t('day.empty')}</Text> : null}
+      {doneElsewhere ? (
+        <Text color="inkMuted">
+          {t('day.doneOn', {
+            date: formatISODate(
+              doneElsewhere,
+              habit.period === 'week' ? { weekday: 'long' } : { month: 'long', day: 'numeric' },
+            ),
+          })}
+        </Text>
+      ) : null}
       {measure === 'check'
         ? null
         : entries.map((entry) => (
@@ -103,9 +121,9 @@ export function DaySheet(p: {
           ))}
       {measure === 'check' ? (
         <Button
-          label={entries.length > 0 ? t('day.undoDone') : t('day.markDone')}
-          tone={entries.length > 0 ? 'secondary' : 'primary'}
-          onPress={() => (entries.length > 0 ? remove(entries) : add(1))}
+          label={done.length > 0 ? t('day.undoDone') : t('day.markDone')}
+          tone={done.length > 0 ? 'secondary' : 'primary'}
+          onPress={() => (done.length > 0 ? remove(done) : add(1))}
         />
       ) : (
         <>

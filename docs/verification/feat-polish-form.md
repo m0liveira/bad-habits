@@ -35,3 +35,12 @@ Use test habits for these, not your real ones: undoing deletes the mark.
   - **How:** late in the week or month, an unmarked weekly or monthly yes/no habit shows an empty bar without the small pace line, on Home and on Detail, and nothing says it is behind.
 - [ ] A notification's Done works once a week
   - **How:** give a weekly yes/no habit a reminder in a few minutes. Press **Done** on the notification: the habit is marked once. Set the reminder again for the same week and press **Done** again: still one entry on Detail.
+
+## Calendar
+
+- [ ] A weekly or monthly yes/no mark shows a check on its day
+  - **How:** mark a weekly yes/no habit, open Detail: the calendar shows a **check** on the day you marked, and only that day, in light and in dark. A daily yes/no habit keeps its filled day with a dot. In the first, partly filled week of a month the check sits on the right day.
+- [ ] The day sheet of another day in the week says when it was done
+  - **How:** tap another day of the same week: the sheet says **Done on Tuesday** (monthly: **Done on November 3**) and offers **Undo done**, not **Mark done**. Tap the marked day itself: only **Undo done**.
+- [ ] Undo from another day removes the mark and can be taken back
+  - **How:** on that other day press **Undo done**: the check leaves the calendar and **Entry deleted** appears. Press **Undo**: the check is back on its original day. A mark in another week is untouched. A day of a week with no mark offers **Mark done** and adds the check on that day.

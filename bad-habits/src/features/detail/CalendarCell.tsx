@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { ChevronsUp } from 'lucide-react-native';
+import { Check, ChevronsUp } from 'lucide-react-native';
 import type { ISODate } from '@/domain/types';
 import { formatISODate } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -98,7 +98,10 @@ export const CalendarCell = memo(function CalendarCell(p: {
               color={colors.primary}
             />
           ) : null}
-          {cell.hasLogs && !filled ? (
+          {cell.checked ? (
+            <Check testID="icon-day-check" size={space.md} strokeWidth={2} color={colors.primary} />
+          ) : null}
+          {cell.hasLogs && !filled && !cell.checked ? (
             <View
               style={{
                 width: space.xs,

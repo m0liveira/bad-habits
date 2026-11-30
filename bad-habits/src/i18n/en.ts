@@ -75,6 +75,7 @@ export const en = {
     deleteEntry: 'Delete entry {{value}}',
     editEntry: 'Edit entry {{value}}',
     doneEntry: 'done',
+    doneOn: 'Done on {{date}}',
     empty: 'Nothing logged on this day yet.',
     cannotLog: 'That day cannot be logged.',
   },
