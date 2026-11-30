@@ -1,5 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Keyboard, Platform, Text } from 'react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { Sheet } from '../Sheet';
 
@@ -17,6 +17,33 @@ describe('Sheet', () => {
       </Sheet>,
     );
     expect(screen.getByTestId('sheet-scroll')).toBeTruthy();
+  });
+
+  it('caps a scrolling sheet to the room above the keyboard', async () => {
+    const handlers = new Map<string, (e: unknown) => void>();
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, fn: () => void) => {
+      handlers.set(name, fn);
+      return { remove: jest.fn() };
+    }) as never);
+    await renderWithProviders(
+      <Sheet open scroll onClose={jest.fn()}>
+        <Text>content</Text>
+      </Sheet>,
+    );
+    const { __modalProps } = jest.requireMock('@gorhom/bottom-sheet');
+    const before = __modalProps.last.maxDynamicContentSize as number;
+    const ios = Platform.OS === 'ios';
+    await act(async () => {
+      handlers.get(ios ? 'keyboardWillShow' : 'keyboardDidShow')?.({
+        endCoordinates: { height: 300 },
+      });
+    });
+    expect(__modalProps.last.maxDynamicContentSize).toBe(before - 300);
+    await act(async () => {
+      handlers.get(ios ? 'keyboardWillHide' : 'keyboardDidHide')?.({});
+    });
+    expect(__modalProps.last.maxDynamicContentSize).toBe(before);
+    jest.restoreAllMocks();
   });
 
   it('tells the sheet to move with the keyboard', async () => {

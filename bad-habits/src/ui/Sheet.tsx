@@ -1,11 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import {
-  Keyboard,
-  Platform,
-  type ScrollViewInstance,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, useWindowDimensions, View } from 'react-native';
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
@@ -18,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useMotion } from './motion';
 import { Text } from './Text';
+import type { KeepInViewScrollProps } from './useKeepInView';
 
 /** Height of the keyboard while it is shown, from the same events the sheet library lifts by. */
 function useKeyboardHeight(active: boolean): number {
@@ -43,18 +38,14 @@ function useKeyboardHeight(active: boolean): number {
 /**
  * Modal bottom sheet: `open` presents it, closing by drag or scrim calls `onClose`. With
  * `scroll`, the content scrolls once it is taller than the room above the keyboard (the sheet
- * still sizes to short content); `scroller` reaches that ScrollView.
+ * still sizes to short content). Pass the props of `useKeepInView()` to keep a focused field in view.
  */
-export function Sheet({
-  scroller,
-  ...p
-}: {
+export function Sheet(p: {
   open: boolean;
   onClose(): void;
   title?: string;
   children: ReactNode;
-  scroll?: boolean;
-  scroller?: Ref<ScrollViewInstance>;
+  scroll?: boolean | KeepInViewScrollProps;
 }) {
   const { colors, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -154,7 +145,7 @@ export function Sheet({
     >
       {p.scroll ? (
         <BottomSheetScrollView
-          ref={scroller as never}
+          {...(typeof p.scroll === 'object' ? p.scroll : null)}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={contentStyle}
         >

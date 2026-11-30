@@ -29,6 +29,8 @@ export function DayEntryRow(p: {
   input?: ComponentType<TextInputProps>;
   onEdit(value: number): void;
   onDelete(): void;
+  /** The edit field gained or lost focus (a scrolling host keeps it in view). */
+  onFocusChange?(focused: boolean): void;
 }) {
   const { t } = useTranslation();
   const { colors, size, space } = useTheme();
@@ -86,9 +88,13 @@ export function DayEntryRow(p: {
             setText(next);
             setError(undefined);
           }}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            p.onFocusChange?.(true);
+          }}
           onBlur={() => {
             setFocused(false);
+            p.onFocusChange?.(false);
             commit();
           }}
           onSubmitEditing={commit}
