@@ -59,6 +59,15 @@ describe('DetailScreen', () => {
     expect(screen.getByTestId('habit-icon-book-open', { hidden: true })).toBeTruthy();
   });
 
+  it('keeps a long title on one line, as a header', async () => {
+    const name = 'Morning mindfulness meditation and yoga';
+    await renderWithProviders(<DetailScreen habitId="read" />, { store: storeWith({ name }, {}) });
+    expect(screen.getByRole('header', { name }).props).toMatchObject({
+      numberOfLines: 1,
+      ellipsizeMode: 'tail',
+    });
+  });
+
   it('shows sections in the agreed order', async () => {
     const store = storeWith(
       { createdOn: '2026-11-20', why: 'Why text' },

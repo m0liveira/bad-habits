@@ -99,12 +99,12 @@ Needs a JS reload only. The database gains one empty column on the first start; 
 
 Needs a JS reload only. Check the first two items in light and dark (Settings → Appearance).
 
-**Before you start:** make a habit named "Read a chapter of a novel every evening before bed" and one named "Read".
+**Before you start:** make a habit named "Morning mindfulness meditation and yoga" (39 characters; the form allows 40) and one named "Read". The long name may just fit the **share sheet** title at the default font size, where it then rightly stays still: check that one at Font size **130%**.
 
 - [ ] The long name stays on one line with "…"
-  - **How:** look at it on **Today** (its card), on **Detail** (the header), on the **share sheet** title (Detail → **Share**) and, after finishing or archiving it, on **Completed**. Each shows one line ending in "…", and the icon, the **+** and the text buttons beside it keep their place.
+  - **How:** look at it on **Today** (its card), on **Detail** (the header), on the **share sheet** title (Detail → **Share**, at Font size **130%**) and, after finishing or archiving it, on **Completed**. Each shows one line ending in "…", and the icon, the **+** and the text buttons beside it keep their place.
 - [ ] It slides to the end and back
-  - **How:** watch each of those places. After about 2 seconds the name slides left at a calm pace until its last word ("bed") is whole, waits a moment, slides back, shows "…" again and repeats. Nothing jumps or flashes when it starts and stops, no letter is cut at the bottom, and it never draws over the icon or the buttons.
+  - **How:** watch each of those places (the share sheet again at Font size **130%**). After about 2 seconds the name slides left at a calm pace until its last word ("yoga") is whole, waits a moment, slides back, shows "…" again and repeats. Nothing jumps or flashes when it starts and stops, no letter is cut at the bottom, and it never draws over the icon or the buttons.
 - [ ] Short names and titles never move
   - **How:** watch the "Read" card, its Detail header, the **Today**, **Completed** and **Settings** titles, the form's title (it stays between Cancel and Save) and the month above the calendar for about 10 seconds: no "…" and no movement.
 - [ ] A renamed habit starts over
@@ -112,9 +112,9 @@ Needs a JS reload only. Check the first two items in light and dark (Settings �
 - [ ] Touches go through
   - **How:** while the name on a Today card is sliding, tap the name itself (the habit opens) and the **+** (it logs). In the share sheet, drag down starting on the title: the sheet closes. On Detail, scroll starting on the name and swipe the calendar starting on the month: both work.
 - [ ] Remove animations: it never moves
-  - **How:** turn **Remove animations** on, close the app from the recent apps and open it again. The long name shows "…" everywhere and stays still for 10 seconds. Turn it off again afterwards.
+  - **How:** turn **Remove animations** on, close the app from the recent apps and open it again. The long name shows "…" on Today, Detail, Completed and (at Font size **130%**) the share sheet, and stays still for 10 seconds. Turn it off again afterwards.
 - [ ] TalkBack reads the whole name, once
-  - **How:** with TalkBack on, swipe through Today, Detail, the share sheet and Completed while the name slides. Detail reads "Read a chapter of a novel every evening before bed, heading" as one stop; the share sheet's title is one stop too. The Today card reads its one sentence (name, goal, progress) and the Completed card the name; no extra stop holds only the name.
+  - **How:** with TalkBack on, swipe through Today, Detail, the share sheet and Completed while the name slides. Detail reads "Morning mindfulness meditation and yoga, heading" as one stop; the share sheet's title is one stop too. The Today card reads its one sentence (name, goal, progress) and the Completed card the name; no extra stop holds only the name.
 - [ ] Large font and display size
   - **How:** Font size **130%**, then the largest, then Display size largest: on Today the **+** stays inside the card, on Detail **Share** and **Edit** stay on screen, in the calendar both arrows stay on screen, and the name slides its longer distance to the end.
 - [ ] The level-up sheet's title
