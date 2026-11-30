@@ -393,7 +393,7 @@ export const en = {
     house: 'House',
     sparkles: 'Sparkles',
     timer: 'Timer',
-    unknown: 'No icon yet',
+    unknown: 'Question mark',
   },
   common: {
     amountWithUnit: '{{amount}} {{unit}}',
@@ -480,7 +480,6 @@ export const en = {
     startupBody: 'Your habits are safe. Please restart the app.',
     nameRequired: 'Give your habit a name.',
     nameTooLong: 'Try a shorter name.',
-    iconRequired: 'Pick an icon for your habit.',
     unitRequired: 'Say what you are counting, like pages.',
     unitTooLong: 'Try a shorter word.',
     comboNotAllowed: 'That combination is not available. Try a different mix.',

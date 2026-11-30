@@ -94,10 +94,8 @@ describe('validateDraft', () => {
     expect(validateDraft({ ...read30, name: 'x'.repeat(40) }).name).toBeUndefined();
   });
 
-  it('requires a real icon', () => {
-    expect(validateDraft({ ...read30, icon: 'unknown' }).icon).toBe('iconRequired');
-    expect(validateDraft({ ...read30, icon: '📚' }).icon).toBe('iconRequired');
-    expect(validateDraft({ ...read30, icon: 'book-open' }).icon).toBeUndefined();
+  it('the question mark is a valid icon', () => {
+    expect(validateDraft({ ...read30, icon: 'unknown' })).toEqual({});
   });
 
   it('requires a short counting unit for count habits only', () => {

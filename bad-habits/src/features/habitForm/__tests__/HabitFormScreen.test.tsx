@@ -89,7 +89,6 @@ describe('HabitFormScreen', () => {
     const store = emptyStore();
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Call mum');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.press(screen.getByLabelText('Fixed'));
     await fireEvent.press(screen.getByLabelText('Yes/No'));
     await fireEvent.press(screen.getByLabelText('Week'));
@@ -202,7 +201,7 @@ describe('HabitFormScreen', () => {
     expect(Object.keys(store.getState().bundles)).toHaveLength(0);
     expect(screen.getByText('Give your habit a name.')).toBeOnTheScreen();
     expect(screen.getByText('Enter a goal above zero.')).toBeOnTheScreen();
-    expect(screen.getByText('Pick an icon for your habit.')).toBeOnTheScreen();
+    expect(screen.queryByText('Pick an icon for your habit.')).toBeNull();
     expect(announce).toHaveBeenCalledWith('A few fields need a look.');
     expect(mockBack).not.toHaveBeenCalled();
   });
@@ -233,23 +232,20 @@ describe('HabitFormScreen', () => {
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
-  it('blocks saving until an icon is picked', async () => {
+  it('saves with the question mark icon', async () => {
     const store = emptyStore();
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
+    expect(screen.queryByLabelText('Icon, required')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByText('Pick an icon for your habit.')).toBeOnTheScreen();
-    expect(Object.keys(store.getState().bundles)).toHaveLength(0);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByText('Pick an icon for your habit.')).toBeNull();
     const [bundle] = Object.values(store.getState().bundles);
-    expect(bundle.habit.icon).toBe('book-open');
+    expect(bundle.habit.icon).toBe('unknown');
   });
 
   it('marks the required fields', async () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
-    expect(screen.getByLabelText('Icon, required')).toBeOnTheScreen();
     expect(screen.getByLabelText('Name, required')).toBeOnTheScreen();
     expect(screen.getByLabelText('Final goal, required')).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Count'));
@@ -377,7 +373,6 @@ describe('HabitFormScreen', () => {
     const store = emptyStore();
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
     const save = screen.getByRole('button', { name: 'Save' });
     await fireEvent.press(save);
@@ -394,7 +389,6 @@ describe('HabitFormScreen', () => {
     store.setState({ createHabit: failing });
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
     const save = screen.getByRole('button', { name: 'Save' });
     await fireEvent.press(save);
@@ -536,7 +530,6 @@ describe('HabitFormScreen', () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
     expect(screen.queryByLabelText('Unit (many)')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.press(screen.getByLabelText('Count'));
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '20');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -549,7 +542,7 @@ describe('HabitFormScreen', () => {
     expect(bundle.habit).toMatchObject({ measure: 'count', unit: 'pages', unitOne: 'page' });
   });
 
-  it('asks a migrated habit for its icon and unit before saving an edit', async () => {
+  it('asks a migrated habit for its unit before saving an edit', async () => {
     const repo = createFakeRepository();
     repo.createHabit(
       makeHabit({ id: 'read', name: 'Read', measure: 'count', icon: 'unknown', unit: null }),
@@ -561,19 +554,17 @@ describe('HabitFormScreen', () => {
     const update = jest.spyOn(store.getState(), 'updateHabit');
     await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByText('Pick an icon for your habit.')).toBeOnTheScreen();
     // Both forms of the unit are missing.
     expect(screen.getAllByText('Say what you are counting, like pages.')).toHaveLength(2);
     expect(update).not.toHaveBeenCalled();
     expect(mockBack).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.changeText(screen.getByLabelText('Unit (many)'), 'pages');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(update).toHaveBeenCalledWith(
       'read',
-      expect.objectContaining({ icon: 'book-open', unit: 'pages', unitOne: 'page' }),
+      expect.objectContaining({ icon: 'unknown', unit: 'pages', unitOne: 'page' }),
     );
-    expect(store.getState().bundles.read.habit).toMatchObject({ icon: 'book-open', unit: 'pages' });
+    expect(store.getState().bundles.read.habit).toMatchObject({ icon: 'unknown', unit: 'pages' });
     expect(mockBack).toHaveBeenCalled();
   });
 
@@ -643,7 +634,6 @@ describe('HabitFormScreen', () => {
     const store = emptyStore();
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '20');
     await fireEvent.press(screen.getByLabelText('Count'));
     await fireEvent.changeText(many(), 'pages');

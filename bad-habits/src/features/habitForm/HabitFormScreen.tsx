@@ -123,7 +123,6 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
             <IconPicker
               name={draft.name}
               value={draft.icon}
-              error={errorText(errors.icon)}
               onChange={(icon) => form.set('icon', icon)}
             />
             <TextField

@@ -9,12 +9,12 @@ import {
 } from './constants';
 import { ladderFor } from './engine/ladder';
 import { periodsLeft } from './engine/streak';
-import { UNKNOWN_ICON, isHabitIcon } from './icons';
+import { UNKNOWN_ICON } from './icons';
 import type { Kind, Measure, Period, Revision } from './types';
 
 export interface HabitDraft {
   name: string;
-  /** A key from `HABIT_ICON_KEYS`; `UNKNOWN_ICON` until one is picked. */
+  /** A key from `HABIT_ICON_KEYS`; `UNKNOWN_ICON` (the "?") is a valid choice and the default. */
   icon: string;
   /** What a count habit counts, like "pages"; ignored for other measures. */
   unit: string;
@@ -40,7 +40,6 @@ export interface HabitDraft {
 export type DraftErrorKey =
   | 'nameRequired'
   | 'nameTooLong'
-  | 'iconRequired'
   | 'unitRequired'
   | 'unitTooLong'
   | 'comboNotAllowed'
@@ -93,8 +92,6 @@ export function validateDraft(d: HabitDraft): DraftErrors {
   const name = d.name.trim();
   if (name.length === 0) errors.name = 'nameRequired';
   else if (name.length > NAME_MAX_LENGTH) errors.name = 'nameTooLong';
-
-  if (d.icon === UNKNOWN_ICON || !isHabitIcon(d.icon)) errors.icon = 'iconRequired';
 
   if (d.measure === 'count') {
     for (const field of ['unit', 'unitOne'] as const) {

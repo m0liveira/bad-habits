@@ -44,3 +44,14 @@ Use test habits for these, not your real ones: undoing deletes the mark.
   - **How:** tap another day of the same week: the sheet says **Done on Tuesday** (monthly: **Done on November 3**) and offers **Undo done**, not **Mark done**. Tap the marked day itself: only **Undo done**.
 - [ ] Undo from another day removes the mark and can be taken back
   - **How:** on that other day press **Undo done**: the check leaves the calendar and **Entry deleted** appears. Press **Undo**: the check is back on its original day. A mark in another week is untouched. A day of a week with no mark offers **Mark done** and adds the check on that day.
+
+## Icons
+
+- [ ] The icon picker is one line when closed
+  - **How:** Home → **+**. The icons are a single line that ends with **More**, at the default Display size and at the largest one (Settings → Display → Display size and text). The line never wraps; at the largest size it holds fewer icons.
+- [ ] The "?" is first, picked by default, and saves without an error
+  - **How:** a new habit starts with the **?** first and selected. Name it, set a goal, **Save**: no icon message appears and the habit shows the "?". Pick another icon, then press the **?** to go back to it.
+- [ ] Open, pick and close
+  - **How:** press **More**: the line above does not move and the rest of the icons list below it. Pick one from the list: the line stays as it was. Press **More** again: a picked icon that was not suggested now shows on the line, after the "?".
+- [ ] TalkBack reads the icons as choices
+  - **How:** with TalkBack on, the icons are read as **Question mark**, **Book** and so on, each with its selected state, and **More** says whether it is expanded.
