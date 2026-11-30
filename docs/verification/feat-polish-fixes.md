@@ -4,6 +4,8 @@ How to run the app and set up the phone: see [README.md](README.md).
 
 No native changes: the current development build works. Start it with `npx expo start --dev-client -c`.
 
+**Protect your real data first:** some steps below empty the app. Before any of them, export a backup in Settings, save it **outside the app** (Files or Drive) and check that the file is there. Clearing the app's storage or reinstalling also deletes the copy behind **Restore previous data**, so that file is the only way back. Restore it when you finish.
+
 ## Notifications
 
 **Before you start:** a reminder from another copy of the project (Expo Go opened on this project, for example) is not the app's own and the app cannot cancel it. If an old one still arrives, long-press it and write down the app name Android shows, then follow the note at the end of this section.
@@ -94,7 +96,7 @@ Needs a JS reload only. The database gains one empty column on the first start; 
   - **How:** **Edit** a count habit, clear **Unit (one)** and press **Save**: the soft-red message shows and nothing is saved. In a new habit, do the same but switch Measure to **Minutes**: it saves.
 - [ ] Level up, staircase, finish and recap use the singular
   - **How:** this needs clean data and the phone's date moved ahead, so do the steps in order.
-    1. Settings → export a backup, then clear the app's storage ([README.md](README.md), "Start from empty data") and open the app.
+    1. Settings → export a backup, save it outside the app (Files or Drive) and check the file is there; only then clear the app's storage ([README.md](README.md), "Start from empty data") and open the app.
     2. **Recap:** new habit: **Build up**, **Count**, "glasses" / "glass", every **Month**, Final goal 1. Save and log 1. Settings → **Developer gallery** → **Preview this year's recap**: the top-habit card names the total as "1 glass".
     3. **Staircase:** new habit: **Cut down**, **Count**, "glasses" / "glass", every **Day**, Current amount 3, Limit 1. Save and log nothing. On Detail the last step reads "1 glass", and TalkBack on it says "Level 2: 1 glass".
     4. **Level up:** phone Settings → System → Date and time → automatic time off, date **15 days ahead**. Open the app: the sheet reads "Level 2: 1 glass a day". Close it.
@@ -136,7 +138,7 @@ Needs a JS reload only. Check the first two items in light and dark (Settings �
 
 Needs a JS reload only. Check in light and dark.
 
-**Before you start:** have a way to see an empty Today (a fresh install, or delete all habits), an empty period tab (for example no monthly habits) and an empty Completed and Archived.
+**Before you start:** have a way to see an empty Today (a fresh install or cleared storage, only after saving a backup outside the app: see the top of this page), an empty period tab (for example no monthly habits) and an empty Completed and Archived.
 
 - [ ] The drawing and text sit in the middle of the page
   - **How:** look at fresh-install **Today**, an empty period tab on **Today**, empty **Completed** and empty **Archived**. In each, the drawing, title, text and button sit in the middle of the space between the header (or tabs) and the floating nav bar, not pushed up under the tabs and not hidden behind the nav bar.
