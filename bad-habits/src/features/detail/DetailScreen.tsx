@@ -177,6 +177,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
                       measure={habit.measure}
                       currency={currency}
                       unit={habit.unit}
+                      unitOne={habit.unitOne}
                       label={amountLabel(habit.measure, currency, t)}
                       day={
                         state.period === 'day'
@@ -192,7 +193,13 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
           ) : null}
           <Journey habit={habit} state={state} currency={currency} />
           {state.kind === 'fixed' ? null : (
-            <NextLevelMeter state={state} today={today} currency={currency} unit={habit.unit} />
+            <NextLevelMeter
+              state={state}
+              today={today}
+              currency={currency}
+              unit={habit.unit}
+              unitOne={habit.unitOne}
+            />
           )}
           <View>
             <SectionHeader title={t('detail.history')} />

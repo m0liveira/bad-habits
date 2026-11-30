@@ -24,6 +24,7 @@ export function DayEntryRow(p: {
   currency: AppSettings['currency'];
   /** What a count habit counts, named in the entry and its TalkBack labels. */
   unit?: string | null;
+  unitOne?: string | null;
   label: string;
   day?: string;
   input?: ComponentType<TextInputProps>;
@@ -49,7 +50,7 @@ export function DayEntryRow(p: {
   const check = p.measure === 'check';
   const shown = check
     ? t('day.doneEntry')
-    : formatAmountUnit(p.entry.value, p.measure, p.currency, p.unit, t);
+    : formatAmountUnit(p.entry.value, p.measure, p.currency, p.unit, t, p.unitOne);
   const time = `${pad(created.getHours())}:${pad(created.getMinutes())}`;
 
   const commit = () => {

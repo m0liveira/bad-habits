@@ -92,6 +92,7 @@ export function DaySheet(p: {
                 measure={measure}
                 currency={currency}
                 unit={habit.unit}
+                unitOne={habit.unitOne}
                 label={label}
                 input={BottomSheetTextInput}
                 onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}

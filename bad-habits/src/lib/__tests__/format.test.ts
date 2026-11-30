@@ -7,6 +7,7 @@ import {
   formatAmountUnit,
   formatISODate,
   parseAmountInput,
+  singularOf,
 } from '../format';
 
 initI18n();
@@ -106,5 +107,39 @@ describe('formatAmountUnit', () => {
   it('leaves minutes and money untouched', () => {
     expect(formatAmountUnit(8, 'minutes', 'EUR', 'pages', t)).toBe('8 min');
     expect(formatAmountUnit(800, 'money', 'EUR', 'pages', t)).toBe('€8');
+  });
+
+  it('names one with the singular and every other amount with the plural', () => {
+    expect(formatAmountUnit(1, 'count', 'EUR', 'pages', t)).toBe('1 page');
+    expect(formatAmountUnit(2, 'count', 'EUR', 'pages', t)).toBe('2 pages');
+    expect(formatAmountUnit(0, 'count', 'EUR', 'pages', t)).toBe('0 pages');
+    expect(formatAmountUnit(1, 'count', 'EUR', 'glasses', t, 'glass')).toBe('1 glass');
+    expect(formatAmountUnit(2, 'count', 'EUR', 'glasses', t, 'glass')).toBe('2 glasses');
+  });
+
+  it('falls back to the rule when the stored singular is missing or blank', () => {
+    expect(formatAmountUnit(1, 'count', 'EUR', 'pages', t, null)).toBe('1 page');
+    expect(formatAmountUnit(1, 'count', 'EUR', 'pages', t, '  ')).toBe('1 page');
+  });
+
+  it('ignores the singular of other measures', () => {
+    expect(formatAmountUnit(1, 'minutes', 'EUR', 'pages', t, 'page')).toBe('1 min');
+    expect(formatAmountUnit(100, 'money', 'EUR', 'pages', t, 'page')).toBe('€1');
+    expect(formatAmountUnit(1, 'count', 'EUR', null, t, 'page')).toBe('1');
+  });
+});
+
+describe('singularOf', () => {
+  it.each([
+    ['pages', 'page'],
+    ['times', 'time'],
+    ['class', 'class'],
+    ['s', 's'],
+    [' pages ', 'page'],
+    ['push-ups', 'push-up'],
+    ['water', 'water'],
+    ['', ''],
+  ])('turns "%s" into "%s"', (many, one) => {
+    expect(singularOf(many)).toBe(one);
   });
 });

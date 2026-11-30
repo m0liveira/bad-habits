@@ -23,6 +23,7 @@ export interface RecapTopHabit {
   icon: string;
   measure: Measure;
   unit: string | null;
+  unitOne: string | null;
   daysShownUp: number;
   entries: number;
   total: number;
@@ -51,6 +52,7 @@ export interface Recap {
     kind: Kind;
     measure: Measure;
     unit: string | null;
+    unitOne: string | null;
     period: Period;
     levels: number;
     from: number;
@@ -170,6 +172,7 @@ function topHabit(h: RecapHabitInput, logs: LogEntry[]): RecapTopHabit {
     icon: habit.icon,
     measure: habit.measure,
     unit: habit.unit,
+    unitOne: habit.unitOne,
     daysShownUp: days,
     entries: logs.length,
     total: habit.measure === 'check' ? days : logs.reduce((sum, l) => sum + l.value, 0),
@@ -224,6 +227,7 @@ function growthOf(
         kind: habit.kind,
         measure: habit.measure,
         unit: habit.unit,
+        unitOne: habit.unitOne,
         period: habit.period,
         levels,
         from,

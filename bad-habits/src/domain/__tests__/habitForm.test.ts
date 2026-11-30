@@ -110,6 +110,16 @@ describe('validateDraft', () => {
     expect(validateDraft({ ...read30, icon: 'book-open', unit: '' }).unit).toBeUndefined();
   });
 
+  it('a count habit needs a singular unit', () => {
+    const count = { ...read30, icon: 'book-open', measure: 'count' as const, unit: 'pages' };
+    const unitOneError = (unitOne: string) => validateDraft({ ...count, unitOne }).unitOne;
+    expect(unitOneError('  ')).toBe('unitRequired');
+    expect(unitOneError('x'.repeat(21))).toBe('unitTooLong');
+    expect(unitOneError('x'.repeat(20))).toBeUndefined();
+    expect(unitOneError('page')).toBeUndefined();
+    expect(validateDraft({ ...count, measure: 'minutes', unitOne: '' }).unitOne).toBeUndefined();
+  });
+
   it('rejects measures and periods that do not combine', () => {
     expect(validateDraft({ ...read30, measure: 'check' }).measure).toBe('comboNotAllowed');
     const fixedCheck: HabitDraft = { ...fixedBase, measure: 'check', period: 'week', target: 1 };

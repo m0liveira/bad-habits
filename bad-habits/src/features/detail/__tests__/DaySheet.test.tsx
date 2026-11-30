@@ -168,4 +168,11 @@ describe('DaySheet', () => {
     await act(async () => fireEvent.press(screen.getByText('Add entry')));
     expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
   });
+
+  it('names an entry of one in the singular', async () => {
+    const unit = { measure: 'count', unit: 'glasses', unitOne: 'glass' } as const;
+    await openDay(storeWith(unit, [makeLog('2026-11-10', 1)]), '2026-11-10');
+    expect(screen.getByLabelText('Delete entry 1 glass')).toBeTruthy();
+    expect(screen.getByLabelText('Edit entry 1 glass')).toBeTruthy();
+  });
 });

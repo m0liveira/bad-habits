@@ -31,7 +31,7 @@ export function LevelUpSheet(p: { habitId: string | null; onAcknowledged?(): voi
   const { t } = useTranslation();
   const { space } = useTheme();
   const currency = useAppStore((s) => s.settings.currency);
-  const unit = useAppStore((s) => (p.habitId ? s.bundles[p.habitId]?.habit.unit : null));
+  const habit = useAppStore((s) => (p.habitId ? s.bundles[p.habitId]?.habit : undefined));
   const state = useAppStore((s) =>
     p.habitId && s.bundles[p.habitId]?.habit.status === 'active'
       ? selectHabitState(s, p.habitId)
@@ -62,13 +62,19 @@ export function LevelUpSheet(p: { habitId: string | null; onAcknowledged?(): voi
   if (!m || !s) return null;
   const title = t('moments.levelUpTitle', {
     level: m.level,
-    target: formatAmountUnit(m.target, s.measure, currency, unit, t),
+    target: formatAmountUnit(m.target, s.measure, currency, habit?.unit, t, habit?.unitOne),
     context: s.period,
   });
   return (
     <Sheet open={open} onClose={close} title={title}>
       <View style={{ gap: space.lg }}>
-        <Staircase state={s} currency={currency} unit={unit} animate />
+        <Staircase
+          state={s}
+          currency={currency}
+          unit={habit?.unit}
+          unitOne={habit?.unitOne}
+          animate
+        />
         <Button label={t('moments.keepGoing')} onPress={close} />
       </View>
     </Sheet>

@@ -150,4 +150,21 @@ describe('nextLevelSentence', () => {
       "10 more good days and you move up to 18 pages. Missing one day won't reset this.",
     );
   });
+
+  it('names a limit of one in the singular', () => {
+    const wine = stateFor(
+      {
+        kind: 'cut_down',
+        measure: 'count',
+        unit: 'glasses',
+        unitOne: 'glass',
+        createdOn: TODAY,
+      },
+      { finalGoal: null, startPercent: null, baseline: 3, limit: 1 },
+      [],
+    );
+    expect(wine.ladder[wine.levelIndex + 1]).toBe(1);
+    expect(nextLevelSentence(wine, TODAY, t, 'EUR', 'glasses', 'glass')).toMatch(/\b1 glass\b/);
+    expect(nextLevelSentence(wine, TODAY, t, 'EUR', 'drinks')).toMatch(/\b1 drink\b/);
+  });
 });

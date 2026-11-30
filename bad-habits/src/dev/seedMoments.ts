@@ -18,6 +18,7 @@ export function seedMoments(store: { getState(): AppState }): void {
       name,
       icon,
       unit: null,
+      unitOne: null,
       kind: 'build_up',
       measure: 'minutes',
       period: 'day',

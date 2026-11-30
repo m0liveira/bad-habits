@@ -2,6 +2,7 @@ import { AccessibilityInfo } from 'react-native';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
+import { emptyDraft } from '@/domain/habitForm';
 import { createAppStore, type AppState } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -212,7 +213,8 @@ describe('HabitFormScreen', () => {
     expect(screen.getByLabelText('Name, required')).toBeOnTheScreen();
     expect(screen.getByLabelText('Final goal, required')).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Count'));
-    expect(screen.getByLabelText('Counting, required')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Unit (many), required')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Unit (one), required')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Why, required')).toBeNull();
   });
 
@@ -310,7 +312,7 @@ describe('HabitFormScreen', () => {
   it('names the counted unit in the slider bubble', async () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
     await fireEvent.press(screen.getByLabelText('Count'));
-    await fireEvent.changeText(screen.getByLabelText('Counting'), 'pages');
+    await fireEvent.changeText(screen.getByLabelText('Unit (many)'), 'pages');
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '30');
     expect(screen.getByText('20% · 6 pages')).toBeOnTheScreen();
   });
@@ -492,18 +494,19 @@ describe('HabitFormScreen', () => {
   it('asks what a count habit counts and saves it', async () => {
     const store = emptyStore();
     await renderWithProviders(<HabitFormScreen mode="create" />, { store });
-    expect(screen.queryByLabelText('Counting')).toBeNull();
+    expect(screen.queryByLabelText('Unit (many)')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
     await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
     await fireEvent.press(screen.getByLabelText('Count'));
     await fireEvent.changeText(screen.getByLabelText('Final goal'), '20');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByText('Say what you are counting, like pages.')).toBeOnTheScreen();
+    // Both forms of the unit are missing.
+    expect(screen.getAllByText('Say what you are counting, like pages.')).toHaveLength(2);
     expect(Object.keys(store.getState().bundles)).toHaveLength(0);
-    await fireEvent.changeText(screen.getByLabelText('Counting'), ' pages ');
+    await fireEvent.changeText(screen.getByLabelText('Unit (many)'), ' pages ');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     const [bundle] = Object.values(store.getState().bundles);
-    expect(bundle.habit).toMatchObject({ measure: 'count', unit: 'pages' });
+    expect(bundle.habit).toMatchObject({ measure: 'count', unit: 'pages', unitOne: 'page' });
   });
 
   it('asks a migrated habit for its icon and unit before saving an edit', async () => {
@@ -519,15 +522,16 @@ describe('HabitFormScreen', () => {
     await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Pick an icon for your habit.')).toBeOnTheScreen();
-    expect(screen.getByText('Say what you are counting, like pages.')).toBeOnTheScreen();
+    // Both forms of the unit are missing.
+    expect(screen.getAllByText('Say what you are counting, like pages.')).toHaveLength(2);
     expect(update).not.toHaveBeenCalled();
     expect(mockBack).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
-    await fireEvent.changeText(screen.getByLabelText('Counting'), 'pages');
+    await fireEvent.changeText(screen.getByLabelText('Unit (many)'), 'pages');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(update).toHaveBeenCalledWith(
       'read',
-      expect.objectContaining({ icon: 'book-open', unit: 'pages' }),
+      expect.objectContaining({ icon: 'book-open', unit: 'pages', unitOne: 'page' }),
     );
     expect(store.getState().bundles.read.habit).toMatchObject({ icon: 'book-open', unit: 'pages' });
     expect(mockBack).toHaveBeenCalled();
@@ -537,9 +541,139 @@ describe('HabitFormScreen', () => {
     await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
     await fireEvent.press(screen.getByRole('radio', { name: 'Count' }));
     await fireEvent.changeText(screen.getByLabelText('Final goal, required'), '30');
-    await fireEvent.changeText(screen.getByLabelText('Counting, required'), 'pages');
+    await fireEvent.changeText(screen.getByLabelText('Unit (many), required'), 'pages');
     expect(screen.getByText('6 → 12 → 18 → 24 → 30 pages/day')).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Counting, required'), 'reps');
+    await fireEvent.changeText(screen.getByLabelText('Unit (many), required'), 'reps');
     expect(screen.getByText('6 → 12 → 18 → 24 → 30 reps/day')).toBeOnTheScreen();
+  });
+
+  const many = () => screen.getByLabelText('Unit (many)');
+  const one = () => screen.getByLabelText('Unit (one)');
+
+  function countStore(unit: string, unitOne: string | null): StoreApi<AppState> {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ id: 'wine', name: 'Wine', icon: 'wine', measure: 'count', unit, unitOne }),
+      makeRevision({ habitId: 'wine', finalGoal: 20 }),
+      null,
+    );
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    return store;
+  }
+
+  it('typing the plural fills the singular', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Count'));
+    await fireEvent.changeText(many(), 'pages');
+    expect(one().props.value).toBe('page');
+    await fireEvent.changeText(many(), 'reps');
+    expect(one().props.value).toBe('rep');
+  });
+
+  it('asks for the plural first, with a placeholder for each form', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Count'));
+    expect(
+      screen.getAllByLabelText(/^Unit \((many|one)\)$/).map((input) => input.props.placeholder),
+    ).toEqual(['pages', 'page']);
+  });
+
+  it('a hand-edited singular is kept when the plural changes', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Count'));
+    await fireEvent.changeText(many(), 'glasses');
+    await fireEvent.changeText(one(), 'glass');
+    await fireEvent.changeText(many(), 'glassess');
+    expect(one().props.value).toBe('glass');
+  });
+
+  it('a singular cleared by hand stays empty and is asked for on save', async () => {
+    const store = countStore('pages', 'page');
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="wine" />, { store });
+    await fireEvent.changeText(one(), '');
+    await fireEvent.changeText(many(), 'sheets');
+    expect(one().props.value).toBe('');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Say what you are counting, like pages.')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('a blank singular does not block saving another measure', async () => {
+    const store = emptyStore();
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store });
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Read');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Book' }));
+    await fireEvent.changeText(screen.getByLabelText('Final goal'), '20');
+    await fireEvent.press(screen.getByLabelText('Count'));
+    await fireEvent.changeText(many(), 'pages');
+    await fireEvent.changeText(one(), '');
+    await fireEvent.press(screen.getByLabelText('Minutes'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    const [bundle] = Object.values(store.getState().bundles);
+    expect(bundle.habit).toMatchObject({ measure: 'minutes', unit: null, unitOne: null });
+  });
+
+  it('editing keeps a stored singular that differs from the rule', async () => {
+    const store = countStore('glasses', 'glass');
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="wine" />, { store });
+    expect(one().props.value).toBe('glass');
+    await fireEvent.changeText(many(), 'big glasses');
+    expect(one().props.value).toBe('glass');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(store.getState().bundles.wine.habit).toMatchObject({
+      unit: 'big glasses',
+      unitOne: 'glass',
+    });
+  });
+
+  it.each([
+    ['missing', null],
+    ['the same as the rule', 'cup'],
+  ])('editing follows the plural when the stored singular is %s', async (_, unitOne) => {
+    const store = countStore('cups', unitOne);
+    await renderWithProviders(<HabitFormScreen mode="edit" habitId="wine" />, { store });
+    expect(one().props.value).toBe('cup');
+    await fireEvent.changeText(many(), 'mugs');
+    expect(one().props.value).toBe('mug');
+  });
+
+  it('a restart keeps a stored singular that differs from the rule', async () => {
+    const store = countStore('glasses', 'glass');
+    await renderWithProviders(<HabitFormScreen mode="restart" fromHabitId="wine" />, { store });
+    await fireEvent.changeText(many(), 'tumblers');
+    expect(one().props.value).toBe('glass');
+  });
+
+  it('a shared draft keeps a singular that differs from the rule', async () => {
+    const draft = { ...emptyDraft, measure: 'count' as const, unit: 'glasses', unitOne: 'glass' };
+    await renderWithProviders(<HabitFormScreen mode="shared" draft={draft} />, {
+      store: emptyStore(),
+    });
+    await fireEvent.changeText(many(), 'tumblers');
+    expect(one().props.value).toBe('glass');
+  });
+
+  it('the preview and the slider use the singular for one', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Count'));
+    await fireEvent.changeText(many(), 'glasses');
+    await fireEvent.changeText(one(), 'glass');
+    await fireEvent.changeText(screen.getByLabelText('Final goal'), '1');
+    expect(screen.getByText('1 glass/day')).toBeOnTheScreen();
+    expect(screen.getByText('20% · 1 glass')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Start at').props.accessibilityValue.text).toBe(
+      '20% → 1 glass/day',
+    );
+  });
+
+  it('the preview of an endless habit uses the singular for one', async () => {
+    await renderWithProviders(<HabitFormScreen mode="create" />, { store: emptyStore() });
+    await fireEvent.press(screen.getByLabelText('Fixed'));
+    await fireEvent.press(screen.getByLabelText('Count'));
+    await fireEvent.changeText(many(), 'glasses');
+    await fireEvent.changeText(one(), 'glass');
+    await fireEvent.changeText(screen.getByLabelText('Target'), '1');
+    expect(screen.getByText('1 glass/day')).toBeOnTheScreen();
   });
 });

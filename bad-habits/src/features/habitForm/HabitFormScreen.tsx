@@ -152,16 +152,28 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
               set={form.set}
               afterMeasure={
                 draft.measure === 'count' ? (
-                  <TextField
-                    label={t('form.unit')}
-                    placeholder={t('form.unitPlaceholder')}
-                    value={draft.unit}
-                    onChangeText={(unit) => form.set('unit', unit)}
-                    onBlur={() => form.blur('unit')}
-                    maxLength={UNIT_MAX_LENGTH + 10}
-                    error={errorText(errors.unit)}
-                    required
-                  />
+                  <>
+                    <TextField
+                      label={t('form.unit')}
+                      placeholder={t('form.unitPlaceholder')}
+                      value={draft.unit}
+                      onChangeText={(unit) => form.set('unit', unit)}
+                      onBlur={() => form.blur('unit')}
+                      maxLength={UNIT_MAX_LENGTH + 10}
+                      error={errorText(errors.unit)}
+                      required
+                    />
+                    <TextField
+                      label={t('form.unitOne')}
+                      placeholder={t('form.unitOnePlaceholder')}
+                      value={draft.unitOne}
+                      onChangeText={(unitOne) => form.set('unitOne', unitOne)}
+                      onBlur={() => form.blur('unitOne')}
+                      maxLength={UNIT_MAX_LENGTH + 10}
+                      error={errorText(errors.unitOne)}
+                      required
+                    />
+                  </>
                 ) : null
               }
             />

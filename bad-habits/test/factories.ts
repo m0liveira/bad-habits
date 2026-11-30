@@ -18,6 +18,7 @@ export function makeHabit(overrides: Partial<Habit> = {}): Habit {
     name: 'Read',
     icon: 'book-open',
     unit: null,
+    unitOne: null,
     kind: 'build_up',
     measure: 'minutes',
     period: 'day',

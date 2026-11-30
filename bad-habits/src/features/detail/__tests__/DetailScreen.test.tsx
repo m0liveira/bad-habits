@@ -340,6 +340,24 @@ describe('DetailScreen', () => {
     expect(screen.getByText('30 pages')).toBeTruthy();
   });
 
+  it('names an entry, a step and a goal of one in the singular', async () => {
+    const unit = { measure: 'count', unit: 'glasses', unitOne: 'glass' } as const;
+    const logs = [makeLog('2026-11-26', 1, 'read')];
+    const store = storeWith(unit, { finalGoal: 3 }, logs);
+    const view = await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    expect(screen.getByLabelText('Delete entry 1 glass')).toBeTruthy();
+    expect(screen.getByLabelText(/^Level 1: 1 glass\b/)).toBeTruthy();
+    expect(screen.getByText(/move up to 2 glasses\./)).toBeTruthy();
+    await view.unmount();
+    const fixed = storeWith(
+      { ...unit, kind: 'fixed' },
+      { finalGoal: null, startPercent: null, target: 1, finalTotal: 1 },
+      logs,
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store: fixed });
+    expect(screen.getByText(/1 of 1 glass\b/)).toBeTruthy();
+  });
+
   it('offers Share on active and completed habits, not archived ones', async () => {
     for (const status of ['active', 'completed'] as const) {
       const store = storeWith({ status }, {});

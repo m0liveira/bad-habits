@@ -37,13 +37,19 @@ export function Journey(p: { habit: Habit; state: HabitState; currency: AppSetti
             total: state.ladder.length,
           })}
         />
-        <Staircase state={state} currency={currency} unit={p.habit.unit} />
+        <Staircase
+          state={state}
+          currency={currency}
+          unit={p.habit.unit}
+          unitOne={p.habit.unitOne}
+        />
       </View>
     );
   }
   const fmt = (n: number) => formatAmount(n, state.measure, currency);
   // "120 of 300 pages": a count's unit is said once, after the goal.
-  const goal = (n: number) => formatAmountUnit(n, state.measure, currency, p.habit.unit, t);
+  const goal = (n: number) =>
+    formatAmountUnit(n, state.measure, currency, p.habit.unit, t, p.habit.unitOne);
   const { finalTotal } = state;
   let summary: string = t('detail.streak', { value: streakText(state.streak.current) });
   if (finalTotal !== null) {

@@ -94,6 +94,32 @@ describe('share link', () => {
     expect(readShareParam(paramOf(shareLink(d)))).toEqual(d);
   });
 
+  it('carries unitOne', () => {
+    const habit = makeHabit({ measure: 'count', unit: 'glasses', unitOne: 'glass' });
+    const shared = shareDraft(bundleOf({ habit }), TODAY);
+    expect(shared.unitOne).toBe('glass');
+    expect(readShareParam(paramOf(shareLink(shared)))?.unitOne).toBe('glass');
+  });
+
+  it('shares the rule result for a habit without a stored singular', () => {
+    const habit = makeHabit({ measure: 'count', unit: 'pages', unitOne: null });
+    expect(shareDraft(bundleOf({ habit }), TODAY).unitOne).toBe('page');
+    expect(shareDraft(bundleOf({}), TODAY).unitOne).toBe('');
+  });
+
+  it('opens an older link without unitOne', () => {
+    const { unitOne: _unitOne, ...older } = { ...draft, measure: 'count', unit: 'pages' };
+    expect(readShareParam(b64({ v: 1, ...older }))).toEqual({ ...older, unitOne: 'page' });
+  });
+
+  it.each([[3], [null], [['page']]])('rejects the singular unit %p', (unitOne) => {
+    expect(readShareParam(b64({ v: 1, ...draft, unitOne }))).toBeNull();
+  });
+
+  it('keeps reading a link with keys this build does not know', () => {
+    expect(readShareParam(b64({ v: 1, ...draft, later: 'x' }))).toMatchObject(draft);
+  });
+
   it('rejects a damaged, unknown-version or incomplete payload', () => {
     expect(readShareParam('%%%')).toBeNull();
     expect(readShareParam(Buffer.from('not json').toString('base64url'))).toBeNull();
@@ -194,7 +220,13 @@ describe('UTF-8 in links', () => {
 
 describe('fitsQr', () => {
   it('fits a QR code with every capped field at its maximum', () => {
-    const d = { ...draft, name: 'n'.repeat(40), unit: 'u'.repeat(20), why: 'Because I want to' };
+    const d = {
+      ...draft,
+      name: 'n'.repeat(40),
+      unit: 'u'.repeat(20),
+      unitOne: 'u'.repeat(20),
+      why: 'Because I want to',
+    };
     expect(fitsQr(shareLink(d))).toBe(true);
   });
 

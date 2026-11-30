@@ -40,8 +40,10 @@ export function nextLevelSentence(
   t: TFunction,
   currency: AppSettings['currency'],
   countUnit?: string | null,
+  countUnitOne?: string | null,
 ): string {
-  const amount = (n: number): string => formatAmountUnit(n, s.measure, currency, countUnit, t);
+  const amount = (n: number): string =>
+    formatAmountUnit(n, s.measure, currency, countUnit, t, countUnitOne);
   const misses = trailingMisses(s, today);
   const context = s.period === 'day' ? undefined : s.period;
   if (misses >= 2) {

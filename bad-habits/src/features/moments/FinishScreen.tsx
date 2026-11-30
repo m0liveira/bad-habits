@@ -63,7 +63,8 @@ export function FinishScreen(p: { habitId: string }) {
   if (!waiting) return null;
 
   // Every amount here sits in a sentence, so a count habit names its unit each time.
-  const fmt = (n: number) => formatAmountUnit(n, state.measure, currency, habit.unit, t);
+  const fmt = (n: number) =>
+    formatAmountUnit(n, state.measure, currency, habit.unit, t, habit.unitOne);
   const current = currentFinalGoal(state);
   const canLevelUp =
     state.kind === 'build_up' || (state.kind === 'fixed' && state.finalTotal !== null);
@@ -126,7 +127,13 @@ export function FinishScreen(p: { habitId: string }) {
             </Text>
             {habit.why ? <Text variant="why">{habit.why}</Text> : null}
             {state.kind === 'fixed' ? null : (
-              <Staircase state={state} currency={currency} unit={habit.unit} animate />
+              <Staircase
+                state={state}
+                currency={currency}
+                unit={habit.unit}
+                unitOne={habit.unitOne}
+                animate
+              />
             )}
           </Animated.View>
           <View style={{ gap: space.md }}>

@@ -12,6 +12,8 @@ export interface Habit {
   icon: string;
   /** What a count habit counts, like "pages"; null for other measures. */
   unit: string | null;
+  /** One of what a count habit counts, like "page"; null derives it from `unit`. */
+  unitOne: string | null;
   kind: Kind;
   measure: Measure;
   period: Period;

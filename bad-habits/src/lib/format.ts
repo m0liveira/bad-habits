@@ -1,6 +1,9 @@
 import type { TFunction } from 'i18next';
 import type { AppSettings } from '../state/store';
 import type { ISODate, Measure } from '../domain/types';
+import { singularOf } from '../domain/units';
+
+export { singularOf };
 
 // Intl may emit non-breaking or narrow spaces; normalize to a plain space.
 const normalizeSpaces = (s: string): string => s.replace(/[  ]/g, ' ');
@@ -72,8 +75,22 @@ export function parseAmountInput(text: string, measure: Measure): number | null 
 }
 
 /**
- * An amount with the habit's unit when it counts something ("8 pages"). Minutes and money already
- * carry their own unit, and a count habit without a (non-blank) unit stays a bare number.
+ * What a count of `value` is called: "page" for one (the stored singular, else the rule's),
+ * "pages" for any other number. Undefined without a (non-blank) unit.
+ */
+export function unitName(
+  value: number,
+  unit: string | null | undefined,
+  unitOne?: string | null,
+): string | undefined {
+  const many = unit?.trim();
+  if (!many) return undefined;
+  return value === 1 ? unitOne?.trim() || singularOf(many) : many;
+}
+
+/**
+ * An amount with the habit's unit when it counts something ("8 pages", "1 page"). Minutes and money
+ * already carry their own unit, and a count habit without a (non-blank) unit stays a bare number.
  */
 export function formatAmountUnit(
   value: number,
@@ -81,9 +98,10 @@ export function formatAmountUnit(
   currency: AppSettings['currency'],
   unit: string | null | undefined,
   t: TFunction,
+  unitOne?: string | null,
 ): string {
   const amount = formatAmount(value, measure, currency);
-  const name = measure === 'count' ? unit?.trim() : undefined;
+  const name = measure === 'count' ? unitName(value, unit, unitOne) : undefined;
   return name ? t('common.amountWithUnit', { amount, unit: name }) : amount;
 }
 

@@ -163,4 +163,16 @@ describe('FinishScreen', () => {
     expect(screen.getByText(/you reached 30 pages a day\./)).toBeTruthy();
     expect(screen.getByText('Aim a little higher than 30 pages.')).toBeTruthy();
   });
+
+  it('names amounts of one in the singular', async () => {
+    const store = storeWith(
+      { measure: 'count', unit: 'glasses', unitOne: 'glass' },
+      { finalGoal: 1 },
+      1,
+    );
+    await renderWithProviders(<FinishScreen habitId="h" />, { store });
+    expect(screen.getByText(/you reached 1 glass a day\./)).toBeTruthy();
+    expect(screen.getByText('Aim a little higher than 1 glass.')).toBeTruthy();
+    expect(screen.getByText('1 glass')).toBeTruthy();
+  });
 });

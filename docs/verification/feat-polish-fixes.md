@@ -71,3 +71,26 @@ Needs a JS reload only. Light and dark: check each item in both (Settings → Ap
   - **How:** open a shared habit link (or scan its QR from another phone) so the form opens in shared mode. Scroll it: fields fade under the header, nothing is faded at rest, and the fade reaches both screen edges.
 - [ ] The fade reaches both edges
   - **How:** on Today and Completed, scroll a card up under the tabs: its left and right edges fade out as much as the middle (no sharp strip at the right edge).
+
+## Plurals
+
+Needs a JS reload only. The database gains one empty column on the first start; export a backup in Settings **before** updating, so there is one made by the old build for the items below.
+
+- [ ] Existing data is all there after the update
+  - **How:** open the app on the new build. Every habit, its history, streak and level are as before.
+- [ ] A new count habit fills the singular
+  - **How:** new habit → Measure **Count**. **Unit (many)** comes first with the placeholder "pages", then **Unit (one)** with "page", both with the required dot. Type "pages" in the first: the second fills as "page". Save, log 1: the entry on Detail reads "1 page". Change that entry to 2: it reads "2 pages".
+- [ ] A target of one reads singular
+  - **How:** give a count habit a goal of 1: the Today card reads "0 / 1 page" (the unit follows the right-hand number; with 3 it is "1 / 3 pages"). TalkBack on the card's + button says "0 of 1 page today". A limit of 1 reads "0 / 1 max page".
+- [ ] A count habit made before this build reads singular without editing
+  - **How:** open Detail of an old count habit and log 1: the entry reads "1 page". **Edit** shows **Unit (one)** already filled; **Cancel**.
+- [ ] A singular fixed by hand is kept
+  - **How:** habit counting "glasses": the second field fills as "glasse". Change it to "glass" and save: 1 reads "1 glass", 2 reads "2 glasses". **Edit** again and change "glasses" to "big glasses": the singular stays "glass".
+- [ ] Clearing the singular asks for it
+  - **How:** **Edit** a count habit, clear **Unit (one)** and press **Save**: the soft-red message shows and nothing is saved. In a new habit, do the same but switch Measure to **Minutes**: it saves.
+- [ ] Level up, staircase, finish and recap use the singular
+  - **How:** wherever one of the unit is named (a level of 1 on the staircase's last step, "Level 2: … a day", "Aim a little higher than 1 glass", the recap's total of 1), it reads singular. TalkBack on a staircase step of 1 says the singular too.
+- [ ] A backup made before this build restores
+  - **How:** Settings → restore the backup exported before updating: every habit is back and 1 reads "1 page". Then use **Restore previous data**: your data returns, with "glass" kept.
+- [ ] Share links work across builds
+  - **How:** open a share link or QR made by the old build: the form opens with **Unit (one)** filled. Share the "glasses" habit from the new build and open it: the form shows "glass". If another phone still has the old build, the new link opens there too.

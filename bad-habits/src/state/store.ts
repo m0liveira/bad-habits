@@ -9,6 +9,7 @@ import {
   isValidTime,
   type HabitDraft,
 } from '@/domain/habitForm';
+import { draftUnitOne } from '@/domain/units';
 import type {
   Decision,
   DecisionPayload,
@@ -123,6 +124,10 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
     const unitFor = (measure: Measure, draft: HabitDraft): string | null =>
       measure === 'count' ? draft.unit.trim() : null;
 
+    /** Only a count habit keeps a singular, trimmed; a blank one is left to the rule. */
+    const unitOneFor = (measure: Measure, draft: HabitDraft): string | null =>
+      measure === 'count' ? draft.unitOne.trim() || null : null;
+
     /** A switched-off reminder may hold a half-typed time; it is stored as the default instead. */
     const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
       habitId,
@@ -197,6 +202,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           name: draft.name.trim(),
           icon: draft.icon,
           unit: unitFor(draft.measure, draft),
+          unitOne: unitOneFor(draft.measure, draft),
           kind: draft.kind,
           measure: draft.measure,
           period: draft.period,
@@ -226,6 +232,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           name: draft.name.trim(),
           icon: draft.icon,
           unit: unitFor(bundle.habit.measure, draft),
+          unitOne: unitOneFor(bundle.habit.measure, draft),
           why: draft.why.trim() || null,
           identity: draft.identity.trim() || null,
         };
@@ -378,6 +385,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           name: habit.name,
           icon: habit.icon,
           unit: habit.unit ?? '',
+          unitOne: draftUnitOne(habit),
           why: habit.why ?? '',
           identity: habit.identity ?? '',
           kind: habit.kind,
