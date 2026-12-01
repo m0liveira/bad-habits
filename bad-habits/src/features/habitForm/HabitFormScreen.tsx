@@ -15,7 +15,7 @@ import { ScrollFade } from '@/ui/ScrollFade';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { useErrorText } from './errorText';
-import { FormGroup } from './FormGroup';
+import { FormGroup } from '@/ui/FormGroup';
 import { FormHeader } from './FormHeader';
 import { IconPicker } from './IconPicker';
 import { IdentityField } from './IdentityField';

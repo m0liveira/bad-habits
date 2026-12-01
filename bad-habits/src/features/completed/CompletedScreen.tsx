@@ -90,6 +90,9 @@ const ShelfCard = memo(function ShelfCard(p: { habitId: string; kind: Kind }) {
         <Button
           tone="secondary"
           label={t(finished ? 'completed.restart' : 'completed.restore')}
+          accessibilityLabel={t(finished ? 'completed.restartNamed' : 'completed.restoreNamed', {
+            name: habit.name,
+          })}
           onPress={() =>
             finished
               ? router.push({ pathname: '/habit/new', params: { restartFrom: habit.id } })

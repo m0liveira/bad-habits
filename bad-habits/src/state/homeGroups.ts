@@ -1,6 +1,6 @@
 import type { Kind, Period } from '@/domain/types';
 
-/** The setting that remembers the closed Home groups; device-local, never in a backup. */
+/** The setting that remembers the closed groups (Home kinds and Completed years); device-local, never in a backup. */
 export const CLOSED_GROUPS_KEY = 'home.closedGroups';
 
 /** The id a closed group is remembered by: its tab and its kind, as in `week:build_up`. */

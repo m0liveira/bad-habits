@@ -1,9 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { palettes } from '@/theme/tokens';
 import { createAppStore } from '@/state/store';
-import { makeHabit, makeRevision } from '../../../../test/factories';
+import { addDays } from '@/domain/engine/periods';
+import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { SettingsScreen } from '../SettingsScreen';
@@ -30,6 +31,13 @@ function storeWithHabit() {
   return store;
 }
 
+const HEADINGS = ['Preferences', 'Reminders', 'Year in review', 'Your data', 'About'];
+const headings = () =>
+  screen
+    .getAllByRole('header')
+    .map((h) => h.props.children as string)
+    .filter((name) => HEADINGS.includes(name));
+
 const granted = { status: 'granted', granted: true } as never;
 afterEach(() => {
   // Tests may override the permission answers; put back the granted defaults.
@@ -38,6 +46,45 @@ afterEach(() => {
 });
 
 describe('SettingsScreen', () => {
+  it('groups settings in titled cards', async () => {
+    await renderWithProviders(<SettingsScreen />, { store: storeWithHabit() });
+    expect(headings()).toEqual(['Preferences', 'Reminders', 'Your data', 'About']);
+    const preferences = screen.getByTestId('form-group-Preferences');
+    expect(within(preferences).getByLabelText('Currency')).toBeTruthy();
+    expect(within(preferences).getByLabelText('Theme')).toBeTruthy();
+    const reminders = screen.getByTestId('form-group-Reminders');
+    expect(within(reminders).getByLabelText('Evening check')).toBeTruthy();
+    const data = screen.getByTestId('form-group-Your data');
+    expect(within(data).getByRole('button', { name: 'Export backup' })).toBeTruthy();
+    expect(screen.queryAllByText('Backup')).toHaveLength(0);
+  });
+
+  it('no year card without a review', async () => {
+    await renderWithProviders(<SettingsScreen />, { store: storeWithHabit() });
+    expect(screen.queryByText('Year in review')).toBeNull();
+  });
+
+  it('a year card sits between Reminders and Your data once a year has a review', async () => {
+    const repo = createFakeRepository();
+    repo.createHabit(
+      makeHabit({ createdOn: '2026-01-05' }),
+      makeRevision({ effectiveFrom: '2026-01-05' }),
+      null,
+    );
+    for (let i = 0; i < 30; i++) repo.addLog(makeLog(addDays('2026-01-05', i), 30));
+    const store = createAppStore(repo, { now: () => new Date(2027, 5, 1, 9, 0, 0) });
+    store.getState().init();
+    await renderWithProviders(<SettingsScreen />, { store });
+    expect(headings()).toEqual([
+      'Preferences',
+      'Reminders',
+      'Year in review',
+      'Your data',
+      'About',
+    ]);
+    expect(screen.getAllByText('Year in review')).toHaveLength(1);
+  });
+
   it('choosing Dark writes the setting and recolors text', async () => {
     const store = storeWithHabit();
     await renderWithProviders(<SettingsScreen />, { store });

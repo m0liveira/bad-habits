@@ -53,7 +53,7 @@ export interface AppState {
   settings: AppSettings;
   /** What has already been shown per habit, keyed by habit id. */
   acks: Record<string, Acknowledgement>;
-  /** Home groups the person closed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
+  /** Groups the person closed, on Home and in Completed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
   /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
   toggleGroup(key: string): void;

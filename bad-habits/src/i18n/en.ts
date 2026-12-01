@@ -309,9 +309,14 @@ export const en = {
     journey_other: '{{start}} → {{final}} · {{from}} – {{to}} · {{count}} days',
     restart: 'Restart',
     restore: 'Restore',
+    restartNamed: 'Restart {{name}}',
+    restoreNamed: 'Restore {{name}}',
   },
   settings: {
     title: 'Settings',
+    preferences: 'Preferences',
+    reminders: 'Reminders',
+    yourData: 'Your data',
     currency: 'Currency',
     currencies: { EUR: '€ EUR', USD: '$ USD', GBP: '£ GBP', BRL: 'R$ BRL' },
     weekStart: 'Week starts on',
@@ -330,7 +335,6 @@ export const en = {
   },
   backup: {
     shareTitle: 'Save or send your backup',
-    title: 'Backup',
     caption: 'All habits, history and settings',
     export: 'Export backup',
     import: 'Import backup',
@@ -436,6 +440,7 @@ export const en = {
   recap: {
     settingsTitle: 'Year in review',
     settingsYear: 'Your {{year}}',
+    earlierYears: 'Earlier years',
     introOverline: 'Your year',
     introOverlineSince: 'Since {{date}}',
     intro: 'Your {{year}} in habits',

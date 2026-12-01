@@ -4,11 +4,14 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
 
-/** One card of the form, with a small overline title and its fields below. */
+/**
+ * One titled card: a small overline title (a header for screen readers) with its fields below.
+ * The habit form and Settings group their fields with it.
+ */
 export function FormGroup(p: { title: string; children: ReactNode }) {
   const { space } = useTheme();
   return (
-    <Card>
+    <Card testID={`form-group-${p.title}`}>
       <View style={{ gap: space.lg }}>
         <Text variant="overline" color="inkMuted" accessibilityRole="header">
           {p.title}

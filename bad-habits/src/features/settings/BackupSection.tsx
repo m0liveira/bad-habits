@@ -25,7 +25,7 @@ interface Previous {
 const dateOf = (iso: string) =>
   formatISODate(todayISO(new Date(iso)), { month: 'short', day: 'numeric' });
 
-/** Export, import and restore-previous-data, with a typed confirmation before anything is replaced. */
+/** The rows of the Your data card: export, import and restore-previous-data, with a typed confirmation before anything is replaced. */
 export function BackupSection() {
   const { t } = useTranslation();
   const { space } = useTheme();
@@ -105,14 +105,9 @@ export function BackupSection() {
 
   return (
     <View style={{ gap: space.md }}>
-      <View>
-        <Text variant="label" accessibilityRole="header">
-          {t('backup.title')}
-        </Text>
-        <Text variant="caption" color="inkMuted">
-          {t('backup.caption')}
-        </Text>
-      </View>
+      <Text variant="caption" color="inkMuted">
+        {t('backup.caption')}
+      </Text>
       <Button
         label={t('backup.export')}
         tone="secondary"

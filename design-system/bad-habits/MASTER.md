@@ -127,6 +127,8 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dia
 
 **Segmented tabs** (`SegmentedTabs`): the segmented control used as tabs, on `surfaceSunken`. Home uses Daily / Weekly / Monthly; Completed uses Completed / Archived.
 
+**Titled card** (`FormGroup`): a `Card` with an `overline` title in `inkMuted` (a header for screen readers) and its fields below. The habit form and Settings (Preferences, Reminders, Year in review, Your data, About) use it; a card's own rows carry no second title.
+
 **Snackbar** (`Snackbar`): `surface`, 1dp `border`, `md` radius and the nav bar's lift; an `ink` message, a `primary` text action (Undo) and an `inkMuted` × to dismiss. It floats above the nav bar on tab screens and above the gesture area elsewhere. It hides after 5s, on × or on a swipe sideways or down; none of those runs the action. A screen shows one at a time: a new notice replaces the old one (and its Undo). A log that isn't allowed says so in it ("That day cannot be logged.").
 
 **Empty state** (`EmptyState`): a simple line drawing in token colours (an open journal page for Home, a small shelf for Completed) with a line of copy, in both themes.

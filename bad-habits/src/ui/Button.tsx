@@ -6,6 +6,8 @@ import { Touchable } from './Touchable';
 /** Text button. `danger` is for destructive actions only. */
 export function Button(p: {
   label: string;
+  /** What a screen reader says when it must differ from the visible `label`. */
+  accessibilityLabel?: string;
   onPress(): void;
   tone?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
@@ -18,7 +20,7 @@ export function Button(p: {
   return (
     <Touchable
       accessibilityRole="button"
-      accessibilityLabel={p.label}
+      accessibilityLabel={p.accessibilityLabel ?? p.label}
       accessibilityState={{ disabled: !!p.disabled }}
       disabled={p.disabled}
       onPress={p.onPress}
