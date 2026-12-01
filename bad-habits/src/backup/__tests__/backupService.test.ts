@@ -114,13 +114,13 @@ it('saves a safety copy before replacing, and it can be restored', async () => {
   expect(repo.loadAll().map((b) => b.habit.id)).toEqual(['other']);
   expect(repo.getSetting('settings.currency')).toBe('USD');
 
-  const prev = await previousData();
+  const prev = await previousData(repo);
   expect(prev?.exportedAt).toBe(now.toISOString());
   await applyBackup(repo, prev!.file, now);
   expect(repo.loadAll().map((b) => b.habit.id)).toEqual(['read']);
   expect(repo.getSetting('settings.currency')).toBe('EUR');
   // Restoring in turn kept the data it replaced.
-  const again = await previousData();
+  const again = await previousData(repo);
   expect(again?.file.data.habits.map((h) => h.id)).toEqual(['other']);
 });
 
@@ -163,12 +163,12 @@ it('writes the safety copy in full before it takes the place of the old one', as
 });
 
 it('has no previous data before the first import', async () => {
-  expect(await previousData()).toBeNull();
+  expect(await previousData(repo)).toBeNull();
 });
 
 it('has no previous data when the safety copy is damaged', async () => {
   mockFs.files.set(SAFETY_URI, 'not json');
-  expect(await previousData()).toBeNull();
+  expect(await previousData(repo)).toBeNull();
 });
 
 const fileOf = (id: string): BackupFile => snapshot(repoWith(id), now);
@@ -180,7 +180,7 @@ const addHabit = (id: string): void =>
   );
 const habitIds = (): string[] => repo.loadAll().map((b) => b.habit.id);
 const copyIds = async (): Promise<string[] | undefined> =>
-  (await previousData())?.file.data.habits.map((h) => h.id);
+  (await previousData(repo))?.file.data.habits.map((h) => h.id);
 
 it('the empty backup is a valid file with nothing in it', () => {
   const file = emptyBackup(now);
@@ -222,7 +222,7 @@ describe('the safety copy and mockup data', () => {
     expect(habitIds()).toEqual([]);
     expect(await copyIds()).toEqual(['read']);
 
-    const copy = await previousData();
+    const copy = await previousData(repo);
     await applyBackup(repo, copy!.file, now, { restoringPrevious: true });
     expect(habitIds()).toEqual(['read']);
     expect(repo.getSetting('settings.currency')).toBe('EUR');
@@ -259,7 +259,7 @@ describe('the safety copy and mockup data', () => {
   it('restoring previous over mixed data keeps the copy', async () => {
     await mixWithCopy();
     const text = mockFs.files.get(SAFETY_URI);
-    const copy = await previousData();
+    const copy = await previousData(repo);
 
     expect(await applyBackup(repo, copy!.file, now, { restoringPrevious: true })).toEqual({
       savedPrevious: false,
@@ -271,7 +271,7 @@ describe('the safety copy and mockup data', () => {
 
   it('restoring previous over real data still saves it', async () => {
     await applyBackup(repo, other, now);
-    const copy = await previousData();
+    const copy = await previousData(repo);
 
     expect(await applyBackup(repo, copy!.file, now, { restoringPrevious: true })).toEqual({
       savedPrevious: true,
@@ -365,18 +365,16 @@ describe.each([
     expect(await applyBackup(repo, file(), now)).toEqual({ savedPrevious: true });
   });
 
-  it.each(['write', 'move'] as const)(
-    'an entry logged during the %s of the copy is in it',
-    async (method) => {
-      const original = File.prototype[method] as (...args: unknown[]) => unknown;
-      const spy = jest.spyOn(File.prototype, method) as unknown as jest.SpyInstance;
-      spy.mockImplementationOnce(async function (this: File, ...args: unknown[]) {
-        await original.apply(this, args);
-        repo.addLog({ ...makeLog('2026-11-03', 7, 'read'), id: 'late' });
-      });
-      await applyBackup(repo, file(), now);
-      spy.mockRestore();
-      expect((await previousData())?.file.data.logs.map((l) => l.id)).toContain('late');
-    },
-  );
+  // The move comes after the replace: nothing is awaited between the last write and the replace.
+  it('an entry logged during the write of the copy is in it', async () => {
+    const original = File.prototype.write as (...args: unknown[]) => unknown;
+    const spy = jest.spyOn(File.prototype, 'write') as unknown as jest.SpyInstance;
+    spy.mockImplementationOnce(async function (this: File, ...args: unknown[]) {
+      await original.apply(this, args);
+      repo.addLog({ ...makeLog('2026-11-03', 7, 'read'), id: 'late' });
+    });
+    await applyBackup(repo, file(), now);
+    spy.mockRestore();
+    expect((await previousData(repo))?.file.data.logs.map((l) => l.id)).toContain('late');
+  });
 });

@@ -17,16 +17,18 @@ import { dataKind } from './mockIds';
 export const SAFETY_COPY_NAME = 'previous-data.json';
 
 /**
- * Set from just before a replacement touches the copies until it commits. `replaceAll` clears every
+ * Set from before a replacement writes the next copy until it commits. `replaceAll` clears every
  * setting that isn't a device key in its own transaction, so it must not become a device key: being
  * cleared is what says that the replace happened. Backups never hold it.
  */
 export const COPY_PENDING_KEY = 'backup.copyPending';
 
-const safetyCopy = (): File => new File(Paths.document, SAFETY_COPY_NAME);
-/** Where the older copy waits until the replace is done. */
-const oldCopy = (): File => new File(Paths.document, `${SAFETY_COPY_NAME}.old`);
-const draftCopy = (): File => new File(Paths.document, `${SAFETY_COPY_NAME}.tmp`);
+const mainCopy = (): File => new File(Paths.document, SAFETY_COPY_NAME);
+/** The copy of a replacement until it takes the main copy's place, after the commit. */
+const nextCopy = (): File => new File(Paths.document, 'previous-data.next.json');
+
+const isPending = (repo: Repository): boolean =>
+  repo.getSetting<boolean>(COPY_PENDING_KEY) === true;
 
 /** Writes the whole of the person's data to the cache and opens the share sheet for it. */
 export async function exportBackup(repo: Repository, now: Date): Promise<void> {
@@ -93,50 +95,34 @@ async function readCopy(file: File): Promise<SafetyCopy> {
   return { status: parsed.reason === 'invalid' ? 'damaged' : 'protected' };
 }
 
-/** The main copy, or the set-aside one when the main one is missing or damaged. */
-async function readSafetyCopy(): Promise<SafetyCopy> {
-  const main = await readCopy(safetyCopy());
-  if (isWhole(main)) return main;
-  const old = await readCopy(oldCopy());
-  return isWhole(old) ? old : main;
+/**
+ * The one copy that counts: the next copy once its replace is committed, until it has taken the
+ * main copy's place; otherwise the main copy. An uncommitted next copy is ignored, whole or not.
+ */
+async function readSafetyCopy(repo: Repository): Promise<SafetyCopy> {
+  if (!isPending(repo)) {
+    const next = await readCopy(nextCopy());
+    if (isWhole(next)) return next;
+  }
+  return readCopy(mainCopy());
 }
 
-/** Deletes a leftover. One that can't be deleted is left for the next replacement. */
-function discard(file: File): void {
-  try {
-    if (file.exists) file.delete();
-  } catch (e) {
-    console.warn('Could not delete a leftover of the safety copy.', e);
-  }
+/** Forgets a replacement that never committed. The mark stays if its next copy can't be deleted. */
+function dropNext(repo: Repository): void {
+  const next = nextCopy();
+  if (next.exists) next.delete();
+  if (isPending(repo)) repo.setSetting(COPY_PENDING_KEY, false);
 }
 
 /**
- * Leaves one copy where a replacement was cut short (the app was killed, or its put-back failed).
- * The set-aside copy goes back when that replacement never happened, or when the main copy is not
- * whole; otherwise it is stale and goes. Rejects when it can't, as a stale one must not stay.
+ * Finishes or forgets what an earlier replacement left, without changing which copy counts. After
+ * it there is no next copy and no mark; it rejects when it can't get there, as clearing the mark or
+ * writing another copy would then make the wrong one count.
  */
 async function settleCopies(repo: Repository): Promise<void> {
-  const pending = repo.getSetting<boolean>(COPY_PENDING_KEY) === true;
-  const old = oldCopy();
-  if (old.exists) {
-    const putBack =
-      isWhole(await readCopy(old)) && (pending || !isWhole(await readCopy(safetyCopy())));
-    if (putBack) await old.move(safetyCopy(), { overwrite: true });
-    else old.delete();
-  }
-  if (pending) repo.setSetting(COPY_PENDING_KEY, false);
-}
-
-/** Puts the copies back as a failed replacement found them. What it can't do is settled next time. */
-async function undoSave(repo: Repository, setsAside: boolean): Promise<void> {
-  try {
-    // Not pending: the replace was committed after all, so the new copy must stay.
-    if (repo.getSetting<boolean>(COPY_PENDING_KEY) !== true) return;
-    if (!setsAside && safetyCopy().exists) safetyCopy().delete();
-    await settleCopies(repo);
-  } catch (e) {
-    console.warn('Could not put the safety copy back yet.', e);
-  }
+  if (!isPending(repo) && isWhole(await readCopy(nextCopy()))) {
+    await nextCopy().move(mainCopy(), { overwrite: true });
+  } else dropNext(repo);
 }
 
 /**
@@ -158,17 +144,14 @@ let replacing = false;
 
 /**
  * Replaces all of the person's data with a backup. When the phone has habits of the person's own,
- * they are first saved as the safety copy: written in full as a draft, checked to be restorable,
- * and moved into place once the older copy is set aside. The older copy is deleted only after the
- * replace is done, and goes back if anything fails, so a failure changes neither the data nor the
- * copy. An empty phone and mockup data write no safety copy, so they never overwrite an earlier
- * useful one; `savedPrevious` says which happened. Mixed data rejects with ProtectedCopyError while
- * there is a copy, unless that copy is what is being restored. A call made while another runs
- * rejects with ReplacementRunningError: its copy would replace the one the first has just saved.
- *
- * If the app is killed after the new copy is in place but before the replace, both copies are kept:
- * the new one, equal to the data still on the phone, is the one read, and the next replacement puts
- * the older one back before it starts.
+ * they are first saved as the next safety copy, checked to be restorable, which takes the place of
+ * the older one only after the replace is committed. So a failure, or the app being killed, at any
+ * point before the commit changes neither the data nor the copy, and after it the new copy counts
+ * (see `readSafetyCopy`). An empty phone and mockup data write no safety copy, so they never
+ * overwrite an earlier useful one; `savedPrevious` says which happened. Mixed data rejects with
+ * ProtectedCopyError while there is a copy, unless that copy is what is being restored. A call made
+ * while another runs rejects with ReplacementRunningError: its copy would replace the one the first
+ * has just saved.
  */
 export async function applyBackup(
   repo: Repository,
@@ -178,16 +161,13 @@ export async function applyBackup(
 ): Promise<{ savedPrevious: boolean }> {
   if (replacing) throw new ReplacementRunningError();
   replacing = true;
-  let touched = false;
-  let setsAside = false;
+  let marked = false;
   try {
     await settleCopies(repo);
-    const copy = await readSafetyCopy().catch((error: unknown): Unreadable => ({
+    const copy = await readSafetyCopy(repo).catch((error: unknown): Unreadable => ({
       status: 'unreadable',
       error,
     }));
-    // A damaged copy is not worth keeping; one that could not be read may be.
-    setsAside = copy.status === 'unreadable' || isWhole(copy);
     let saved: string | null = null;
     // Data may change while the copy is written; it is saved until the copy holds it as it is now.
     // Nothing is awaited between the last check and the replace.
@@ -195,34 +175,47 @@ export async function applyBackup(
       const text = JSON.stringify(snapshot(repo, now));
       if (text === saved) break;
       if (!parseBackup(text).ok) throw new Error('The copy could not be restored; nothing changed');
-      await draftCopy().write(text);
-      if (saved === null) {
-        repo.setSetting(COPY_PENDING_KEY, true);
-        touched = true;
-        if (setsAside) await safetyCopy().move(oldCopy(), { overwrite: true });
-      }
-      await draftCopy().move(safetyCopy(), { overwrite: true });
+      if (!marked) repo.setSetting(COPY_PENDING_KEY, true);
+      marked = true;
+      await nextCopy().write(text);
       saved = text;
     }
     repo.replaceAll(file.data);
-    discard(oldCopy());
+    if (saved !== null) await promote();
     return { savedPrevious: saved !== null };
   } catch (error) {
-    if (touched) await undoSave(repo, setsAside);
+    if (marked) undoSave(repo);
     throw error;
   } finally {
-    discard(draftCopy());
     replacing = false;
   }
 }
 
-/**
- * The safety copy from the last replacement, or null when there is none or it can't be read. The
- * set-aside copy stands in when the main one is missing or damaged.
- */
-export async function previousData(): Promise<{ exportedAt: string; file: BackupFile } | null> {
+/** Until a failed promotion is finished, by the next replacement, the next copy is the one read. */
+async function promote(): Promise<void> {
   try {
-    const copy = await readSafetyCopy();
+    await nextCopy().move(mainCopy(), { overwrite: true });
+  } catch (e) {
+    console.warn('Could not move the safety copy into place yet.', e);
+  }
+}
+
+/** Leaves the copies as a failed replacement found them. What it can't do is settled next time. */
+function undoSave(repo: Repository): void {
+  try {
+    // Without the mark the replace was committed after all, so its copy must stay.
+    if (isPending(repo)) dropNext(repo);
+  } catch (e) {
+    console.warn('Could not drop the unused safety copy yet.', e);
+  }
+}
+
+/** The safety copy from the last replacement, or null when there is none or it can't be read. */
+export async function previousData(
+  repo: Repository,
+): Promise<{ exportedAt: string; file: BackupFile } | null> {
+  try {
+    const copy = await readSafetyCopy(repo);
     return copy.status === 'ok' ? { exportedAt: copy.file.exportedAt, file: copy.file } : null;
   } catch {
     return null;

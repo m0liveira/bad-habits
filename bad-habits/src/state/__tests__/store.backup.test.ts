@@ -47,6 +47,14 @@ describe('store.applyBackup', () => {
   });
 });
 
+it('store.previousData reads the copy of its own repository', async () => {
+  const repo = createFakeRepository();
+  const copy = { exportedAt: '2026-11-20T08:00:00.000Z', file: snapshot(repo, clock.now()) };
+  jest.mocked(service.previousData).mockResolvedValue(copy);
+  expect(await createAppStore(repo, clock).getState().previousData()).toBe(copy);
+  expect(service.previousData).toHaveBeenLastCalledWith(repo);
+});
+
 describe('store.deleteAllData', () => {
   const mockFs = jest.requireMock<{
     __mock: { files: Map<string, string>; failNextWrite(): void };

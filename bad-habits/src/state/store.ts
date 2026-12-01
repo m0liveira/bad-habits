@@ -23,7 +23,7 @@ import type {
   Revision,
   Weekday,
 } from '@/domain/types';
-import { applyBackup, exportBackup } from '@/backup/backupService';
+import { applyBackup, exportBackup, previousData } from '@/backup/backupService';
 import { emptyBackup, type BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
@@ -95,6 +95,8 @@ export interface AppState {
     file: BackupFile,
     opts?: { restoringPrevious?: boolean },
   ): Promise<{ savedPrevious: boolean }>;
+  /** The safety copy behind Restore previous data, or null when there is none to restore. */
+  previousData(): Promise<{ exportedAt: string; file: BackupFile } | null>;
   /** Deletes habits and history and resets the settings, through `applyBackup`. */
   deleteAllData(): Promise<{ savedPrevious: boolean }>;
 }
@@ -568,6 +570,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       exportBackup: () => exportBackup(repo, clock.now()),
+
+      previousData: () => previousData(repo),
 
       async applyBackup(file, opts) {
         const result = await applyBackup(repo, file, clock.now(), opts);

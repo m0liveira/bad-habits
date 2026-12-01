@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { previousData, pickBackup } from '@/backup/backupService';
+import { pickBackup } from '@/backup/backupService';
 import type { BackupFile } from '@/backup/backupFile';
 import { todayISO } from '@/lib/clock';
 import { formatISODate } from '@/lib/format';
@@ -31,6 +31,7 @@ export function BackupSection() {
   const { space } = useTheme();
   const exportBackup = useAppStore((s) => s.exportBackup);
   const applyBackup = useAppStore((s) => s.applyBackup);
+  const previousData = useAppStore((s) => s.previousData);
   // The safety copy is only written when the phone has habits; the copy must not promise one otherwise.
   const hasHabits = useAppStore((s) => Object.keys(s.bundles).length > 0);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -46,7 +47,7 @@ export function BackupSection() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [previousData]);
 
   /** Runs one export or import at a time; the buttons are off until it ends. */
   const guarded = async (action: () => Promise<void>) => {
