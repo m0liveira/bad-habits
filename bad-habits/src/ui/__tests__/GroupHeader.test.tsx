@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react-native';
-import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { renderWithProviders } from '../../../test/renderWithProviders';
 import { GroupHeader } from '../GroupHeader';
 
 describe('GroupHeader', () => {

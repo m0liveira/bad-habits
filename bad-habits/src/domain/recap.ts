@@ -1,17 +1,22 @@
 import {
   addDays,
   compareISO,
+  holdsRestart,
   initialStreak,
+  ladderFor,
   parseISO,
+  revisionInEffect,
   statusWindows,
   stepStreak,
   type HabitState,
   type PeriodSummary,
+  type StatusWindows,
 } from './engine';
-import type { Decision, Habit, ISODate, Kind, LogEntry, Measure, Period } from './types';
+import type { Decision, Habit, ISODate, Kind, LogEntry, Measure, Period, Revision } from './types';
 
 export interface RecapHabitInput {
   habit: Habit;
+  revisions: Revision[];
   logs: LogEntry[];
   decisions: Decision[];
   state: HabitState;
@@ -189,16 +194,41 @@ function strongestMonthOf(days: Set<ISODate>): Recap['strongestMonth'] {
   return best;
 }
 
+/** A habit's periods split by journey: a restart's period opens a new one. */
+function journeysOf(periods: PeriodSummary[], windows: StatusWindows): PeriodSummary[][] {
+  const journeys: PeriodSummary[][] = [];
+  for (const p of periods) {
+    if (journeys.length === 0 || holdsRestart(windows, p.range)) journeys.push([p]);
+    else journeys[journeys.length - 1].push(p);
+  }
+  return journeys;
+}
+
+/** The level `p` moved to, on the ladder it was judged on. */
+function levelReached(h: RecapHabitInput, p: PeriodSummary): number {
+  const ladder = ladderFor(
+    h.habit.kind,
+    h.habit.measure,
+    revisionInEffect(h.revisions, p.range.start),
+  );
+  if (p.event === 'level_up') return ladder[p.levelIndex + 1];
+  if (p.event === 'level_down') return ladder[p.levelIndex - 1];
+  return p.target;
+}
+
 /**
  * The target the habit stands at after `last`: a period's `target` is the level it was
  * judged on, before its own level change. The next period starts on the new level (on the
- * ladder then in effect); without one, the habit's final level.
+ * ladder then in effect); without one, the habit's final level. A restart's period already
+ * stands on the next journey, so `last` then answers for itself.
  */
-function targetAfter(state: HabitState, last: PeriodSummary): number {
-  const next = state.periods[state.periods.indexOf(last) + 1];
-  return next === undefined ? state.currentTarget : next.target;
+function targetAfter(h: RecapHabitInput, windows: StatusWindows, last: PeriodSummary): number {
+  const next = h.state.periods[h.state.periods.indexOf(last) + 1];
+  if (next === undefined) return h.state.currentTarget;
+  return holdsRestart(windows, next.range) ? levelReached(h, last) : next.target;
 }
 
+/** The single journey, of any habit, that climbed the most levels in the year. */
 function growthOf(
   sorted: RecapHabitInput[],
   periodsOf: Map<string, PeriodSummary[]>,
@@ -207,33 +237,36 @@ function growthOf(
   for (const h of sorted) {
     const { habit } = h;
     if (habit.kind === 'fixed') continue;
-    const periods = periodsOf.get(habit.id) ?? [];
-    const levels = levelUpsOf(periods);
-    if (levels === 0) continue;
-    const from = periods[0].target;
-    const to = targetAfter(h.state, periods[periods.length - 1]);
-    const change = from > 0 ? Math.abs(to - from) / from : 0;
-    if (
-      best &&
-      (levels < best.growth.levels || (levels === best.growth.levels && change <= best.change))
-    ) {
-      continue;
+    const windows = statusWindows(h.decisions);
+    // A restart drops back to the first level, so growth never runs across one.
+    for (const journey of journeysOf(periodsOf.get(habit.id) ?? [], windows)) {
+      const levels = levelUpsOf(journey);
+      if (levels === 0) continue;
+      const from = journey[0].target;
+      const to = targetAfter(h, windows, journey[journey.length - 1]);
+      const change = from > 0 ? Math.abs(to - from) / from : 0;
+      if (
+        best &&
+        (levels < best.growth.levels || (levels === best.growth.levels && change <= best.change))
+      ) {
+        continue;
+      }
+      best = {
+        change,
+        growth: {
+          habitId: habit.id,
+          name: habit.name,
+          kind: habit.kind,
+          measure: habit.measure,
+          unit: habit.unit,
+          unitOne: habit.unitOne,
+          period: habit.period,
+          levels,
+          from,
+          to,
+        },
+      };
     }
-    best = {
-      change,
-      growth: {
-        habitId: habit.id,
-        name: habit.name,
-        kind: habit.kind,
-        measure: habit.measure,
-        unit: habit.unit,
-        unitOne: habit.unitOne,
-        period: habit.period,
-        levels,
-        from,
-        to,
-      },
-    };
   }
   return best?.growth ?? null;
 }

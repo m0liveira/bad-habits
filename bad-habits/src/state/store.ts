@@ -18,9 +18,7 @@ import type {
   HabitStatus,
   ISODate,
   LogEntry,
-  Kind,
   Measure,
-  Period,
   Reminder,
   Revision,
   Weekday,
@@ -30,7 +28,7 @@ import type { BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
-import { CLOSED_GROUPS_KEY, groupKey } from './homeGroups';
+import { CLOSED_GROUPS_KEY, groupKey, yearGroupKey } from './homeGroups';
 import { ackKey, type Acknowledgement } from './acknowledgements';
 import { selectHabitState } from './selectors';
 
@@ -55,10 +53,10 @@ export interface AppState {
   settings: AppSettings;
   /** What has already been shown per habit, keyed by habit id. */
   acks: Record<string, Acknowledgement>;
-  /** Home groups the person closed (`groupKey`s). Device-local: never part of the settings or a backup. */
+  /** Home groups the person closed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
-  /** Closes the group on Home, or opens it when it is closed. */
-  toggleGroup(period: Period, kind: Kind): void;
+  /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
+  toggleGroup(key: string): void;
   init(): void;
   refreshToday(): void;
   createHabit(draft: HabitDraft): string;
@@ -66,6 +64,8 @@ export interface AppState {
   /** logEntry, editLog and restoreLog throw a RangeError unless the value is a positive integer within MAX_LOG_VALUE. */
   logEntry(habitId: string, value: number, date?: ISODate): LogEntry;
   editLog(habitId: string, logId: string, value: number): void;
+  /** Changes several entries or none: every value is checked first and the writes share one transaction. */
+  editLogs(habitId: string, edits: readonly { logId: string; value: number }[]): void;
   deleteLog(habitId: string, logId: string): LogEntry;
   restoreLog(entry: LogEntry): void;
   chooseLevelUp(habitId: string, newFinalGoalOrTotal: number): void;
@@ -74,7 +74,14 @@ export interface AppState {
   archive(habitId: string): void;
   restore(habitId: string): void;
   deleteHabit(habitId: string): void;
+  /** What the restart form starts from: the habit as it is, with the goal it ended with. */
   restartDraft(habitId: string): HabitDraft;
+  /**
+   * Starts a completed habit again as a new journey in the same habit: history and name are kept,
+   * the goal, the other editable fields and the reminder come from the draft. Throws, writing
+   * nothing, unless the habit is completed.
+   */
+  restartHabit(habitId: string, draft: HabitDraft): void;
   setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void;
   acknowledge(habitId: string, ack: Acknowledgement): void;
   /** Opens the share sheet with a backup of everything. */
@@ -128,11 +135,22 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         (a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom),
       );
 
-    /** Start of today's period, never earlier than the day the habit began. */
-    const currentPeriodStart = (habit: Habit): ISODate => {
-      const start = periodRangeFor(get().today, habit.period, habit.weekStart).start;
+    /** Start of the period holding `date`, never earlier than the day the habit began. */
+    const periodStart = (habit: Habit, date: ISODate): ISODate => {
+      const start = periodRangeFor(date, habit.period, habit.weekStart).start;
       return start < habit.createdOn ? habit.createdOn : start;
     };
+
+    const currentPeriodStart = (habit: Habit): ISODate => periodStart(habit, get().today);
+
+    /**
+     * The day a restart counts from: today, or the latest completion when the phone's clock was
+     * moved back before it. Decisions replay by date, so an earlier one would never end it.
+     */
+    const restartDay = (bundle: HabitBundle): ISODate =>
+      bundle.decisions
+        .filter((d) => d.type === 'completed')
+        .reduce((day, d) => (d.at > day ? d.at : day), get().today);
 
     /** Only a count habit keeps a unit, trimmed. */
     const unitFor = (measure: Measure, draft: HabitDraft): string | null =>
@@ -141,6 +159,15 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
     /** Only a count habit keeps a singular, trimmed; a blank one is left to the rule. */
     const unitOneFor = (measure: Measure, draft: HabitDraft): string | null =>
       measure === 'count' ? draft.unitOne.trim() || null : null;
+
+    /** What the form can change on an existing habit, besides its name. */
+    const metaFromDraft = (habit: Habit, draft: HabitDraft) => ({
+      icon: draft.icon,
+      unit: unitFor(habit.measure, draft),
+      unitOne: unitOneFor(habit.measure, draft),
+      why: draft.why.trim() || null,
+      identity: draft.identity.trim() || null,
+    });
 
     /** A switched-off reminder may hold a half-typed time; it is stored as the default instead. */
     const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
@@ -155,11 +182,12 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       habitId: string,
       type: DecisionType,
       payload: DecisionPayload = null,
+      at: ISODate = get().today,
     ): Decision => ({
       id: uuid(),
       habitId,
       type,
-      at: get().today,
+      at,
       payload,
       seq: bundleOf(habitId).decisions.reduce((max, d) => Math.max(max, d.seq), 0) + 1,
     });
@@ -178,9 +206,21 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       });
     };
 
-    /** Opens the habit's group on Home if it is closed. Call it after the habit write succeeded. */
-    const reopenGroupOf = (habit: Habit): void => {
-      const key = groupKey(habit.period, habit.kind);
+    /** Lets the habit's next finish be celebrated. Call it after the habit write succeeded. */
+    const forgetFinishSeen = (habitId: string): void => {
+      const ack = get().acks[habitId];
+      if (!ack?.finishSeen) return;
+      const next = { ...ack, finishSeen: false };
+      set((s) => ({ acks: { ...s.acks, [habitId]: next } }));
+      try {
+        repo.setSetting(ackKey(habitId), next);
+      } catch {
+        // Only a display nicety, as below: at worst the next finish is not shown by itself.
+      }
+    };
+
+    /** Opens a group if it is closed. Call it after the habit write succeeded. */
+    const reopenGroup = (key: string): void => {
       const closed = get().closedGroups;
       if (!closed.includes(key)) return;
       const next = closed.filter((k) => k !== key);
@@ -189,9 +229,16 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         repo.setSetting(CLOSED_GROUPS_KEY, next);
       } catch {
         // Only a display nicety: the habit is already saved, so a failed write must not fail the
-        // save (a retry would duplicate it). At worst the group is closed again after a restart.
+        // save (a retry would duplicate it). At worst the group is closed again at the next launch.
       }
     };
+
+    /** Opens the habit's group on Home. */
+    const reopenGroupOf = (habit: Habit): void => reopenGroup(groupKey(habit.period, habit.kind));
+
+    /** Opens the year on the Completed shelf that a habit put there today lands in. */
+    const reopenShelfYear = (tab: 'finished' | 'archived'): void =>
+      reopenGroup(yearGroupKey(tab, Number(get().today.slice(0, 4))));
 
     return {
       ready: false,
@@ -201,8 +248,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       acks: {},
       closedGroups: [],
 
-      toggleGroup(period, kind) {
-        const key = groupKey(period, kind);
+      toggleGroup(key) {
         const closed = get().closedGroups;
         const next = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
         repo.setSetting(CLOSED_GROUPS_KEY, next);
@@ -268,14 +314,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
 
       updateHabit(id, draft) {
         const bundle = bundleOf(id);
-        const patch = {
-          name: draft.name.trim(),
-          icon: draft.icon,
-          unit: unitFor(bundle.habit.measure, draft),
-          unitOne: unitOneFor(bundle.habit.measure, draft),
-          why: draft.why.trim() || null,
-          identity: draft.identity.trim() || null,
-        };
+        const patch = { name: draft.name.trim(), ...metaFromDraft(bundle.habit, draft) };
         const inEffect = revisionToday(bundle);
         const fields = draftToRevisionFields(draft);
         const now = selectHabitState(get(), id);
@@ -337,6 +376,23 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         putBundle({
           ...bundle,
           logs: bundle.logs.map((l) => (l.id === logId ? { ...l, value } : l)),
+        });
+      },
+
+      editLogs(habitId, edits) {
+        const bundle = bundleOf(habitId);
+        // Check every edit before the first write; the writes then share one transaction.
+        for (const { logId, value } of edits) {
+          assertLogValue(value, bundle.habit.measure);
+          if (!bundle.logs.some((l) => l.id === logId)) throw new Error(`Unknown log: ${logId}`);
+        }
+        repo.transaction(() => {
+          for (const { logId, value } of edits) repo.updateLog(logId, value);
+        });
+        const values = new Map(edits.map((e) => [e.logId, e.value]));
+        putBundle({
+          ...bundle,
+          logs: bundle.logs.map((l) => (values.has(l.id) ? { ...l, value: values.get(l.id)! } : l)),
         });
       },
 
@@ -403,8 +459,14 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         putBundle({ ...bundle, decisions: [...bundle.decisions, decision] });
       },
 
-      complete: (habitId) => setStatus(habitId, 'completed', 'completed'),
-      archive: (habitId) => setStatus(habitId, 'archived', 'archived'),
+      complete(habitId) {
+        setStatus(habitId, 'completed', 'completed');
+        reopenShelfYear('finished');
+      },
+      archive(habitId) {
+        setStatus(habitId, 'archived', 'archived');
+        reopenShelfYear('archived');
+      },
       restore(habitId) {
         setStatus(habitId, 'active', 'restored');
         reopenGroupOf(bundleOf(habitId).habit);
@@ -422,8 +484,10 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       },
 
       restartDraft(habitId) {
-        const { habit, revisions, reminder } = bundleOf(habitId);
-        const first = revisions[0];
+        const bundle = bundleOf(habitId);
+        const { habit, reminder } = bundle;
+        const last = revisionInEffect(bundle.revisions, restartDay(bundle));
+        // Without its startTarget: a restart begins at the start percent, not at a carried-over level.
         return {
           name: habit.name,
           icon: habit.icon,
@@ -434,13 +498,13 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           kind: habit.kind,
           measure: habit.measure,
           period: habit.period,
-          finalGoal: first.finalGoal ?? undefined,
-          startPercent: first.startPercent ?? DEFAULT_START_PERCENT,
-          baseline: first.baseline ?? undefined,
-          limit: first.limit ?? undefined,
-          target: first.target ?? undefined,
-          endless: first.endless,
-          finalTotal: first.finalTotal ?? undefined,
+          finalGoal: last.finalGoal ?? undefined,
+          startPercent: last.startPercent ?? DEFAULT_START_PERCENT,
+          baseline: last.baseline ?? undefined,
+          limit: last.limit ?? undefined,
+          target: last.target ?? undefined,
+          endless: last.endless,
+          finalTotal: last.finalTotal ?? undefined,
           reminder: reminder
             ? {
                 enabled: reminder.enabled,
@@ -450,6 +514,41 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
               }
             : emptyDraft.reminder,
         };
+      },
+
+      restartHabit(habitId, draft) {
+        // A resumed app may still hold yesterday; restart on the real today.
+        get().refreshToday();
+        const bundle = bundleOf(habitId);
+        const { habit } = bundle;
+        if (habit.status !== 'completed') throw new Error(`Not a completed habit: ${habitId}`);
+        const day = restartDay(bundle);
+        const decision = decisionOf(habitId, 'restored', null, day);
+        const revision: Revision = {
+          id: uuid(),
+          habitId,
+          effectiveFrom: periodStart(habit, day),
+          startTarget: null,
+          ...draftToRevisionFields(draft),
+        };
+        const patch = { status: 'active' as const, ...metaFromDraft(habit, draft) };
+        const reminder = reminderFromDraft(habitId, draft);
+        repo.transaction(() => {
+          repo.addDecision(decision);
+          repo.updateHabitMeta(habitId, patch);
+          repo.addRevision(revision);
+          repo.upsertReminder(reminder);
+        });
+        const restarted = { ...habit, ...patch };
+        putBundle({
+          ...bundle,
+          habit: restarted,
+          revisions: withRevision(bundle.revisions, revision),
+          decisions: [...bundle.decisions, decision],
+          reminder,
+        });
+        forgetFinishSeen(habitId);
+        reopenGroupOf(restarted);
       },
 
       setSetting(key, value) {

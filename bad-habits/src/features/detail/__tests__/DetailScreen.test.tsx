@@ -1,7 +1,9 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
+import { typography } from '@/theme/tokens';
 import { dailyLogs, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -215,7 +217,7 @@ describe('DetailScreen', () => {
     await fireEvent.press(screen.getByTestId('day-2026-11-26'));
     const [inline, inSheet] = screen.getAllByLabelText('Edit entry 6 min');
     await fireEvent.changeText(inSheet, '9');
-    await fireEvent(inSheet, 'blur');
+    await fireEvent.press(screen.getByText('Update'));
     expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
     const synced = screen.getAllByLabelText('Edit entry 9 min')[0];
     expect(synced).toBe(inline);
@@ -432,6 +434,80 @@ describe('DetailScreen', () => {
     expect(store.getState().bundles.read.logs).toEqual(logs);
   });
 
+  describe('one notice', () => {
+    const SLIP = `Logged. A slip is just information, not a failure. ${WHY}`;
+    const cutDownStore = (logs: LogEntry[] = []) =>
+      storeWith(
+        { kind: 'cut_down', measure: 'count' },
+        { finalGoal: null, startPercent: null, baseline: 9, limit: 0 },
+        logs,
+      );
+
+    it('the cut-down note still shows', async () => {
+      await renderWithProviders(<DetailScreen habitId="read" />, { store: cutDownStore() });
+      await fireEvent.press(screen.getByTestId('detail-log'));
+      expect(screen.getByText(SLIP)).toBeTruthy();
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(screen.queryByText('Undo')).toBeNull();
+    });
+
+    it('only one snackbar at a time: a deletion replaces the cut-down note', async () => {
+      const store = cutDownStore();
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      await fireEvent.press(screen.getByTestId('detail-log'));
+      const logged = store.getState().bundles.read.logs;
+      await fireEvent.press(screen.getByLabelText('Delete entry 1'));
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      expect(screen.queryByText(SLIP)).toBeNull();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(store.getState().bundles.read.logs).toEqual(logged);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('only one snackbar at a time: the cut-down note replaces a deletion', async () => {
+      jest.useFakeTimers();
+      try {
+        const store = cutDownStore([makeLog('2026-11-26', 4, 'read')]);
+        await renderWithProviders(<DetailScreen habitId="read" />, { store });
+        await fireEvent.press(screen.getByLabelText('Delete entry 4'));
+        await act(async () => jest.advanceTimersByTime(3000));
+        await fireEvent.press(screen.getByTestId('detail-log'));
+        expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+        expect(screen.getByText(SLIP)).toBeTruthy();
+        expect(screen.queryByText('Undo')).toBeNull();
+        // Its own 5 seconds, and the deletion does not come back after it.
+        await act(async () => jest.advanceTimersByTime(4900));
+        expect(screen.getByText(SLIP)).toBeTruthy();
+        await act(async () => jest.advanceTimersByTime(100));
+        expect(screen.queryByTestId('snackbar')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('a deletion after a note says and restores only its own entry', async () => {
+      const store = cutDownStore([makeLog('2026-11-26', 4, 'read')]);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      await fireEvent.press(screen.getByLabelText('Delete entry 4'));
+      await fireEvent.press(screen.getByTestId('detail-log'));
+      await fireEvent.press(screen.getByLabelText('Delete entry 1'));
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([1]);
+    });
+
+    it("a log that isn't allowed shows a kind message", async () => {
+      const store = storeWith({ createdOn: '2026-11-27' }, {});
+      await renderWithProviders(<DetailScreen habitId="read" openAmount />, { store });
+      await fireEvent.changeText(screen.getByLabelText('Minutes'), '10');
+      await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+      expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(store.getState().bundles.read.logs).toEqual([]);
+    });
+  });
+
   it('lists only the open period’s entries', async () => {
     const store = storeWith({ createdOn: '2026-11-20' }, {}, [
       makeLog('2026-11-25', 7),
@@ -634,13 +710,57 @@ describe('DetailScreen', () => {
         <DetailScreen habitId="read" readOnly={status !== 'active'} />,
         { store },
       );
-      await fireEvent.press(screen.getByLabelText('Share'));
+      await fireEvent.press(screen.getByLabelText('Share this habit'));
       expect(screen.getByTestId('share-qr')).toBeTruthy();
       expect(screen.getByLabelText('Send link')).toBeTruthy();
       await view.unmount();
     }
     const archived = storeWith({ status: 'archived' }, {});
     await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store: archived });
+    expect(screen.queryByLabelText('Share this habit')).toBeNull();
     expect(screen.queryByLabelText('Share')).toBeNull();
+  });
+
+  describe('total, share and edit', () => {
+    const logs = dailyLogs('2026-11-20', '2026-11-25', 6);
+
+    it('puts the total card before History and after Next level', async () => {
+      const store = storeWith({ createdOn: '2026-11-20' }, {}, logs);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      const text = JSON.stringify(screen.toJSON());
+      const order = ['Next level', 'Total', '36 min', 'since Nov 20', 'History'];
+      const at = order.map((s) => text.indexOf(`"${s}"`));
+      expect(at.every((i) => i >= 0)).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    });
+
+    it('hides the total at zero', async () => {
+      await renderWithProviders(<DetailScreen habitId="read" />, { store: storeWith({}, {}) });
+      expect(screen.queryByText('Total')).toBeNull();
+    });
+
+    it('shows the total on a completed habit too', async () => {
+      const store = storeWith({ createdOn: '2026-11-20', status: 'completed' }, {}, logs);
+      await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store });
+      expect(screen.getByText('Total')).toBeTruthy();
+      expect(screen.getByText('36 min')).toBeTruthy();
+    });
+
+    it('has Share as a card at the end and not in the header', async () => {
+      const store = storeWith({ createdOn: '2026-11-20' }, {}, logs);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      expect(screen.queryByLabelText('Share')).toBeNull();
+      const text = JSON.stringify(screen.toJSON());
+      expect(text.indexOf('"Share this habit"')).toBeGreaterThan(text.indexOf('"Streak 6 days"'));
+      await fireEvent.press(screen.getByLabelText('Share this habit'));
+      expect(screen.getByTestId('share-qr')).toBeTruthy();
+    });
+
+    it('draws Edit at the heading size', async () => {
+      await renderWithProviders(<DetailScreen habitId="read" />, { store: storeWith({}, {}) });
+      const style = StyleSheet.flatten(screen.getByText('Edit').props.style);
+      expect(typography.heading.fontSize).not.toBe(typography.label.fontSize);
+      expect(style.fontSize).toBe(typography.heading.fontSize);
+    });
   });
 });

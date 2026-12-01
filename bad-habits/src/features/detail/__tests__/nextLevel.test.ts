@@ -2,7 +2,13 @@ import { t } from 'i18next';
 import { evaluate } from '@/domain/engine';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import { initI18n } from '@/i18n';
-import { dailyLogs, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import {
+  dailyLogs,
+  makeDecision,
+  makeHabit,
+  makeLog,
+  makeRevision,
+} from '../../../../test/factories';
 import { nextLevelSentence } from '../nextLevel';
 
 initI18n();
@@ -138,6 +144,32 @@ describe('nextLevelSentence', () => {
     expect(nextLevelSentence(state, TODAY, t, 'EUR')).toBe(
       'Fresh start on this level. One good day gets you going.',
     );
+  });
+
+  describe('after a restart', () => {
+    /** Good Nov 1–9 and missed Nov 10, completed Nov 11, restarted on `restartedOn`. */
+    const restarted = (restartedOn: string, logs: LogEntry[] = []) =>
+      evaluate({
+        habit: makeHabit(),
+        revisions: [makeRevision()],
+        logs: [...dailyLogs('2026-11-01', '2026-11-09', 30), ...logs],
+        decisions: [makeDecision('completed', '2026-11-11'), makeDecision('restored', restartedOn)],
+        today: TODAY,
+      });
+
+    it('a miss from before the restart is not a used miss', () => {
+      expect(nextLevelSentence(restarted(TODAY), TODAY, t, 'EUR')).toBe(
+        "14 more good days and you move up to 12 min. Missing one day won't reset this.",
+      );
+    });
+
+    it('the first miss after the restart is a used miss, not a reset', () => {
+      const state = restarted('2026-11-24'); // the 24th is the warm-up, the 25th is missed
+      expect(state.consecutiveMisses).toBe(1);
+      expect(nextLevelSentence(state, TODAY, t, 'EUR')).toBe(
+        'Miss used, today counts. 14 more good days to 12 min.',
+      );
+    });
   });
 
   it('names the unit of a count habit', () => {

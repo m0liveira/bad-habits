@@ -7,14 +7,9 @@ import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { MAX_LOG_VALUE } from '@/domain/constants';
 import { revisionInEffect } from '@/domain/engine';
-import type { ISODate, LogEntry } from '@/domain/types';
-import {
-  deletedEntries,
-  holdDeleted,
-  restorable,
-  restoreEntries,
-  type DeletedEntry,
-} from '@/features/logging/restoreEntries';
+import type { ISODate } from '@/domain/types';
+import { holdDeleted } from '@/features/logging/restoreEntries';
+import { useDeletedNotice } from '@/features/logging/useDeletedNotice';
 import { useLogAction } from '@/features/logging/useLogAction';
 import { amountLabel, formatISODate } from '@/lib/format';
 import { LevelUpSheet } from '@/features/moments/LevelUpSheet';
@@ -37,9 +32,10 @@ import { DaySheet } from './DaySheet';
 import { Journey } from './Journey';
 import { NextLevelMeter } from './NextLevelMeter';
 import { PeriodBox } from './PeriodBox';
+import { ShareCard } from './ShareCard';
 import { StreakRow } from './StreakRow';
-
-let deleteSeq = 0;
+import { TotalCard } from './TotalCard';
+import { totalModel } from './totalModel';
 
 /**
  * The habit's story, top to bottom: header with why and identity, this period with its
@@ -55,29 +51,18 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
-  const bundles = useAppStore((s) => s.bundles);
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
   const store = useStoreApi();
   const [selectedDay, setSelectedDay] = useState<ISODate | null>(null);
   const [sharing, setSharing] = useState(false);
-  // Lives here, not in the sheet, so Undo survives the sheet closing.
-  const [deleted, setDeleted] = useState<{ id: number; entries: DeletedEntry[] } | null>(null);
-  // What Undo can no longer put back is let go of for good, so it never returns with a later change.
-  if (deleted) {
-    const left = restorable(bundles, deleted.entries);
-    if (left.length === 0) setDeleted(null);
-    else if (left.length < deleted.entries.length) setDeleted({ ...deleted, entries: left });
-  }
-  const onDeleted = (entries: LogEntry[]) => {
-    const next = deletedEntries(store, entries);
-    setDeleted((d) => ({
-      id: ++deleteSeq,
-      entries: holdDeleted(d?.entries ?? [], next, habit?.measure),
-    }));
-  };
+  // Lives here, not in the sheets, so it is the screen's one notice and Undo survives a sheet closing.
+  const { showNotice, onDeleted, noticeId, snackbar } = useDeletedNotice((held, next) =>
+    holdDeleted(held, next, habit?.measure),
+  );
   const { quickLog, logCount, openAmount, sheet } = useLogAction(p.habitId, undefined, {
     amountOpenInitially: p.openAmount === true && !p.readOnly,
+    onNotice: showNotice,
     onDeleted,
   });
   const model = useMemo(
@@ -86,6 +71,13 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
         ? toCardModel(habit, state, revisionInEffect(revisions, today), t, currency)
         : null,
     [habit, state, revisions, today, t, currency],
+  );
+  const total = useMemo(
+    () =>
+      habit && state && revisions && logs
+        ? totalModel({ habit, state, revisions, logs, currency, t, today })
+        : null,
+    [habit, state, revisions, logs, currency, t, today],
   );
   const range = state?.current?.range;
   const periodEntries = useMemo(
@@ -141,19 +133,6 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
                   {habit.name}
                 </SlidingText>
               </View>
-              {/* A finished habit is worth passing on; an archived one was set aside. */}
-              {habit.status === 'archived' ? null : (
-                <Touchable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('share.action')}
-                  onPress={() => setSharing(true)}
-                  style={{ alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Text color="primary" variant="label">
-                    {t('share.action')}
-                  </Text>
-                </Touchable>
-              )}
               {p.readOnly ? null : (
                 <Touchable
                   accessibilityRole="button"
@@ -161,7 +140,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
                   onPress={() => router.push(`/habit/${habit.id}/edit`)}
                   style={{ alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text color="primary" variant="label">
+                  <Text color="primary" variant="heading">
                     {t('detail.edit')}
                   </Text>
                 </Touchable>
@@ -230,6 +209,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
               unitOne={habit.unitOne}
             />
           )}
+          {total ? <TotalCard model={total} /> : null}
           <View>
             <SectionHeader title={t('detail.history')} />
             <Calendar
@@ -246,6 +226,8 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
             current={state.streak.current}
             best={state.streak.best}
           />
+          {/* A finished habit is worth passing on; an archived one was set aside. */}
+          {habit.status === 'archived' ? null : <ShareCard onPress={() => setSharing(true)} />}
         </KeyboardAwareScrollView>
       </ScrollFade>
       {habit.status === 'archived' ? null : (
@@ -261,17 +243,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
             onClose={() => setSelectedDay(null)}
             onDeleted={onDeleted}
           />
-          <Snackbar
-            key={deleted?.id}
-            message={t('day.entriesDeleted', { count: deleted?.entries.length ?? 1 })}
-            actionLabel={t('day.undo')}
-            visible={deleted !== null}
-            onAction={() => {
-              if (deleted) restoreEntries(store, deleted.entries);
-              setDeleted(null);
-            }}
-            onHide={() => setDeleted(null)}
-          />
+          <Snackbar key={noticeId} {...snackbar} />
         </>
       )}
     </Screen>

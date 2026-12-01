@@ -16,11 +16,14 @@ const WHEN_KEYS = {
   month: 'detail.whenMonth',
 } as const;
 
-/** Misses in a row at the end of the closed history; warm-up and skipped periods don't break it. */
+/**
+ * Misses in a row at the end of the current journey's closed periods, the ones the counter knows;
+ * warm-up and skipped periods don't break it.
+ */
 function trailingMisses(state: HabitState, today: ISODate): number {
   let misses = 0;
-  for (let i = state.periods.length - 1; i >= 0; i--) {
-    const p = state.periods[i];
+  for (let i = state.journeyPeriods.length - 1; i >= 0; i--) {
+    const p = state.journeyPeriods[i];
     if (p.range.end >= today) continue;
     if (p.result === 'good') break;
     if (p.result === 'miss') misses++;
@@ -47,7 +50,7 @@ export function nextLevelSentence(
   const misses = trailingMisses(s, today);
   const context = s.period === 'day' ? undefined : s.period;
   if (misses >= 2) {
-    const lastClosed = s.periods.filter((p) => p.range.end < today).at(-1);
+    const lastClosed = s.journeyPeriods.filter((p) => p.range.end < today).at(-1);
     if (lastClosed?.event === 'level_down') {
       return t('moments.levelDrop', {
         target: amount(s.currentTarget),

@@ -105,6 +105,30 @@ Phone checklist `docs/verification/feat-polish-today.md`.
 - **Restart: decided B. carries on the same habit.** It goes back to Today with the new goal set in the form, keeps all its history, leaves Completed; the name is locked in the form. Its streak and levels show the gap, like a restore from archive (the `restored` decision already exists; how restart is recorded — a `restored` decision plus a new revision — is settled in batch 4's detail, with engine tests for the gap). Over deleting it (loses history and shrinks past year reviews) and hiding it.
 - Finish screen: the "Stay at your limit" label and buttons move to the end of the page.
 
+### Batch 4 in detail (branch `feat/polish-detail`, approved 2026-12-01)
+
+Approaches: **a restart opens a new journey in the same habit (picked)**, recorded as the existing `restored` decision after a `completed` one plus a new revision; resuming exactly like an archive restore (already at the last level, would ask "what's next?" almost at once; an "until" total would already be reached); a new decision type (backups unreadable to older builds). No migration; `BACKUP_FORMAT` and `SHARE_VERSION` unchanged. This is the one engine rule change of the round.
+
+Restart
+- **Form:** name, kind, measure and period are locked; goal, start, reminder and the rest are editable. Saving puts the habit back on Today.
+- **Levels start over** at the form's start (the author's decision over continuing from the last level); an "until" total counts from the restart day. The completed stretch is a gap like an archived one, and the period of the restart is a warm-up. The current streak carries over the gap.
+- **Kept:** every log, best streak, level-ups and past year reviews. Finish, Completed and Detail's "Started" describe the latest journey.
+
+Detail
+- **Share** is its own card at the end of the page (not for archived habits); **Edit** is the size of the form's Save.
+- **Total card** before History, hidden at zero. Build up and fixed: the total of all logs, "since" the habit's first day ("1,500 min", "42 times" for yes/no). Cut down: what was avoided, the sum over closed, counted periods of max(0, the baseline in effect − the period's total), "compared with when you started" ("380 fewer cigarettes", "120 min less", "€900 not spent"). Warm-up and paused periods don't count.
+- **Day sheet:** a day with entries shows each in its own field with its bin and one **Update** button that saves all and closes; closing without it discards. A day without entries keeps one field and **Add entry**. Yes/no unchanged.
+- **Archive** asks first (non-destructive `ConfirmDialog`).
+
+Completed and finish
+- **Cards:** the whole card is the press target and ripples like Today's; Restart and Restore stay separate buttons.
+- **Years:** by the year completed or archived, newest first, collapsible like Today's groups and remembered on the phone.
+- **Finish:** the choices sit at the bottom of the screen; on a long page, after everything else.
+
+Leftovers: one snackbar at a time on Detail; a log that isn't allowed shows a kind message instead of failing silently.
+
+Phone checklist `docs/verification/feat-polish-detail.md`.
+
 **Batch 5: Settings, recap and dev**
 - Delete all data: a destructive button with `ConfirmDialog`.
 - Settings grouped into clearer sections.

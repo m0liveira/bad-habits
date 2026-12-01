@@ -8,6 +8,8 @@ import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { Field } from '@/ui/Field';
+import { ReadOnlyValue } from '@/ui/ReadOnlyValue';
 import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
 import { Text } from '@/ui/Text';
@@ -24,7 +26,10 @@ import { PreviewBox } from './PreviewBox';
 import { ReminderFields } from './ReminderFields';
 import { useHabitForm } from './useHabitForm';
 
-/** `shared` starts from a draft that came in by link and saves like `create`. */
+/**
+ * `shared` starts from a draft that came in by link and saves like `create`. `restart` starts a
+ * finished habit again: the same habit, so its name is locked too.
+ */
 export type HabitFormProps =
   | { mode: 'create' }
   | { mode: 'shared'; draft: HabitDraft }
@@ -45,6 +50,13 @@ export function HabitFormScreen(props: HabitFormProps) {
   return <HabitFormBody {...props} initial={initial} />;
 }
 
+const TITLES = {
+  create: 'form.createTitle',
+  shared: 'form.createTitle',
+  edit: 'form.editTitle',
+  restart: 'form.restartTitle',
+} as const;
+
 function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const { t } = useTranslation();
   const { space } = useTheme();
@@ -53,17 +65,20 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const currency = useAppStore((s) => s.settings.currency);
   const form = useHabitForm(props.initial);
   const { draft, errors } = form;
-  const editing = props.mode === 'edit';
+  const restarting = props.mode === 'restart';
   const habitId = props.mode === 'edit' ? props.habitId : null;
 
+  const leaveToHome = () => router.replace('/');
   // A link opened while the app was closed starts on this form with nothing behind it.
   const leave = () =>
-    props.mode === 'shared' && !router.canGoBack() ? router.replace('/') : router.back();
+    props.mode === 'shared' && !router.canGoBack() ? leaveToHome() : router.back();
 
   const errorText = useErrorText();
   const saved = useRef(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
+  const [archiveFailed, setArchiveFailed] = useState(false);
 
   const save = () => {
     if (saved.current) return;
@@ -74,7 +89,8 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
     saved.current = true;
     const actions = store.getState();
     try {
-      if (habitId) actions.updateHabit(habitId, draft);
+      if (props.mode === 'edit') actions.updateHabit(props.habitId, draft);
+      else if (props.mode === 'restart') actions.restartHabit(props.fromHabitId, draft);
       else actions.createHabit(draft);
     } catch {
       // Nothing was kept (the store only updates after the write), so Save can be tried again.
@@ -83,9 +99,27 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
       AccessibilityInfo.announceForAccessibility(t('form.saveFailed'));
       return;
     }
-    leave();
+    // A restarted habit is back on Today, no longer on the shelf the form was opened from.
+    if (restarting) leaveToHome();
+    else leave();
   };
-  const leaveToHome = () => router.replace('/');
+
+  const archived = useRef(false);
+  const archiveHabit = () => {
+    if (!habitId || archived.current) return;
+    archived.current = true;
+    setConfirmingArchive(false);
+    try {
+      store.getState().archive(habitId);
+    } catch {
+      // Nothing was kept, so Archive can be tried again.
+      archived.current = false;
+      setArchiveFailed(true);
+      AccessibilityInfo.announceForAccessibility(t('form.archiveFailed'));
+      return;
+    }
+    leaveToHome();
+  };
 
   const deleteHabit = () => {
     if (!habitId) return;
@@ -96,11 +130,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
 
   return (
     <Screen>
-      <FormHeader
-        title={t(editing ? 'form.editTitle' : 'form.createTitle')}
-        onCancel={leave}
-        onSave={save}
-      />
+      <FormHeader title={t(TITLES[props.mode])} onCancel={leave} onSave={save} />
       {/* Scrolls the focused field above the keyboard; Android's edge-to-edge window no longer
           resizes for it, so a plain ScrollView left fields hidden behind the keyboard. */}
       <ScrollFade bleed={space.xl}>
@@ -119,22 +149,37 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
               {t('form.saveFailed')}
             </Text>
           ) : null}
+          {archiveFailed ? (
+            <Text color="error" accessibilityLiveRegion="polite">
+              {t('form.archiveFailed')}
+            </Text>
+          ) : null}
           <FormGroup title={t('form.groupAbout')}>
             <IconPicker
               name={draft.name}
               value={draft.icon}
               onChange={(icon) => form.set('icon', icon)}
             />
-            <TextField
-              label={t('form.name')}
-              placeholder={t('form.namePlaceholder')}
-              value={draft.name}
-              onChangeText={(name) => form.set('name', name)}
-              onBlur={() => form.blur('name')}
-              maxLength={NAME_MAX_LENGTH + 10}
-              error={errorText(errors.name)}
-              required
-            />
+            {restarting ? (
+              <Field label={t('form.name')}>
+                <ReadOnlyValue
+                  label={t('form.name')}
+                  value={draft.name}
+                  note={t('form.nameReadOnly')}
+                />
+              </Field>
+            ) : (
+              <TextField
+                label={t('form.name')}
+                placeholder={t('form.namePlaceholder')}
+                value={draft.name}
+                onChangeText={(name) => form.set('name', name)}
+                onBlur={() => form.blur('name')}
+                maxLength={NAME_MAX_LENGTH + 10}
+                error={errorText(errors.name)}
+                required
+              />
+            )}
             <TextField
               label={t('form.why')}
               placeholder={t('form.whyPlaceholder')}
@@ -147,7 +192,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
           <FormGroup title={t('form.groupGoal')}>
             <KindMeasurePeriod
               draft={draft}
-              readOnly={editing}
+              readOnly={habitId !== null || restarting}
               set={form.set}
               afterMeasure={
                 draft.measure === 'count' ? (
@@ -201,15 +246,12 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
               onBlurTime={() => form.blur('reminder.time')}
             />
           </FormGroup>
-          {editing && habitId ? (
+          {habitId ? (
             <View style={{ gap: space.md }}>
               <Button
                 label={t('form.archive')}
                 tone="secondary"
-                onPress={() => {
-                  store.getState().archive(habitId);
-                  leaveToHome();
-                }}
+                onPress={() => setConfirmingArchive(true)}
               />
               <Button
                 label={t('common.delete')}
@@ -220,6 +262,15 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
           ) : null}
         </KeyboardAwareScrollView>
       </ScrollFade>
+      <ConfirmDialog
+        open={confirmingArchive}
+        title={t('form.archiveTitle')}
+        body={t('form.archiveBody')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('form.archive')}
+        onCancel={() => setConfirmingArchive(false)}
+        onConfirm={archiveHabit}
+      />
       <ConfirmDialog
         open={confirmingDelete}
         title={t('form.deleteTitle')}

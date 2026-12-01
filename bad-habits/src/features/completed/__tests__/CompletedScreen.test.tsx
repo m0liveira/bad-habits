@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
@@ -75,7 +75,7 @@ describe('CompletedScreen', () => {
 
   it('opens the habit and restarts it', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
-    await fireEvent.press(screen.getByRole('button', { name: 'Read' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Read, / }));
     expect(mockPush).toHaveBeenLastCalledWith('/habit/read');
     await fireEvent.press(screen.getByText('Restart'));
     expect(mockPush).toHaveBeenLastCalledWith({
@@ -132,6 +132,120 @@ describe('CompletedScreen', () => {
   it('shows the shelf when nothing is finished', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ archived: true }) });
     expect(screen.getByText('Finished habits will rest here.')).toBeTruthy();
+  });
+
+  it('the whole card opens the habit and Restart is a separate button', async () => {
+    await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
+    const card = screen.getByTestId('completed-card-read');
+    expect(card).toHaveAccessibleName(
+      'Read, 6 → 30 min · Nov 5 – Jan 27 · 84 days, To be someone who reads',
+    );
+    // VoiceOver hides the children of an accessible element: the button must not be one of them.
+    expect(within(card).queryByRole('button', { name: 'Restart' })).toBeNull();
+    await fireEvent.press(card);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenLastCalledWith('/habit/read');
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Restart' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/habit/new',
+      params: { restartFrom: 'read' },
+    });
+  });
+
+  it('the whole archived card opens the habit and Restore is a separate button', async () => {
+    await renderWithProviders(<CompletedScreen />, { store: storeWith({ archived: true }) });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
+    const card = screen.getByTestId('completed-card-gym');
+    expect(card).toHaveAccessibleName('Gym');
+    expect(within(card).queryByRole('button', { name: 'Restore' })).toBeNull();
+    await fireEvent.press(card);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenLastCalledWith('/habit/gym');
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('completed-card-gym')).toBeNull();
+  });
+
+  describe('years', () => {
+    function repoWithYears(): Repo {
+      const repo = createFakeRepository();
+      seedFinished(repo, {
+        habit: { id: 'a', name: 'Alpha', createdOn: '2026-11-05' },
+        revision: { effectiveFrom: '2026-11-05' },
+        completedOn: '2027-01-10',
+      });
+      seedFinished(repo, {
+        habit: { id: 'b', name: 'Beta', createdOn: '2026-11-05' },
+        revision: { effectiveFrom: '2026-11-05', habitId: 'b', id: 'rev-b' },
+        completedOn: '2027-02-10',
+      });
+      seedFinished(repo, {
+        habit: { id: 'c', name: 'Gamma', createdOn: '2025-03-05' },
+        revision: { effectiveFrom: '2025-03-05', habitId: 'c', id: 'rev-c' },
+        completedOn: '2026-05-10',
+      });
+      return repo;
+    }
+    const storeOn = (repo: Repo): StoreApi<AppState> => {
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      return store;
+    };
+
+    it('years are headings that close and open', async () => {
+      await renderWithProviders(<CompletedScreen />, { store: storeOn(repoWithYears()) });
+      const year = screen.getByRole('button', { name: '2027, 2 habits' });
+      expect(year.props.accessibilityState.expanded).toBe(true);
+      expect(screen.getByRole('button', { name: '2026, 1 habit' })).toBeTruthy();
+      expect(screen.getByText('Beta')).toBeTruthy();
+      await fireEvent.press(year);
+      expect(screen.queryByText('Beta')).toBeNull();
+      expect(screen.getByText('Gamma')).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: '2027, 2 habits' }).props.accessibilityState.expanded,
+      ).toBe(false);
+      await fireEvent.press(screen.getByRole('button', { name: '2027, 2 habits' }));
+      expect(screen.getByText('Beta')).toBeTruthy();
+    });
+
+    it('a closed year is remembered', async () => {
+      const repo = repoWithYears();
+      const first = await renderWithProviders(<CompletedScreen />, { store: storeOn(repo) });
+      await fireEvent.press(screen.getByRole('button', { name: '2027, 2 habits' }));
+      await first.unmount();
+      await renderWithProviders(<CompletedScreen />, { store: storeOn(repo) });
+      expect(screen.queryByText('Beta')).toBeNull();
+      expect(screen.getByText('Gamma')).toBeTruthy();
+    });
+
+    it('each tab keeps its own', async () => {
+      const repo = repoWithYears();
+      repo.createHabit(
+        makeHabit({ id: 'z', name: 'Zed', status: 'archived', createdOn: '2027-01-02' }),
+        makeRevision({ id: 'rev-z', habitId: 'z' }),
+        null,
+      );
+      await renderWithProviders(<CompletedScreen />, { store: storeOn(repo) });
+      await fireEvent.press(screen.getByRole('button', { name: '2027, 2 habits' }));
+      await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
+      expect(screen.getByText('Zed')).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: '2027, 1 habit' }).props.accessibilityState.expanded,
+      ).toBe(true);
+    });
+
+    it('all years closed keeps the headings', async () => {
+      await renderWithProviders(<CompletedScreen />, { store: storeOn(repoWithYears()) });
+      await fireEvent.press(screen.getByRole('button', { name: '2027, 2 habits' }));
+      await fireEvent.press(screen.getByRole('button', { name: '2026, 1 habit' }));
+      expect(screen.getByRole('button', { name: '2027, 2 habits' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: '2026, 1 habit' })).toBeTruthy();
+      expect(screen.queryByText('Alpha')).toBeNull();
+      expect(screen.queryByText('Gamma')).toBeNull();
+    });
   });
 
   describe('journey text', () => {

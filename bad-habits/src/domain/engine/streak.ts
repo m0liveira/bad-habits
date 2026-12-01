@@ -23,10 +23,12 @@ export function stepStreak(s: StreakState, result: PeriodResult): StreakState {
   return s;
 }
 
-export function cumulativeTotal(logs: LogEntry[], upTo: ISODate): number {
+/** The sum of the logs dated up to `upTo`, from `from` on when given (both included). */
+export function cumulativeTotal(logs: LogEntry[], upTo: ISODate, from?: ISODate): number {
   let total = 0;
   for (const log of logs) {
-    if (compareISO(log.date, upTo) <= 0) total += log.value;
+    const started = from === undefined || compareISO(log.date, from) >= 0;
+    if (started && compareISO(log.date, upTo) <= 0) total += log.value;
   }
   return total;
 }

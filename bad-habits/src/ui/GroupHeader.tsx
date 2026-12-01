@@ -8,8 +8,8 @@ import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 
 /**
- * A kind heading on Home that opens and closes its group. Looks like `SectionHeader`, with a
- * chevron beside the title that points down when open and right when closed.
+ * A heading that opens and closes its group: a kind on Home, a year on Completed. Looks like
+ * `SectionHeader`, with a chevron beside the title that points down when open and right when closed.
  */
 export function GroupHeader(p: {
   title: string;

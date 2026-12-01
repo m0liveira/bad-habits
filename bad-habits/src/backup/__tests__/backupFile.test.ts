@@ -1,6 +1,8 @@
 /** @jest-environment node */
 import { createRepository, type Repository } from '@/data/repository';
 import type { Reminder } from '@/domain/types';
+import { selectHabitState } from '@/state/selectors';
+import { createAppStore } from '@/state/store';
 import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { createTestDb } from '../../../test/testDb';
 import { MAX_LOG_VALUE } from '@/domain/constants';
@@ -136,6 +138,32 @@ describe('round trip', () => {
     expect(target.getSetting('settings.eveningCheck')).toEqual({ enabled: false, time: '20:00' });
     expect(target.getSetting('ack.read')).toEqual(source.getSetting('ack.read'));
     expect(target.getSetting('notifications.handled')).toBeUndefined();
+  });
+
+  it('a restarted habit exports and imports unchanged', () => {
+    let day = '2026-11-25T09:00:00';
+    const store = createAppStore(source, { now: () => new Date(day) });
+    store.getState().init();
+    store.getState().complete('read');
+    day = '2026-11-29T09:00:00';
+    store.getState().restartHabit('read', store.getState().restartDraft('read'));
+
+    const parsed = fileOf(JSON.stringify(snapshot(source, exportedAt)));
+    expect(parsed.format).toBe(1);
+    target.replaceAll(parsed.data);
+    expect(target.loadAll()).toEqual(source.loadAll());
+    const [read] = target.loadAll();
+    expect(read.habit.status).toBe('active');
+    expect(read.decisions.map((d) => [d.type, d.at])).toEqual([
+      ['level_up_goal', '2026-11-20'],
+      ['completed', '2026-11-25'],
+      ['restored', '2026-11-29'],
+    ]);
+    const imported = createAppStore(target, { now: () => new Date(day) });
+    imported.getState().init();
+    expect(selectHabitState(imported.getState(), 'read')).toEqual(
+      selectHabitState(store.getState(), 'read'),
+    );
   });
 
   it('exports unitOne', () => {

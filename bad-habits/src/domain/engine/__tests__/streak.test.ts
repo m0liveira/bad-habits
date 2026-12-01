@@ -56,6 +56,17 @@ describe('cumulativeTotal', () => {
     expect(cumulativeTotal(logs, '2026-03-02')).toBe(300);
     expect(cumulativeTotal(logs, '2026-02-28')).toBe(0);
   });
+
+  it('leaves out logs dated before the start date, which itself counts', () => {
+    const logs = [
+      makeLog('2026-03-01', 100),
+      makeLog('2026-03-02', 200),
+      makeLog('2026-03-03', 400),
+    ];
+    expect(cumulativeTotal(logs, '2026-03-03', '2026-03-02')).toBe(600);
+    expect(cumulativeTotal(logs, '2026-03-02', '2026-03-02')).toBe(200);
+    expect(cumulativeTotal(logs, '2026-03-03', '2026-03-04')).toBe(0);
+  });
 });
 
 describe('periodsLeft', () => {

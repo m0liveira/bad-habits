@@ -11,6 +11,7 @@ import {
   selectHomeSections,
 } from '../selectors';
 import { getAck } from '../acknowledgements';
+import { groupKey, yearGroupKey } from '../homeGroups';
 
 function makeClock(iso: string): Clock & { set(iso: string): void } {
   let current = new Date(iso);
@@ -186,7 +187,7 @@ describe('app store', () => {
     it('remembers closed groups across a restart', () => {
       const { repo, store } = setup();
       expect(store.getState().closedGroups).toEqual([]);
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       expect(store.getState().closedGroups).toEqual(['day:build_up']);
       const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
       next.getState().init();
@@ -195,8 +196,8 @@ describe('app store', () => {
 
     it('toggling again opens it', () => {
       const { store } = setup();
-      store.getState().toggleGroup('week', 'fixed');
-      store.getState().toggleGroup('week', 'fixed');
+      store.getState().toggleGroup('week:fixed');
+      store.getState().toggleGroup('week:fixed');
       expect(store.getState().closedGroups).toEqual([]);
     });
 
@@ -209,15 +210,15 @@ describe('app store', () => {
 
     it('keeps closed groups through an init after a backup import', () => {
       const { store } = setup();
-      store.getState().toggleGroup('day', 'fixed');
+      store.getState().toggleGroup('day:fixed');
       store.getState().init();
       expect(store.getState().closedGroups).toEqual(['day:fixed']);
     });
 
     it('a new habit opens its group and leaves the other closed groups closed', () => {
       const { repo, store } = setup();
-      store.getState().toggleGroup('day', 'build_up');
-      store.getState().toggleGroup('week', 'build_up');
+      store.getState().toggleGroup('day:build_up');
+      store.getState().toggleGroup('week:build_up');
       store.getState().createHabit(read30);
       expect(store.getState().closedGroups).toEqual(['week:build_up']);
       expect(repo.getSetting('home.closedGroups')).toEqual(['week:build_up']);
@@ -227,8 +228,8 @@ describe('app store', () => {
       const { repo, store } = setup();
       const id = store.getState().createHabit(read30);
       store.getState().archive(id);
-      store.getState().toggleGroup('day', 'build_up');
-      store.getState().toggleGroup('day', 'fixed');
+      store.getState().toggleGroup('day:build_up');
+      store.getState().toggleGroup('day:fixed');
       store.getState().restore(id);
       expect(store.getState().closedGroups).toEqual(['day:fixed']);
       expect(repo.getSetting('home.closedGroups')).toEqual(['day:fixed']);
@@ -245,7 +246,7 @@ describe('app store', () => {
 
     it('a new habit is kept and its group opens even when remembering the group fails', () => {
       const { repo, store } = setup();
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       failingGroupsWrite(repo);
       const id = store.getState().createHabit(read30);
       expect(Object.keys(store.getState().bundles)).toEqual([id]);
@@ -257,7 +258,7 @@ describe('app store', () => {
       const { repo, store } = setup();
       const id = store.getState().createHabit(read30);
       store.getState().archive(id);
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       failingGroupsWrite(repo);
       store.getState().restore(id);
       const bundle = store.getState().bundles[id];
@@ -270,12 +271,53 @@ describe('app store', () => {
       const { repo, store } = setup();
       const id = store.getState().createHabit(read30);
       store.getState().archive(id);
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       repo.updateHabitMeta = () => {
         throw new Error('disk full');
       };
       expect(() => store.getState().restore(id)).toThrow('disk full');
       expect(store.getState().closedGroups).toEqual(['day:build_up']);
+    });
+
+    describe.each([
+      ['complete', 'completed', 'finished', 'archived'],
+      ['archive', 'archived', 'archived', 'finished'],
+    ] as const)('%s', (action, status, tab, otherTab) => {
+      const year = yearGroupKey(tab, 2026);
+
+      it('opens its year on the shelf and leaves every other group closed', () => {
+        const { repo, store } = setup();
+        const id = store.getState().createHabit(read30);
+        const others = ['day:build_up', yearGroupKey(otherTab, 2026), yearGroupKey(tab, 2025)];
+        [year, ...others].forEach((key) => store.getState().toggleGroup(key));
+        store.getState()[action](id);
+        expect(store.getState().closedGroups).toEqual(others);
+        expect(repo.getSetting('home.closedGroups')).toEqual(others);
+      });
+
+      it('is kept and its year opens even when remembering the year fails', () => {
+        const { repo, store } = setup();
+        const id = store.getState().createHabit(read30);
+        store.getState().toggleGroup(year);
+        failingGroupsWrite(repo);
+        store.getState()[action](id);
+        const bundle = store.getState().bundles[id];
+        expect(bundle.habit.status).toBe(status);
+        expect(bundle.decisions.map((d) => d.type)).toEqual([status]);
+        expect(repo.loadAll()).toEqual([bundle]);
+        expect(store.getState().closedGroups).toEqual([]);
+      });
+
+      it('leaves its year closed when it fails', () => {
+        const { repo, store } = setup();
+        const id = store.getState().createHabit(read30);
+        store.getState().toggleGroup(year);
+        repo.updateHabitMeta = () => {
+          throw new Error('disk full');
+        };
+        expect(() => store.getState()[action](id)).toThrow('disk full');
+        expect(store.getState().closedGroups).toEqual([year]);
+      });
     });
   });
 
@@ -381,6 +423,241 @@ describe('app store', () => {
     });
   });
 
+  describe('restartHabit', () => {
+    /** Read, logged Nov 1–16 (one level up, 6 → 12) and completed on Tuesday the 17th. */
+    function completed(draft: HabitDraft = read30) {
+      const s = setup('2026-11-01T09:00:00');
+      const id = s.store.getState().createHabit(draft);
+      for (let day = 1; day <= 16; day++) {
+        s.clock.set(`2026-11-${String(day).padStart(2, '0')}T09:00:00`);
+        s.store.getState().logEntry(id, 30);
+      }
+      s.clock.set('2026-11-17T09:00:00');
+      s.store.getState().refreshToday();
+      s.store.getState().complete(id);
+      return { ...s, id };
+    }
+
+    const goTo = (s: ReturnType<typeof setup>, day: string) => {
+      s.clock.set(`${day}T09:00:00`);
+      s.store.getState().refreshToday();
+    };
+
+    it('restart carries on the same habit', () => {
+      const s = completed();
+      const { store, repo, id } = s;
+      const before = store.getState().bundles[id];
+      expect(selectHabitState(store.getState(), id).levelIndex).toBe(1);
+      const bestStreak = selectHabitState(store.getState(), id).streak.best;
+      expect(bestStreak).toBeGreaterThan(10);
+      goTo(s, '2026-11-20');
+      store.getState().restartHabit(id, {
+        ...read30,
+        finalGoal: 50,
+        icon: 'dumbbell',
+        why: ' Calm ',
+        identity: 'I am someone who reads',
+        reminder: { enabled: true, time: '07:30', daysMask: 0b0111110, whenWhere: 'desk' },
+      });
+
+      expect(Object.keys(store.getState().bundles)).toEqual([id]);
+      const bundle = store.getState().bundles[id];
+      expect(repo.loadAll()).toEqual([bundle]);
+      expect(bundle.habit).toEqual({
+        ...before.habit,
+        status: 'active',
+        icon: 'dumbbell',
+        why: 'Calm',
+        identity: 'I am someone who reads',
+      });
+      expect(bundle.logs).toEqual(before.logs);
+      expect(bundle.decisions.slice(0, -1)).toEqual(before.decisions);
+      expect(bundle.decisions.at(-1)).toMatchObject({
+        type: 'restored',
+        at: '2026-11-20',
+        payload: null,
+        seq: 2,
+      });
+      expect(bundle.revisions.map((r) => [r.effectiveFrom, r.finalGoal, r.startTarget])).toEqual([
+        ['2026-11-01', 30, null],
+        ['2026-11-20', 50, null],
+      ]);
+      expect(bundle.reminder).toMatchObject({ enabled: true, time: '07:30', whenWhere: 'desk' });
+      const state = selectHabitState(store.getState(), id);
+      expect(state).toMatchObject({ levelIndex: 0, currentTarget: 10, startedOn: '2026-11-20' });
+      expect(state.current).not.toBeNull();
+      expect(state.streak.best).toBe(bestStreak);
+      expect(selectCompleted(store.getState())).toEqual([]);
+      expect(selectHomeSections(store.getState()).day).toEqual([id]);
+    });
+
+    it('keeps the name whatever the draft says', () => {
+      const { store, repo, id } = completed();
+      store.getState().restartHabit(id, { ...read30, name: 'Something else' });
+      expect(store.getState().bundles[id].habit.name).toBe('Read');
+      expect(repo.loadAll()[0].habit.name).toBe('Read');
+    });
+
+    it('keeps the unit of a count habit, trimmed, as an edit does', () => {
+      const count = { ...read30, measure: 'count' as const, unit: 'pages', unitOne: 'page' };
+      const { store, id } = completed(count);
+      store.getState().restartHabit(id, { ...count, unit: ' sheets ', unitOne: ' ' });
+      expect(store.getState().bundles[id].habit).toMatchObject({ unit: 'sheets', unitOne: null });
+    });
+
+    it('refuses a habit that is not completed', () => {
+      const { store, repo, id } = completed();
+      store.getState().restartHabit(id, read30);
+      const refused = () => {
+        const before = repo.loadAll();
+        expect(() => store.getState().restartHabit(id, read30)).toThrow();
+        expect(repo.loadAll()).toEqual(before);
+      };
+      refused(); // Already restarted.
+      store.getState().archive(id);
+      refused();
+      store.getState().deleteHabit(id);
+      refused();
+      expect(store.getState().bundles).toEqual({});
+    });
+
+    it('restarts on the real day after midnight', () => {
+      const { store, clock, id } = completed();
+      clock.set('2026-11-20T00:05:00'); // The app still holds the 17th.
+      store.getState().restartHabit(id, { ...read30, finalGoal: 50 });
+      const bundle = store.getState().bundles[id];
+      expect(store.getState().today).toBe('2026-11-20');
+      expect(bundle.decisions.at(-1)?.at).toBe('2026-11-20');
+      expect(bundle.revisions.at(-1)?.effectiveFrom).toBe('2026-11-20');
+    });
+
+    it('restarts on the day it was completed', () => {
+      const { store, id } = completed();
+      store.getState().restartHabit(id, { ...read30, finalGoal: 50 });
+      expect(selectHabitState(store.getState(), id)).toMatchObject({
+        levelIndex: 0,
+        currentTarget: 10,
+        startedOn: '2026-11-17',
+      });
+    });
+
+    it('takes effect from the period start, never before the habit began', () => {
+      const { store, clock, id } = completed({ ...read30, period: 'month' });
+      clock.set('2026-11-25T09:00:00');
+      store.getState().restartHabit(id, { ...read30, period: 'month', finalGoal: 50 });
+      // Same month as the creation: the first revision is replaced.
+      expect(
+        store.getState().bundles[id].revisions.map((r) => [r.effectiveFrom, r.finalGoal]),
+      ).toEqual([['2026-11-01', 50]]);
+    });
+
+    it('is dated the completion day when the phone clock was moved back', () => {
+      const weekly = { ...read30, period: 'week' as const };
+      const s = completed(weekly);
+      const { store, clock, id } = s;
+      clock.set('2026-11-05T09:00:00');
+      store.getState().restartHabit(id, { ...weekly, finalGoal: 50 });
+      const bundle = store.getState().bundles[id];
+      expect(store.getState().today).toBe('2026-11-05');
+      expect(bundle.habit.status).toBe('active');
+      expect(bundle.decisions.at(-1)).toMatchObject({ type: 'restored', at: '2026-11-17' });
+      expect(bundle.revisions.map((r) => r.effectiveFrom)).toEqual(['2026-11-01', '2026-11-16']);
+
+      goTo(s, '2026-11-24');
+      const state = selectHabitState(store.getState(), id);
+      expect(state.current).not.toBeNull();
+      expect(state).toMatchObject({ levelIndex: 0, currentTarget: 10, startedOn: '2026-11-17' });
+    });
+
+    it('follows the latest completion when the clock was moved back after a second one', () => {
+      const s = completed();
+      const { store, clock, id } = s;
+      goTo(s, '2026-11-20');
+      store.getState().restartHabit(id, read30);
+      goTo(s, '2026-11-25');
+      store.getState().complete(id);
+      clock.set('2026-11-19T09:00:00');
+      store.getState().restartHabit(id, read30);
+      expect(store.getState().bundles[id].decisions.map((d) => [d.type, d.at])).toEqual([
+        ['completed', '2026-11-17'],
+        ['restored', '2026-11-20'],
+        ['completed', '2026-11-25'],
+        ['restored', '2026-11-25'],
+      ]);
+      goTo(s, '2026-11-26');
+      expect(selectHabitState(store.getState(), id).current).not.toBeNull();
+    });
+
+    it('opens the group and lets the next finish be celebrated', () => {
+      const { store, repo, id } = completed();
+      store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
+      store.getState().toggleGroup('day:build_up');
+      store.getState().toggleGroup('day:fixed');
+      store.getState().restartHabit(id, read30);
+      expect(getAck(store.getState(), id)).toEqual({ levelUpsSeen: 1, finishSeen: false });
+      expect(repo.getSetting(`ack.${id}`)).toEqual({ levelUpsSeen: 1, finishSeen: false });
+      expect(store.getState().closedGroups).toEqual(['day:fixed']);
+    });
+
+    it('writes nothing when the transaction fails', () => {
+      const { store, repo, id } = completed();
+      store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
+      store.getState().toggleGroup('day:build_up');
+      const bundle = store.getState().bundles[id];
+      const written = repo.loadAll();
+      // SQLite rolls back; the fake cannot, so it fails before running anything.
+      repo.transaction = () => {
+        throw new Error('disk full');
+      };
+      expect(() => store.getState().restartHabit(id, read30)).toThrow('disk full');
+      expect(store.getState().bundles[id]).toBe(bundle);
+      expect(repo.loadAll()).toEqual(written);
+      expect(getAck(store.getState(), id).finishSeen).toBe(true);
+      expect(repo.getSetting(`ack.${id}`)).toEqual({ levelUpsSeen: 1, finishSeen: true });
+      expect(store.getState().closedGroups).toEqual(['day:build_up']);
+      expect(repo.getSetting('home.closedGroups')).toEqual(['day:build_up']);
+    });
+
+    it('still restarts when remembering the group or the finish fails', () => {
+      const { store, repo, id } = completed();
+      store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
+      store.getState().toggleGroup('day:build_up');
+      repo.setSetting = () => {
+        throw new Error('disk full');
+      };
+      store.getState().restartHabit(id, read30);
+      const bundle = store.getState().bundles[id];
+      expect(bundle.habit.status).toBe('active');
+      expect(bundle.decisions.filter((d) => d.type === 'restored')).toHaveLength(1);
+      expect(repo.loadAll()).toEqual([bundle]);
+      expect(getAck(store.getState(), id).finishSeen).toBe(false);
+      expect(store.getState().closedGroups).toEqual([]);
+    });
+
+    it('pre-fills the last goal, not the first', () => {
+      const s = setup('2026-11-01T09:00:00');
+      const { store, clock } = s;
+      const id = store.getState().createHabit(read30);
+      for (let day = 1; day <= 16; day++) {
+        clock.set(`2026-11-${String(day).padStart(2, '0')}T09:00:00`);
+        store.getState().logEntry(id, 30);
+      }
+      goTo(s, '2026-11-17');
+      store.getState().updateHabit(id, { ...read30, finalGoal: 60, startPercent: 30 });
+      expect(store.getState().bundles[id].revisions.at(-1)?.startTarget).toBe(12);
+      store.getState().complete(id);
+
+      const draft = store.getState().restartDraft(id);
+      expect(draft).toMatchObject({ name: 'Read', finalGoal: 60, startPercent: 30 });
+      expect(draft.startTarget).toBeUndefined();
+      expect(initialDraft(store.getState(), { mode: 'restart', fromHabitId: id })).toEqual(draft);
+
+      // With the clock moved back, the goal it ended with still counts.
+      goTo(s, '2026-11-05');
+      expect(store.getState().restartDraft(id).finalGoal).toBe(60);
+    });
+  });
+
   it('persists settings and acknowledgements across init', () => {
     const { store, repo, clock } = setup();
     const id = store.getState().createHabit(read30);
@@ -478,6 +755,49 @@ describe('app store', () => {
     },
   );
 
+  describe('editLogs', () => {
+    function twoLogs() {
+      const { store, repo } = setup();
+      const id = store.getState().createHabit(read30);
+      const a = store.getState().logEntry(id, 6);
+      const b = store.getState().logEntry(id, 9);
+      return { store, repo, id, a, b };
+    }
+    const stored = (repo: ReturnType<typeof setup>['repo']) =>
+      repo
+        .loadAll()[0]
+        .logs.map((l) => l.value)
+        .sort();
+
+    it('changes several entries at once', () => {
+      const { store, repo, id, a, b } = twoLogs();
+      store.getState().editLogs(id, [
+        { logId: a.id, value: 12 },
+        { logId: b.id, value: 15 },
+      ]);
+      expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([12, 15]);
+      expect(stored(repo)).toEqual([12, 15]);
+    });
+
+    it('writes nothing when any value or entry is refused', () => {
+      const { store, repo, id, a, b } = twoLogs();
+      expect(() =>
+        store.getState().editLogs(id, [
+          { logId: a.id, value: 12 },
+          { logId: b.id, value: 1441 },
+        ]),
+      ).toThrow(RangeError);
+      expect(() =>
+        store.getState().editLogs(id, [
+          { logId: a.id, value: 12 },
+          { logId: 'nope', value: 3 },
+        ]),
+      ).toThrow();
+      expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([6, 9]);
+      expect(stored(repo)).toEqual([6, 9]);
+    });
+  });
+
   it('rejects a log value above the cap for its measure', () => {
     const { store } = setup();
     const id = store.getState().createHabit(read30);
@@ -520,5 +840,19 @@ describe('app store', () => {
       expect(after.levelIndex).toBe(before.levelIndex);
       expect(store.getState().bundles[id].revisions.at(-1)?.startTarget).toBeNull();
     });
+  });
+});
+
+describe('toggleGroup keys', () => {
+  it('closes and opens a shelf year by its key, and Home keys still work beside it', () => {
+    const { repo, store } = setup();
+    store.getState().toggleGroup(yearGroupKey('finished', 2026));
+    store.getState().toggleGroup(groupKey('day', 'build_up'));
+    expect(store.getState().closedGroups).toEqual(['finished:2026', 'day:build_up']);
+    const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+    next.getState().init();
+    expect(next.getState().closedGroups).toEqual(['finished:2026', 'day:build_up']);
+    next.getState().toggleGroup('finished:2026');
+    expect(next.getState().closedGroups).toEqual(['day:build_up']);
   });
 });

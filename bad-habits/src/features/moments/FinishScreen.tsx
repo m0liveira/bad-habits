@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Staircase } from '@/features/detail/Staircase';
 import { amountToEditText, formatAmountUnit, formatISODate, parseAmountInput } from '@/lib/format';
@@ -27,6 +28,7 @@ export function FinishScreen(p: { habitId: string }) {
   const store = useStoreApi();
   const motion = useMotion();
   const { space } = useTheme();
+  const insets = useSafeAreaInsets();
   const habit = useAppStore((s) => s.bundles[p.habitId]?.habit);
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
   const currency = useAppStore((s) => s.settings.currency);
@@ -104,11 +106,14 @@ export function FinishScreen(p: { habitId: string }) {
     <Screen>
       <ScrollFade bleed={space.xl}>
         <KeyboardAwareScrollView
+          testID="finish-scroll"
           bottomOffset={space.xl}
+          // Grows to the viewport so a short page keeps the choices at the bottom; a long one scrolls.
           contentContainerStyle={{
+            flexGrow: 1,
             gap: space.xl,
             paddingTop: space.xl,
-            paddingBottom: space['2xl'],
+            paddingBottom: insets.bottom + space['2xl'],
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -127,7 +132,14 @@ export function FinishScreen(p: { habitId: string }) {
               })}
             </Text>
             {habit.why ? <Text variant="why">{habit.why}</Text> : null}
-            {state.kind === 'fixed' ? null : (
+          </Animated.View>
+          {state.kind === 'fixed' ? null : (
+            // Takes the free space, so the staircase sits halfway between the words and the choices.
+            <Animated.View
+              testID="finish-staircase"
+              entering={FadeIn.duration(motion.enter)}
+              style={{ flexGrow: 1, justifyContent: 'center' }}
+            >
               <Staircase
                 state={state}
                 currency={currency}
@@ -135,9 +147,9 @@ export function FinishScreen(p: { habitId: string }) {
                 unitOne={habit.unitOne}
                 animate
               />
-            )}
-          </Animated.View>
-          <View style={{ gap: space.md }}>
+            </Animated.View>
+          )}
+          <View testID="finish-choices" style={{ gap: space.md, marginTop: 'auto' }}>
             {canLevelUp ? (
               <>
                 <TextField

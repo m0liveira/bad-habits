@@ -7,3 +7,8 @@ export const CLOSED_GROUPS_KEY = 'home.closedGroups';
 export function groupKey(period: Period, kind: Kind): string {
   return `${period}:${kind}`;
 }
+
+/** The id a closed year on the Completed shelf is remembered by, as in `finished:2026`. */
+export function yearGroupKey(tab: 'finished' | 'archived', year: number): string {
+  return `${tab}:${year}`;
+}

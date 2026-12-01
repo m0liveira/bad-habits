@@ -30,6 +30,11 @@ export function formatAmount(
   return String(value);
 }
 
+/** A whole number with thousands separators ("1,200"), the same on every device. */
+export function groupNumber(value: number): string {
+  return value.toLocaleString('en');
+}
+
 /**
  * Parses what the user typed. Money returns integer cents (rounded half-up);
  * other measures return whole units. Returns null for empty, non-numeric,

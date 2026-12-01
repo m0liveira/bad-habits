@@ -1,6 +1,6 @@
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import type { HabitBundle } from '@/data/repository';
-import { makeHabit, makeRevision } from '../../../../test/factories';
+import { makeDecision, makeHabit, makeRevision } from '../../../../test/factories';
 import { fitsQr, readShareParam, shareDraft, shareLink } from '../sharePayload';
 
 const TODAY = '2026-11-20';
@@ -60,6 +60,72 @@ describe('shareDraft', () => {
       unit: 'cigs',
       baseline: 6,
       limit: 1,
+    });
+  });
+
+  describe('after a restart', () => {
+    const decisions = [
+      makeDecision('completed', '2026-11-10'),
+      makeDecision('restored', '2026-11-12'),
+    ];
+
+    it("shares a restarted habit from the current journey's start", () => {
+      const bundle = bundleOf({
+        decisions,
+        revisions: [
+          makeRevision({ id: 'r1', effectiveFrom: '2026-11-01', finalGoal: 30, startPercent: 20 }),
+          makeRevision({ id: 'r2', effectiveFrom: '2026-11-12', finalGoal: 50, startPercent: 40 }),
+          makeRevision({
+            id: 'r3',
+            effectiveFrom: '2026-11-15',
+            finalGoal: 60,
+            startPercent: 70,
+            startTarget: 30,
+          }),
+        ],
+      });
+      const shared = shareDraft(bundle, TODAY);
+      expect(shared).toMatchObject({ finalGoal: 60, startPercent: 40 });
+      expect(shared.startTarget).toBeUndefined();
+    });
+
+    it("finds the restart's revision at the start of its week", () => {
+      const base = { finalGoal: null, startPercent: null };
+      const bundle = bundleOf({
+        habit: makeHabit({ kind: 'cut_down', measure: 'count', unit: 'cigs', period: 'week' }),
+        decisions,
+        revisions: [
+          makeRevision({ ...base, id: 'r1', effectiveFrom: '2026-11-01', baseline: 6, limit: 2 }),
+          makeRevision({ ...base, id: 'r2', effectiveFrom: '2026-11-09', baseline: 9, limit: 3 }),
+          makeRevision({ ...base, id: 'r3', effectiveFrom: '2026-11-16', baseline: 4, limit: 1 }),
+        ],
+      });
+      expect(shareDraft(bundle, TODAY)).toMatchObject({ baseline: 9, limit: 1 });
+    });
+
+    it('shares from the latest of two restarts', () => {
+      const bundle = bundleOf({
+        decisions: [
+          ...decisions,
+          makeDecision('completed', '2026-11-14'),
+          makeDecision('restored', '2026-11-16'),
+        ],
+        revisions: ['2026-11-01', '2026-11-12', '2026-11-16'].map((effectiveFrom, i) =>
+          makeRevision({ id: `r${i}`, effectiveFrom, startPercent: 20 + 10 * i }),
+        ),
+      });
+      expect(shareDraft(bundle, TODAY).startPercent).toBe(40);
+    });
+
+    it('an archive and restore is not a restart', () => {
+      const bundle = bundleOf({
+        decisions: [makeDecision('archived', '2026-11-10'), makeDecision('restored', '2026-11-12')],
+        revisions: [
+          makeRevision({ id: 'r1', effectiveFrom: '2026-11-01', startPercent: 20 }),
+          makeRevision({ id: 'r2', effectiveFrom: '2026-11-12', startPercent: 40 }),
+        ],
+      });
+      expect(shareDraft(bundle, TODAY).startPercent).toBe(20);
     });
   });
 

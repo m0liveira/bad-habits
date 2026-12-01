@@ -1,7 +1,10 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { StoreApi } from 'zustand';
 import type { Habit, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
+import { space } from '@/theme/tokens';
 import { getAck } from '@/state/acknowledgements';
 import { selectHabitState } from '@/state/selectors';
 import { pendingMoment } from '../momentsModel';
@@ -46,6 +49,79 @@ describe('FinishScreen', () => {
     expect(screen.getByText('Mark as completed')).toBeTruthy();
     expect(screen.getByText('To be a reader')).toBeTruthy();
     expect(getAck(store.getState(), 'h').finishSeen).toBe(true);
+  });
+
+  describe('layout', () => {
+    const buildUp = () => storeWith({}, { finalGoal: 30 }, 30);
+    const cutDown = () =>
+      storeWith(
+        { kind: 'cut_down', measure: 'count' },
+        { finalGoal: null, baseline: 10, limit: 2 },
+        2,
+      );
+    const fixed = () =>
+      storeWith(
+        { kind: 'fixed', measure: 'count' },
+        { finalGoal: null, startPercent: null, target: 5, finalTotal: 100, endless: false },
+        5,
+      );
+
+    it.each([
+      ['build_up', buildUp],
+      ['cut_down', cutDown],
+      ['fixed', fixed],
+    ] as const)('the choices fill to the bottom (%s)', async (kind, make) => {
+      await renderWithProviders(
+        <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 48 }}>
+          <FinishScreen habitId="h" />
+        </SafeAreaInsetsContext.Provider>,
+        { store: make() },
+      );
+      const content = StyleSheet.flatten(
+        screen.getByTestId('finish-scroll').props.contentContainerStyle as object,
+      ) as { flexGrow?: number; height?: unknown; flex?: unknown; paddingBottom?: number };
+      expect(content.flexGrow).toBe(1);
+      // Growing only: a fixed size would stop a long page from scrolling to its end.
+      expect(content.flex).toBeUndefined();
+      expect(content.height).toBeUndefined();
+      // At the bottom of the screen the last button stays clear of the system bar.
+      expect(content.paddingBottom).toBe(48 + space['2xl']);
+
+      const choices = screen.getByTestId('finish-choices');
+      expect(StyleSheet.flatten(choices.props.style).marginTop).toBe('auto');
+      // The staircase fills the space above the choices, centred in it.
+      const staircase = screen.queryByTestId('finish-staircase');
+      if (kind === 'fixed') expect(staircase).toBeNull();
+      else
+        expect(StyleSheet.flatten(staircase!.props.style)).toMatchObject({
+          flexGrow: 1,
+          justifyContent: 'center',
+        });
+      const names = {
+        build_up: ['Level up', 'Mark as completed'],
+        cut_down: ['Keep guarding', 'Mark as completed'],
+        fixed: ['Level up', 'Mark as completed'],
+      }[kind];
+      const buttons = within(choices).getAllByRole('button');
+      expect(buttons).toHaveLength(names.length);
+      names.forEach((name) => expect(within(choices).getByRole('button', { name })).toBeTruthy());
+    });
+
+    it('reads title, journey, why, staircase, choices', async () => {
+      await renderWithProviders(<FinishScreen habitId="h" />, { store: buildUp() });
+      const text = JSON.stringify(screen.toJSON());
+      const order = [
+        'You did it',
+        'you reached 30 min a day',
+        'To be a reader',
+        '"step-0"',
+        '"finish-choices"',
+        '"Level up"',
+      ];
+      const at = order.map((s) => text.indexOf(s));
+      expect(at.every((i) => i >= 0)).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    });
   });
 
   it('levels up with the edited goal and returns to the habit', async () => {
