@@ -83,14 +83,14 @@ Tests for the rule and each screen; phone checklist `docs/verification/feat-poli
 - Tapping a yes/no quick-log button again undoes it: moved to batch 2.
 - Holding the quick-log button on count habits counts up while held and logs the total once on release.
 - Collapsible groups (Build up / Cut down / Fixed) on Today.
-- Weekly and monthly progress bars show the final goal as the full bar, with a mark for the current goal.
+- Weekly and monthly progress bars show the final goal as the full bar, with a mark for the current goal. Dropped 2026-12-01: see "Batch 3 in detail".
 
 ### Batch 3 in detail (branch `feat/polish-today`, approved 2026-12-01)
 
 Approaches: **gesture handler for the hold, card logic in `homeModel` (picked)**, which blocks scrolling during a hold and separates release from cancel; a plain long press with a timer (a scroll during a hold could log); opening the amount sheet on hold (not what was asked). No engine, database, migration, `BACKUP_FORMAT` or `SHARE_VERSION` change.
 
 - **Percentages:** no cap at 100% (60 of 30 min reads 200%); bars stop at full.
-- **Weekly and monthly bars (Today and Detail):** for build up the full bar is the final goal and the mark is the current goal, gone once they are equal. Fixed, yes/no and cut down keep their scale and have no mark. The goal mark replaces the pace mark; when behind, the text says so ("2 more this week · behind pace"), so colour is never the only sign.
+- **Weekly and monthly bars stay as they are** (decided by the author 2026-12-01, replacing the note): the full bar is the current goal and the mark is today's pace, so finishing a level's goal fills the bar; the card's "% of goal" and Detail's staircase carry the long view.
 - **Hold to count (Today and Detail, count habits):** starts after 0.4 s, adds about 3 a second and speeds up after 10, up to 999, shown in a bubble left of the button. Release logs the total once; sliding off, a call or leaving the app cancels and logs nothing. A tap still logs 1. Cut-down shows its gentle note once. TalkBack gets an "Add an amount" action that opens the amount sheet.
 - **Collapsible groups:** tapping a heading closes or opens it; the chevron turns and the done count stays (a closed cut-down group shows its number of habits). Remembered on the phone per tab and group, not in backups. A new habit (or one restored) opens its group.
 - **Batch 2 leftovers:** an Undo that can no longer work disappears; the day sheet's "Mark done" never logs twice on a double tap.

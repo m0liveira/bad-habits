@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Real percentages, final-goal bars with a current-goal mark, hold-to-count logging and collapsible groups on Today.
+**Goal:** Real percentages, hold-to-count logging and collapsible groups on Today.
 
 **Architecture:** Card numbers stay in the pure `features/home/homeModel.ts`. The hold lives in `QuickLogButton` on a gesture-handler pan that activates after a long press, with pure timing helpers. Closed groups are a device-local list in the settings table, outside the exported settings. No engine, schema, migration, backup-format or share-version change.
 
@@ -25,33 +25,29 @@ App paths are relative to `bad-habits/`; `docs/` and `design-system/` are at the
 ## Review Focus
 
 1. A hold is in progress when the app goes to the background, the card unmounts or its habit is deleted: nothing is logged and no timer keeps running. (Task 2)
-2. A build-up habit whose current goal is at or above its final goal (last level, or an edited goal): the bar is full at the final goal with no mark past the end. (Task 1)
+2. A goal percentage far past 100 (4-digit) or with nothing logged: the number shows whole, never negative, and the bar stays within its track. (Task 1)
 3. Every group on a tab is closed: the headings stay, the "no habits yet" page does not appear. (Task 4)
 4. The stored closed-groups value is missing or not a list of strings: all groups are open and the app starts. (Task 4)
 5. A restored or imported backup leaves the closed groups as they are on the phone, and the key is not in an exported file. (Task 4)
 
 ---
 
-### Task 1: Real percentages and final-goal bars
+### Task 1: Real percentages
 
 **Files:**
-- Modify: `src/features/home/homeModel.ts`, `src/ui/ProgressBar.tsx`, `src/features/home/HabitCard.tsx`, `src/features/detail/PeriodBox.tsx`, `app/dev/gallery.tsx`, `src/i18n/en.ts`
-- Modify docs: `design-system/bad-habits/MASTER.md` (Habit card row 2, and any other pace-tick line), `docs/superpowers/specs/2026-11-26-bad-habits-design.md` (pace marker lines around 82 and 207)
+- Modify: `src/features/home/homeModel.ts`
+- Modify docs: `design-system/bad-habits/MASTER.md` and `docs/superpowers/specs/2026-11-26-bad-habits-design.md`, only where they say the percentage is capped or live up to 100% (Grep; change nothing if neither does)
 - Create: `docs/verification/feat-polish-today.md`; Modify: `docs/verification/README.md`
-- Test: `homeModel.test.ts`, `ProgressBar.test.tsx`, `HomeScreen.test.tsx`
+- Test: `homeModel.test.ts`
 
-**Interfaces:**
-- Produces: `CardModel.bar: { value: number; max: number; mark?: number; tone }` (`pace` is gone). `ProgressBar` prop `mark?: number` replaces `pace`, `testID="goal-mark"` replaces `pace-tick`, same size and colours.
+The bars, the pace mark and the tones do not change (spec: "Weekly and monthly bars stay as they are").
 
-- [ ] **Step 1: Write the failing tests.**
-  - `homeModel.test.ts`: `shows the real share of the goal past 100%` (daily 30 min goal, 60 logged → `goalText` `'200% of 30 min'`; fixed until 100, 150 logged → starts `'150% of'`; nothing logged → `0%`); `a weekly or monthly build-up bar runs to the final goal with a mark at the current one` (`gym({ target/final })` fixture: final 6, current target below it → `bar.max` 6, `bar.mark` = the current target, `bar.value` = the total; `progressText` still names the current target); `no mark once the current goal is the final one`, also when the current target is above the final goal (max is the final goal); `fixed, yes/no and cut-down weekly bars keep their scale with no mark`; `daily bars have no mark and end at today's goal`; `says behind pace in words` (weekly build-up and weekly fixed behind → `leftText` ends `' · behind pace'`; on pace, met, daily, cut-down and yes/no do not contain it).
-  - `ProgressBar.test.tsx`: `shows the goal mark only when given`; `keeps the mark inside the bar` (`mark` 0, at and above `max` after a 100-wide layout).
-  - `HomeScreen.test.tsx`: the card's accessibility label contains `behind pace` for a behind weekly habit, once.
-- [ ] **Step 2: Run** `npx jest src/features/home src/ui/__tests__/ProgressBar.test.tsx` — Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** `percentOf` keeps its floor of 0 and loses its ceiling. The final goal of a build-up habit is `revision.finalGoal ?? last ladder step`, shared with `goalText`. `behind pace` is `t('home.behind', { left })` = `'{{left}} · behind pace'`, used when `tone === 'behind'`. `ProgressBar`'s spoken "behind pace" must not be doubled with the label: drop it from the bar's value text where the label already says it. The fill's tone rules are unchanged.
+- [ ] **Step 1: Write the failing tests** in `homeModel.test.ts`: `shows the real share of the goal past 100%` (daily minutes, final goal 30, 60 logged → `goalText` `'200% of 30 min'`; 600 logged → `'2000% of 30 min'`; nothing logged → starts `'0% of'`; weekly build-up past its final goal; fixed until 100 with 150 logged → starts `'150% of'`); `cut-down progress stays between 0 and 100%` (passes already: a guard); `the bar's numbers are untouched past the goal` (`bar.value`, `bar.max`, `bar.pace` as today: a guard).
+- [ ] **Step 2: Run** `npx jest src/features/home/__tests__/homeModel.test.ts` — Expected: the first test FAILS, the guards pass.
+- [ ] **Step 3: Implement.** `percentOf` keeps its floor of 0 and loses its ceiling; the cut-down percentage keeps its ceiling. Update any existing test that pinned the 100% cap.
 - [ ] **Step 4: Run** the same tests, then the full check — Expected: PASS.
-- [ ] **Step 5: Docs and checklist.** MASTER and the main spec describe the goal mark and the words. Checklist (title, README setup link, JS reload only) section **Percentages and bars**: 200% on a daily habit; weekly and monthly build-up mark on Today and Detail; last level has no mark; fixed, yes/no, cut-down unchanged; "behind pace" text in light, dark and at 1.3x font.
-- [ ] **Step 6: Commit** `feat: real percentages; weekly and monthly bars run to the final goal`.
+- [ ] **Step 5: Checklist** (title, README setup link, JS reload only) section **Percentages**: 200% on a daily habit, over 100% on a weekly one and on a fixed habit past its final total, the bar stops at full, readable at 1.3x font. Add the README row.
+- [ ] **Step 6: Commit** `feat: show the real share of the goal past 100%`.
 
 ### Task 2: Hold to count on the quick-log button
 
