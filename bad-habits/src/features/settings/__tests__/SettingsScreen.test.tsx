@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { palettes } from '@/theme/tokens';
@@ -161,6 +161,19 @@ describe('SettingsScreen', () => {
     await fireEvent(field, 'blur');
     expect(store.getState().settings.eveningCheck.time).toBe('20:15');
     expect(screen.getByText('Pick a time like 21:00.')).toBeTruthy();
+  });
+
+  it('the time shown is the default after all data is deleted, and a blur keeps it', async () => {
+    const store = storeWithHabit();
+    store.getState().setSetting('eveningCheck', { enabled: true, time: '20:15' });
+    await renderWithProviders(<SettingsScreen />, { store });
+    expect(screen.getByLabelText('Evening check time').props.value).toBe('20:15');
+    await act(async () => {
+      await store.getState().deleteAllData();
+    });
+    expect(screen.getByLabelText('Evening check time').props.value).toBe('21:30');
+    await fireEvent(screen.getByLabelText('Evening check time'), 'blur');
+    expect(store.getState().settings.eveningCheck.time).toBe('21:30');
   });
 
   it('toggling back on shows the stored time and an unchanged blur does not write', async () => {

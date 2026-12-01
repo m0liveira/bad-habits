@@ -34,6 +34,33 @@ Needs a year with a review. Use a backup of test data, or a development build wi
 - [ ] TalkBack
   - **How:** **Earlier years** reads as a button that is collapsed or expanded.
 
+## Delete all data
+
+**Before you start:** export a backup and keep it **outside the app** (Files or Drive). Check that the file is there. These steps delete what is on the phone; the copy behind **Restore previous data** is replaced by each deletion.
+
+- [ ] The button
+  - **How:** Settings → **Your data**: **Delete all data** is the last row, red with readable text in Light and in Dark. With no habits on the phone it is dimmed and does nothing.
+- [ ] Cancel
+  - **How:** tap it: **Delete all data?** says that habits, history and settings go, and that a copy is saved on this phone first. **Delete** stays off until you type **delete**. Type it and tap **Cancel** (then again with the phone's Back, and by tapping outside): nothing changed, and opening it again asks for the word again.
+- [ ] Delete
+  - **How:** note a few habits and their streaks, set Currency, Theme and the Evening check time to something unusual, and close a group on Today. Tap **Delete all data**, type **delete**, tap **Delete** twice quickly. You stay on Settings, which says **Everything was deleted. A copy is saved on this phone.** Today and Completed are empty, nothing crashes.
+- [ ] Settings reset
+  - **How:** right after it, Currency is **€ EUR**, weeks start on Monday, Theme is System, and the Evening check is on at **21:30** (the time field shows it without leaving the screen).
+- [ ] Restore previous data
+  - **How:** **Restore previous data** is there with today's date. Tap it, check the number of habits and entries it names, type **replace**, tap **Replace**. Habits, history, streaks and the settings you changed are back.
+- [ ] The copy is the one on disk
+  - **How:** after the restore, **Restore previous data** still offers a copy with the date it was saved. Go to Today and back to Settings: it is still right.
+- [ ] A reminder never rings
+  - **How:** set a test habit's reminder two minutes ahead and the Evening check three minutes ahead, then Delete all data and put the phone aside. Neither arrives. Repeat, leaving the app right after the deletion.
+- [ ] A reminder that already arrived
+  - **How:** leave a test habit's reminder in the shade, Delete all data, then tap **Done** on it: nothing is logged and Today stays empty. For one that opens the habit, the page says **This habit could not be found.**
+- [ ] Large font
+  - **How:** at the largest font size the whole dialog, its field and both buttons can be reached with the keyboard open.
+- [ ] TalkBack
+  - **How:** the button reads **Delete all data, button** (and disabled with no habits). The dialog starts on its title, the field reads **Type "delete" to confirm**, and the result message is read out by itself.
+- [ ] Put your data back
+  - **How:** import the backup you exported (after the reminder steps, **Restore previous data** holds test habits). Check it is all there.
+
 ## Completed
 
 Use test habits for these.

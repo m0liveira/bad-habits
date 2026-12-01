@@ -296,6 +296,25 @@ describe('startNotificationSync', () => {
         stop();
       });
 
+      it('Delete all data leaves nothing scheduled, the due evening check included', async () => {
+        const { store, stop } = await duePending();
+        expect(phone.size).toBeGreaterThan(2);
+        const deleted = store.getState().deleteAllData();
+        await flush();
+        expect(await deleted).toEqual({ savedPrevious: true });
+        expect(phone.size).toBe(0);
+        stop();
+      });
+
+      it('Delete all data is synced at once when the app is left right after it', async () => {
+        const { store, stop } = await duePending();
+        await store.getState().deleteAllData();
+        changeTo('background');
+        await flush(0);
+        expect(phone.size).toBe(0);
+        stop();
+      });
+
       it('sets everything again in a new run of the app', async () => {
         const { store, stop } = await duePending();
         stop();

@@ -52,13 +52,20 @@ export function EveningCheckRow() {
   );
 }
 
-/** Edits the time as text; it starts from the stored value each time the row reopens. */
+/** Edits the time as text; it starts from the stored value each time the row reopens or that changes. */
 function TimeField() {
   const { t } = useTranslation();
   const eveningCheck = useAppStore((s) => s.settings.eveningCheck);
   const setSetting = useAppStore((s) => s.setSetting);
   const [time, setTime] = useState(eveningCheck.time);
   const [invalid, setInvalid] = useState(false);
+  const [stored, setStored] = useState(eveningCheck.time);
+  // Delete all data and a restore change it from outside; a later blur must not write the old one.
+  if (stored !== eveningCheck.time) {
+    setStored(eveningCheck.time);
+    setTime(eveningCheck.time);
+    setInvalid(false);
+  }
 
   const commit = () => {
     const ok = isValidTime(time);

@@ -364,6 +364,17 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Read')).toBeTruthy();
   });
 
+  it('shows the empty page when all data is deleted while Home is mounted', async () => {
+    const store = seededStore();
+    await renderWithProviders(<HomeScreen />, { store });
+    expect(screen.getByText('Read')).toBeTruthy();
+    await act(async () => {
+      await store.getState().deleteAllData();
+    });
+    expect(screen.queryByText('Read')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add your first habit' })).toBeTruthy();
+  });
+
   describe('groups', () => {
     /** Three daily build-up habits (one met), and two cut-down ones. */
     function groupStore(): StoreApi<AppState> {

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
@@ -64,6 +64,17 @@ function storeWith(opts: { completed?: boolean; archived?: boolean }): StoreApi<
 
 describe('CompletedScreen', () => {
   beforeEach(() => mockPush.mockClear());
+
+  it('shows the empty page when all data is deleted while it is mounted', async () => {
+    const store = storeWith({ completed: true, archived: true });
+    await renderWithProviders(<CompletedScreen />, { store });
+    expect(screen.getByText('Read')).toBeTruthy();
+    await act(async () => {
+      await store.getState().deleteAllData();
+    });
+    expect(screen.queryByText('Read')).toBeNull();
+    expect(screen.getByText('Finished habits will rest here.')).toBeTruthy();
+  });
 
   it('shows a finished habit with its journey and why', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });

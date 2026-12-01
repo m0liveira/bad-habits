@@ -361,6 +361,21 @@ export const en = {
     restored: 'Backup restored. Your previous data is saved on this phone.',
     restoredEmpty: 'Backup restored.',
     failed: 'Something went wrong and nothing was changed. Try again.',
+    running: 'Another change is still running. Try again in a moment.',
+    protected:
+      'Your data is in Restore previous data, and mockup habits are still here. Restore it, or delete the mockup habits, then try again. Nothing was changed.',
+    previousGone: "The saved copy can't be read right now. Nothing was changed.",
+    deleteAll: 'Delete all data',
+    deleteTitle: 'Delete all data?',
+    deleteBody:
+      'This deletes all habits and history, and resets settings. A copy is saved on this phone first, so you can bring it back with Restore previous data. It replaces any earlier copy.',
+    deleteBodyNoCopy:
+      'This deletes all habits and history, and resets settings. This is mockup data, so no copy is saved.',
+    deleteTypedLabel: 'Type "delete" to confirm',
+    deleteTypedWord: 'delete',
+    deleteAction: 'Delete',
+    deleted: 'Everything was deleted. A copy is saved on this phone.',
+    deletedNoCopy: 'Everything was deleted.',
   },
   share: {
     card: 'Share this habit',

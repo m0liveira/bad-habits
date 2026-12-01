@@ -46,7 +46,7 @@ Semantic names only. Every pair below was checked against WCAG 2.x: text needs �
 | `behind` | `#A06C18` | `#D6A24A` | Bar fill when behind pace (non-text) | 3.4 / 5.5 on track |
 | `behindText` | `#865A12` | `#E0B160` | "Behind pace" text | 5.7 / 8.1 on surface |
 | `miss` | `#A0644E` | `#CB8D76` | Miss markers (hollow ring), cut-down over-limit fill. Soft clay, never alarm red. | 4.47 / 5.8 on surface |
-| `danger` | `#A63A2B` | `#E37E6C` | **Only** destructive actions (Delete habit, delete log) | 6.1 / 5.7 on surface |
+| `danger` | `#A63A2B` | `#E37E6C` | **Only** destructive actions (Delete habit, delete log, Delete all data) | 6.1 / 5.7 on surface |
 | `error` | `#A5554A` | `#E89A8C` | Required marks and field errors: the softer red; `danger` stays for destructive actions | 5.0 / 7.2 on surface |
 | `scrim` | `rgba(27,24,20,0.45)` | `rgba(0,0,0,0.6)` | Behind sheets and dialogs | — |
 
@@ -110,7 +110,7 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dia
 - **Header fade** (`ScrollFade`): content scrolling up under the top edge fades into `bg` over a short eased band (20dp). Nothing is faded at rest, touches pass through, and an empty state has no fade.
 - **One-line titles** (`SlidingText`): habit names and screen, sheet and form titles stay on one line. A title that doesn't fit ends in "…" and, after a pause, slides calmly to its end and back; one that fits never moves. With reduced motion it stays at "…". Screen readers get the full text once.
 - **Loading:** reads are local SQLite and near-instant. Show skeleton cards only if a load passes 300ms, and never show a blank screen.
-- **Confirm destructive actions:** confirm before Delete habit with the app's own `ConfirmDialog` ("Delete this habit?", Cancel, and Delete in `danger`), never the system `Alert`. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
+- **Confirm destructive actions:** confirm before Delete habit with the app's own `ConfirmDialog` ("Delete this habit?", Cancel, and Delete in `danger`), never the system `Alert`. **Delete all data** (Settings, the last row of Your data, a `danger` button, off with no habits) also asks for the word "delete" and says whether a copy is saved first. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
 - **Feedback on success:** every log gives visual confirmation (check animation plus updated numbers) and a light haptic. Never log silently.
 
 ## 5. Components

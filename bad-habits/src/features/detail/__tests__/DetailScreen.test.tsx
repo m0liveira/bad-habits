@@ -676,6 +676,16 @@ describe('DetailScreen', () => {
     expect(screen.getByText('This habit could not be found.')).toBeTruthy();
   });
 
+  it('renders the not-found state when all data is deleted with a day sheet open', async () => {
+    const store = storeWith({}, {}, [makeLog('2026-11-26', 3, 'read')]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByTestId('day-2026-11-26'));
+    await act(async () => {
+      await store.getState().deleteAllData();
+    });
+    expect(screen.getByText('This habit could not be found.')).toBeTruthy();
+  });
+
   it("names a count habit's unit on today's entries and the last step", async () => {
     const store = storeWith({ measure: 'count', unit: 'pages' }, {}, [
       makeLog('2026-11-26', 3, 'read'),
