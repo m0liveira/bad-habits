@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -124,8 +124,11 @@ export function RecapCardView(p: {
   variant?: 'story' | 'share';
   frame?: { width: number; height: number };
   footer?: string;
-  /** Space kept clear along the bottom for controls drawn over the card. */
-  bottomReserve?: number;
+  /**
+   * Space kept clear above and below for controls drawn over the card. The content then sits
+   * between them, centred when it fits and scrolling when it does not.
+   */
+  reserve?: { top: number; bottom: number };
 }) {
   const { card } = p;
   const motion = useMotion();
@@ -136,6 +139,56 @@ export function RecapCardView(p: {
   const { width, height } = p.frame ?? screenSize;
   const value = useCountUp(card.bigValue, animate);
   const big = value === null ? card.big : formatAmount(value, 'count', p.currency);
+  const body = (
+    <>
+      {card.icon ? (
+        <HabitIcon icon={card.icon} size="lg" tile={false} tint={recapColors.ink} />
+      ) : null}
+      <Text variant="overline" style={ink}>
+        {card.overline}
+      </Text>
+      {big !== null ? (
+        <Text
+          variant="display"
+          numeric
+          style={[ink, { fontSize: size.recapNumber, lineHeight: size.recapNumberLine }]}
+        >
+          {big}
+        </Text>
+      ) : null}
+      {card.ladder ? <Steps levels={card.ladder.levels} animate={animate} /> : null}
+      <Text variant="title" style={ink}>
+        {card.line}
+      </Text>
+      {card.compare ? (
+        <View style={{ gap: space.sm, marginTop: space.md }}>
+          {card.compare.map((row) => (
+            <View
+              key={row.label}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingVertical: space.sm,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderColor: recapColors.shape,
+              }}
+            >
+              <Text variant="body" style={[ink, { flex: 1 }]}>
+                {row.label}
+              </Text>
+              <Text variant="body" numeric style={ink}>
+                {row.last}
+              </Text>
+              <Text variant="heading" numeric style={ink}>
+                {row.now}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: card.color, overflow: 'hidden' }]}>
       <Shape
@@ -162,60 +215,29 @@ export function RecapCardView(p: {
         }
         accessible
         accessibilityLabel={card.a11y}
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          paddingHorizontal: space['2xl'],
-          paddingBottom: p.bottomReserve,
-          gap: space.lg,
-        }}
+        style={
+          p.reserve
+            ? { flex: 1 }
+            : { flex: 1, justifyContent: 'center', paddingHorizontal: space['2xl'], gap: space.lg }
+        }
       >
-        {card.icon ? (
-          <HabitIcon icon={card.icon} size="lg" tile={false} tint={recapColors.ink} />
-        ) : null}
-        <Text variant="overline" style={ink}>
-          {card.overline}
-        </Text>
-        {big !== null ? (
-          <Text
-            variant="display"
-            numeric
-            style={[ink, { fontSize: size.recapNumber, lineHeight: size.recapNumberLine }]}
+        {p.reserve ? (
+          <ScrollView
+            testID="recap-last-scroll"
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'center',
+              paddingHorizontal: space['2xl'],
+              paddingTop: p.reserve.top,
+              paddingBottom: p.reserve.bottom,
+              gap: space.lg,
+            }}
           >
-            {big}
-          </Text>
-        ) : null}
-        {card.ladder ? <Steps levels={card.ladder.levels} animate={animate} /> : null}
-        <Text variant="title" style={ink}>
-          {card.line}
-        </Text>
-        {card.compare ? (
-          <View style={{ gap: space.sm, marginTop: space.md }}>
-            {card.compare.map((row) => (
-              <View
-                key={row.label}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.md,
-                  paddingVertical: space.sm,
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderColor: recapColors.shape,
-                }}
-              >
-                <Text variant="body" style={[ink, { flex: 1 }]}>
-                  {row.label}
-                </Text>
-                <Text variant="body" numeric style={ink}>
-                  {row.last}
-                </Text>
-                <Text variant="heading" numeric style={ink}>
-                  {row.now}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
+            {body}
+          </ScrollView>
+        ) : (
+          body
+        )}
       </Animated.View>
       {p.footer ? (
         <Text

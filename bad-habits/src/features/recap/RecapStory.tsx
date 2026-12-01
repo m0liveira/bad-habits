@@ -199,8 +199,11 @@ function Story(p: {
     setShareFailed(false);
     setIndex(0);
   };
-  // The height of the buttons over the card, so its text stays clear of them at any font size.
-  const [controlsHeight, setControlsHeight] = useState(0);
+  // The heights of the controls over the last card, so its text stays clear of them at any font
+  // size. They start from an estimate of one touch target (top) and Done, Share and Back
+  // (bottom), so the first layout barely moves.
+  const [topHeight, setTopHeight] = useState(size.touchMin);
+  const [bottomHeight, setBottomHeight] = useState(size.touchMin * 3 + space.md * 2);
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, p.cards.length - 1)), [p.cards]);
   const back = useCallback(
@@ -248,11 +251,19 @@ function Story(p: {
         key={card.key}
         card={card}
         currency={p.currency}
-        bottomReserve={controlsHeight + insets.bottom + space.xl}
+        reserve={
+          last
+            ? {
+                top: insets.top + space.md + topHeight + space.md,
+                bottom: bottomHeight + insets.bottom + space.xl + space.md,
+              }
+            : undefined
+        }
       />
 
       {screenReader ? null : (
-        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+        // On the last card only the left third is a tap area, so the text can be scrolled.
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('recap.previousCard')}
@@ -260,21 +271,25 @@ function Story(p: {
             onPressIn={() => setHeld(true)}
             onPressOut={() => setHeld(false)}
             onLongPress={holdOnly}
-            style={{ flex: 1 }}
+            style={last ? { width: '33.33%' } : { flex: 1 }}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('recap.nextCard')}
-            onPress={next}
-            onPressIn={() => setHeld(true)}
-            onPressOut={() => setHeld(false)}
-            onLongPress={holdOnly}
-            style={{ flex: 2 }}
-          />
+          {last ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('recap.nextCard')}
+              onPress={next}
+              onPressIn={() => setHeld(true)}
+              onPressOut={() => setHeld(false)}
+              onLongPress={holdOnly}
+              style={{ flex: 2 }}
+            />
+          )}
         </View>
       )}
 
       <View
+        testID="recap-top-controls"
+        onLayout={(e) => setTopHeight(e.nativeEvent.layout.height)}
         style={{
           position: 'absolute',
           top: insets.top + space.md,
@@ -303,7 +318,8 @@ function Story(p: {
 
       <View
         pointerEvents="box-none"
-        onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}
+        testID="recap-bottom-controls"
+        onLayout={(e) => setBottomHeight(e.nativeEvent.layout.height)}
         style={{
           position: 'absolute',
           bottom: insets.bottom + space.xl,

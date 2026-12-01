@@ -6,7 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import type { StoreApi } from 'zustand';
 import { addDays } from '@/domain/engine/periods';
 import { createAppStore, type AppState } from '@/state/store';
-import { radius } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -316,12 +316,67 @@ describe('RecapStory', () => {
       layout,
     );
     expect(screen.getByText(t('recap.shareFailed'))).toBeOnTheScreen();
-    await fireEvent(screen.getByLabelText('Next card'), 'pressIn');
+    await fireEvent(screen.getByLabelText('Previous card'), 'pressIn');
     await fireEvent.press(screen.getByLabelText('Watch again'));
     expect(screen.queryByText(t('recap.shareFailed'))).toBeNull();
     // Not held any more: the first card moves on by itself.
     await advance(ADVANCE_MS);
     expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
+  });
+
+  describe('the last card keeps its text clear of the controls', () => {
+    const controlsLayout = (height: number) => ({
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
+    });
+    const scrollStyle = () =>
+      StyleSheet.flatten(screen.getByTestId('recap-last-scroll').props.contentContainerStyle);
+
+    it('reserves the top and the bottom controls plus a gap, and scrolls', async () => {
+      await renderStory();
+      await goToLast();
+      const gap = space.md;
+      await fireEvent(screen.getByTestId('recap-top-controls'), 'layout', controlsLayout(100));
+      await fireEvent(screen.getByTestId('recap-bottom-controls'), 'layout', controlsLayout(200));
+      const before = scrollStyle();
+      expect(before.paddingTop).toBeGreaterThanOrEqual(100 + gap);
+      expect(before.paddingBottom).toBeGreaterThanOrEqual(200 + gap);
+      await fireEvent(screen.getByTestId('recap-top-controls'), 'layout', controlsLayout(150));
+      await fireEvent(screen.getByTestId('recap-bottom-controls'), 'layout', controlsLayout(260));
+      expect(scrollStyle().paddingTop).toBe(before.paddingTop + 50);
+      expect(scrollStyle().paddingBottom).toBe(before.paddingBottom + 60);
+      expect(scrollStyle().justifyContent).toBe('center');
+    });
+
+    it('leaves other cards as they were', async () => {
+      await renderStory();
+      await goToCard(DAYS);
+      expect(screen.queryByTestId('recap-last-scroll')).toBeNull();
+      const content = screen.getByLabelText(DAYS);
+      const style = StyleSheet.flatten(content.props.style);
+      expect(style.paddingBottom).toBeUndefined();
+      expect(style.paddingTop).toBeUndefined();
+    });
+
+    it('drops the right tap area on the last card only', async () => {
+      await renderStory();
+      expect(screen.getByLabelText('Next card')).toBeOnTheScreen();
+      await goToLast();
+      expect(screen.queryByLabelText('Next card')).toBeNull();
+      expect(screen.getByLabelText('Previous card')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByLabelText('Previous card'));
+      expect(screen.queryByLabelText(/Bad Habits · 2026/)).toBeNull();
+      expect(screen.getByLabelText('Next card')).toBeOnTheScreen();
+    });
+
+    it('does not change the share image', async () => {
+      await renderStory();
+      await goToLast();
+      await fireEvent.press(screen.getByLabelText('Share'));
+      const frame = screen.getByTestId('recap-share-frame', { includeHiddenElements: true });
+      expect(
+        within(frame).queryByTestId('recap-last-scroll', { includeHiddenElements: true }),
+      ).toBeNull();
+    });
   });
 
   it('closes with the close button', async () => {

@@ -79,9 +79,9 @@ First export a backup and keep it outside the app. Open the review from the Deve
 - [ ] Done and Share fill the width
   - **How:** on the last card **Done** sits above **Share**, both as wide as the screen's margins, and there is no **Watch again** button. **Share** sends the last card as before. **Done** leaves the review.
 - [ ] Leaving with Done and Back
-  - **How:** on the last card the left third of the screen goes to the previous card, the right two-thirds does nothing, and Android's Back button closes the review.
+  - **How:** on the last card the left third of the screen goes to the previous card, the right two-thirds does nothing (so the text can be scrolled there), and Android's Back button closes the review. Other cards still go on with a tap on the right two-thirds.
 - [ ] Large font
-  - **How:** at the largest font size, on the last card, the summary text is not covered by the buttons and nothing overlaps. Do the same on a small phone if you have one.
+  - **How:** at the largest font size, on the last card, the summary text sits between the progress bars and the buttons with a gap, never under either. If it is too tall it scrolls (drag it up and down) instead of running under **Done**. Other cards look as before. Do the same on a small phone if you have one.
 - [ ] Reduced motion
   - **How:** with animations off, the last card shows **Done**, **Share** and **Back** stacked, all reachable, and the card text stays clear of them. **Back** returns to the previous card.
 - [ ] TalkBack
