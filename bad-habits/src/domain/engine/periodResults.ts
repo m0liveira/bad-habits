@@ -28,23 +28,33 @@ export function judgePeriod(a: {
 }
 
 export interface StatusWindows {
-  // Archived windows are [from, to): `to` is the restore date, exclusive; null = still archived.
+  // Windows the engine skips, [from, to): `to` is the restore date, exclusive; null = still
+  // archived. Holds the archived stretches and the completed ones a restart ended.
   archived: { from: ISODate; to: ISODate | null }[];
-  completedOn: ISODate | null;
+  completedOn: ISODate | null; // null once restarted
   restoredOn: ISODate[];
+  restartedOn: ISODate[]; // the restores that ended a completed stretch, in order
 }
 
-export function statusWindows(decisions: Decision[]): StatusWindows {
-  // Same-day decisions replay in insertion order; equal seqs fall back to archive first.
-  const typeOrder = (d: Decision): number => (d.type === 'archived' ? 0 : 1);
-  const sorted = [...decisions].sort(
+/** Decisions by date; same-day ones in insertion order. */
+function inOrder(decisions: Decision[]): Decision[] {
+  // Equal seqs fall back to archived, restored, then the rest, so a tie never reads as a restart.
+  const typeOrder = (d: Decision): number =>
+    d.type === 'archived' ? 0 : d.type === 'restored' ? 1 : 2;
+  return [...decisions].sort(
     (a, b) => compareISO(a.at, b.at) || a.seq - b.seq || typeOrder(a) - typeOrder(b),
   );
+}
+
+function replay(decisions: Decision[]): { windows: StatusWindows; sinceRestart: Decision[] } {
+  const sorted = inOrder(decisions);
   const archived: StatusWindows['archived'] = [];
   const restoredOn: ISODate[] = [];
+  const restartedOn: ISODate[] = [];
+  let sinceRestart = sorted;
   let completedOn: ISODate | null = null;
   let open: { from: ISODate; to: ISODate | null } | null = null;
-  for (const d of sorted) {
+  for (const [i, d] of sorted.entries()) {
     if (d.type === 'archived') {
       if (!open) {
         open = { from: d.at, to: null };
@@ -52,6 +62,18 @@ export function statusWindows(decisions: Decision[]): StatusWindows {
       }
     } else if (d.type === 'restored') {
       restoredOn.push(d.at);
+      if (completedOn !== null) {
+        // A restart: the completed stretch becomes a gap, one with any archive it overlaps.
+        if (!open) {
+          open = { from: completedOn, to: null };
+          archived.push(open);
+        } else if (compareISO(completedOn, open.from) < 0) {
+          open.from = completedOn;
+        }
+        completedOn = null;
+        restartedOn.push(d.at);
+        sinceRestart = sorted.slice(i + 1);
+      }
       if (open) {
         open.to = d.at;
         open = null;
@@ -60,8 +82,33 @@ export function statusWindows(decisions: Decision[]): StatusWindows {
       completedOn = d.at;
     }
   }
-  // A same-day archive and restore leaves an empty window [d, d); drop it.
-  return { archived: archived.filter((w) => w.to !== w.from), completedOn, restoredOn };
+  return {
+    windows: {
+      // Same-day changes leave an empty window [d, d); drop it.
+      archived: archived.filter((w) => w.to !== w.from),
+      completedOn,
+      restoredOn,
+      restartedOn,
+    },
+    sinceRestart,
+  };
+}
+
+export function statusWindows(decisions: Decision[]): StatusWindows {
+  return replay(decisions).windows;
+}
+
+/** The decisions made after the latest restart, in order; all of them when there was none. */
+export function decisionsSinceRestart(decisions: Decision[]): Decision[] {
+  return replay(decisions).sinceRestart;
+}
+
+const holds = (range: PeriodRange, d: ISODate): boolean =>
+  compareISO(d, range.start) >= 0 && compareISO(d, range.end) <= 0;
+
+/** Whether a completed habit was restarted inside the period. */
+export function holdsRestart(windows: StatusWindows, range: PeriodRange): boolean {
+  return windows.restartedOn.some((d) => holds(range, d));
 }
 
 export function classifyPeriod(a: {
@@ -71,14 +118,14 @@ export function classifyPeriod(a: {
   today: ISODate; // unused here; kept for the API contract (Task 7 passes it)
 }): 'skipped' | 'warmup' | 'normal' {
   const { range, habit, windows } = a;
+  // A restart's period is a warm-up even when the gap it ends reaches into it.
+  if (holdsRestart(windows, range)) return 'warmup';
   const skipped = windows.archived.some((w) => {
     if (compareISO(range.end, w.from) < 0) return false;
     return w.to === null || compareISO(range.start, addDays(w.to, -1)) <= 0;
   });
   if (skipped) return 'skipped';
   const createdMidPeriod = habit.period !== 'day' && compareISO(habit.createdOn, range.start) > 0;
-  const restoredInside = windows.restoredOn.some(
-    (r) => compareISO(r, range.start) >= 0 && compareISO(r, range.end) <= 0,
-  );
+  const restoredInside = windows.restoredOn.some((d) => holds(range, d));
   return createdMidPeriod || restoredInside ? 'warmup' : 'normal';
 }

@@ -1,6 +1,12 @@
 import { makeDecision as dec, makeHabit, makeLog as log } from '../../../../test/factories';
 import { periodRangeFor } from '../periods';
-import { classifyPeriod, judgePeriod, statusWindows, sumLogs } from '../periodResults';
+import {
+  classifyPeriod,
+  decisionsSinceRestart,
+  judgePeriod,
+  statusWindows,
+  sumLogs,
+} from '../periodResults';
 
 describe('sumLogs', () => {
   it('sums only logs within the inclusive range', () => {
@@ -146,6 +152,7 @@ describe('statusWindows', () => {
       archived: [],
       completedOn: null,
       restoredOn: [],
+      restartedOn: [],
     });
   });
   it('pairs multiple unsorted archive/restore cycles', () => {
@@ -160,5 +167,155 @@ describe('statusWindows', () => {
       { from: '2026-12-01', to: '2026-12-05' },
     ]);
     expect(w.restoredOn).toEqual(['2026-11-20', '2026-12-05']);
+  });
+});
+
+describe('statusWindows: restarts', () => {
+  it('a restore after a completion is a restart', () => {
+    const w = statusWindows([dec('completed', '2026-11-10'), dec('restored', '2026-11-20')]);
+    expect(w).toEqual({
+      archived: [{ from: '2026-11-10', to: '2026-11-20' }],
+      completedOn: null,
+      restoredOn: ['2026-11-20'],
+      restartedOn: ['2026-11-20'],
+    });
+  });
+
+  it('same-day completion and restart leaves no gap', () => {
+    const w = statusWindows([dec('completed', '2026-11-10'), dec('restored', '2026-11-10')]);
+    expect(w.archived).toEqual([]);
+    expect(w.completedOn).toBeNull();
+    expect(w.restartedOn).toEqual(['2026-11-10']);
+  });
+
+  it('same-day decisions replay by seq, whatever their order in the list', () => {
+    const completed = { ...dec('completed', '2026-11-10'), seq: 4 };
+    const restored = { ...dec('restored', '2026-11-10'), seq: 3 };
+    // Restored first, so the completion still stands.
+    const standing = statusWindows([completed, restored]);
+    expect(standing.completedOn).toBe('2026-11-10');
+    expect(standing.restartedOn).toEqual([]);
+    expect(statusWindows([{ ...restored, seq: 5 }, completed]).restartedOn).toEqual(['2026-11-10']);
+  });
+
+  it('never reads a restart out of same-day decisions that share a seq', () => {
+    const w = statusWindows([
+      { ...dec('completed', '2026-11-12'), seq: 1 },
+      { ...dec('restored', '2026-11-12'), seq: 1 },
+      { ...dec('archived', '2026-11-12'), seq: 1 },
+    ]);
+    expect(w.completedOn).toBe('2026-11-12');
+    expect(w.archived).toEqual([]);
+    expect(w.restartedOn).toEqual([]);
+  });
+
+  it('completed, restarted, completed again', () => {
+    const w = statusWindows([
+      dec('completed', '2026-11-10'),
+      dec('restored', '2026-11-20'),
+      dec('completed', '2026-12-05'),
+    ]);
+    expect(w.completedOn).toBe('2026-12-05');
+    expect(w.archived).toEqual([{ from: '2026-11-10', to: '2026-11-20' }]);
+    expect(w.restartedOn).toEqual(['2026-11-20']);
+  });
+
+  it('two restarts', () => {
+    const w = statusWindows([
+      dec('completed', '2026-11-10'),
+      dec('restored', '2026-11-20'),
+      dec('completed', '2026-12-05'),
+      dec('restored', '2026-12-15'),
+    ]);
+    expect(w.completedOn).toBeNull();
+    expect(w.archived).toEqual([
+      { from: '2026-11-10', to: '2026-11-20' },
+      { from: '2026-12-05', to: '2026-12-15' },
+    ]);
+    expect(w.restartedOn).toEqual(['2026-11-20', '2026-12-15']);
+  });
+
+  it('an archive restored after a restart is not a restart', () => {
+    const w = statusWindows([
+      dec('completed', '2026-11-10'),
+      dec('restored', '2026-11-20'),
+      dec('archived', '2026-12-01'),
+      dec('restored', '2026-12-08'),
+    ]);
+    expect(w.archived).toEqual([
+      { from: '2026-11-10', to: '2026-11-20' },
+      { from: '2026-12-01', to: '2026-12-08' },
+    ]);
+    expect(w.restoredOn).toEqual(['2026-11-20', '2026-12-08']);
+    expect(w.restartedOn).toEqual(['2026-11-20']);
+  });
+
+  it('a plain archive and restore has no restart', () => {
+    const w = statusWindows([dec('archived', '2026-11-10'), dec('restored', '2026-11-20')]);
+    expect(w.restartedOn).toEqual([]);
+    expect(w.archived).toEqual([{ from: '2026-11-10', to: '2026-11-20' }]);
+  });
+
+  it('joins an archive that overlaps the completed stretch into one gap', () => {
+    const gap = [{ from: '2026-11-10', to: '2026-11-20' }];
+    const archivedLater = statusWindows([
+      dec('completed', '2026-11-10'),
+      dec('archived', '2026-11-12'),
+      dec('restored', '2026-11-20'),
+    ]);
+    expect(archivedLater.archived).toEqual(gap);
+    expect(archivedLater.restartedOn).toEqual(['2026-11-20']);
+    const archivedFirst = statusWindows([
+      dec('archived', '2026-11-10'),
+      dec('completed', '2026-11-12'),
+      dec('restored', '2026-11-20'),
+    ]);
+    expect(archivedFirst.archived).toEqual(gap);
+    expect(archivedFirst.completedOn).toBeNull();
+  });
+});
+
+describe('classifyPeriod: restarts', () => {
+  const windows = statusWindows([dec('completed', '2026-11-10'), dec('restored', '2026-11-19')]);
+  const weekly = makeHabit({ period: 'week' });
+  const kindOn = (date: string, habit = weekly, w = windows) =>
+    classifyPeriod({
+      range: periodRangeFor(date, habit.period, 1),
+      habit,
+      windows: w,
+      today: '2026-12-31',
+    });
+
+  it('skips the completed stretch and warms up the period holding the restart', () => {
+    expect(kindOn('2026-11-08')).toBe('normal');
+    expect(kindOn('2026-11-10')).toBe('skipped');
+    // This week holds the end of the gap and the restart.
+    expect(kindOn('2026-11-19')).toBe('warmup');
+    expect(kindOn('2026-11-23')).toBe('normal');
+  });
+
+  it('warms up a period holding both the completion and the restart', () => {
+    const w = statusWindows([dec('completed', '2026-11-17'), dec('restored', '2026-11-19')]);
+    expect(kindOn('2026-11-17', weekly, w)).toBe('warmup');
+    expect(kindOn('2026-11-17', makeHabit({ period: 'month' }), w)).toBe('warmup');
+  });
+});
+
+describe('decisionsSinceRestart', () => {
+  it('keeps every decision of a habit that never restarted', () => {
+    const decisions = [dec('archived', '2026-11-10'), dec('restored', '2026-11-20')];
+    expect(decisionsSinceRestart(decisions)).toEqual(decisions);
+  });
+
+  it('keeps only what came after the latest restart, by date and then seq', () => {
+    const before = dec('level_up_goal', '2026-11-20');
+    const completed = dec('completed', '2026-11-20');
+    const restarted = dec('restored', '2026-11-20');
+    const after = dec('keep_guarding', '2026-11-20');
+    const later = dec('level_up_goal', '2026-12-01');
+    expect(decisionsSinceRestart([later, after, restarted, completed, before])).toEqual([
+      after,
+      later,
+    ]);
   });
 });

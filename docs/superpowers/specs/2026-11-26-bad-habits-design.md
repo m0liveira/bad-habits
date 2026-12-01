@@ -139,7 +139,7 @@ Example: "Read 30 min/day" from 6 min takes 4 level-ups × 14 days + 28 days ≈
 
 - **Streak**: consecutive good periods with the same forgiveness: 1 miss pauses the streak; 2 misses in a row reset it.
 - **Endless**: runs until the user archives it.
-- **Until final total G**: cumulative total across all logs; `finishReached` when ≥ G. Overflow in one period counts toward G but **does not** carry into the next period's target. Show overall progress ("€640 of €2,000 · ~14 weeks left at this pace").
+- **Until final total G**: cumulative total across all logs, from the restart day on once the habit is restarted (§5.7); `finishReached` when ≥ G. Overflow in one period counts toward G but **does not** carry into the next period's target. Show overall progress ("€640 of €2,000 · ~14 weeks left at this pace").
 
 ### 5.6 Finish moment and the choice
 
@@ -156,7 +156,13 @@ Until the user chooses, the habit stays on the home list with a "Goal reached, c
 Status decisions are dated, and the engine treats them as time windows:
 
 - **Archived = paused.** Periods that fall wholly or partly inside an archived window are skipped: neither good nor miss, and counters are untouched. On **restore**, the habit resumes exactly where it left off (same level, counter, and streak). The period in which the habit is restored is treated like a warm-up.
-- **Completed = frozen.** Evaluation stops at the completion date. The Completed screen shows the state as of that date. **Restart** creates a new habit; it never un-freezes the old one.
+- **Completed = frozen until restarted.** Evaluation stops at the completion date. The Completed screen shows the state as of that date.
+- **Restart = a new journey in the same habit** (polish batch 4, 2026-12-01; it used to create a new habit). It is recorded as a `restored` decision after the `completed` one, plus a revision effective from the start of the current period (never before the habit's creation date). Same-day decisions replay in the order they were made.
+  - The completed stretch, from the completion date up to the restart day, is skipped like an archived one. The period holding the restart is a warm-up, even when it also holds the completion.
+  - From that period on, levels start over at the first level of the ladder then in effect: counter 0, not finished, with no mapping from the old ladder (§5.8), even when the goal is the same.
+  - The start date, the start target and the final-total count describe the latest journey. The total counts whole days, so logs made on the restart day before restarting count too. A finish waits for a choice made after the restart; older choices don't answer it.
+  - The streak carries over the gap. Best streak, level-ups, period results and every log are kept.
+  - Archiving and restoring a restarted habit is a pause, not another journey.
 
 ### 5.8 Revisions (editing settings without corrupting history)
 

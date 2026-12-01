@@ -1,6 +1,13 @@
 import { ladderFor } from './ladder';
 import { addDays, compareISO, daysInRange, diffDays, enumeratePeriods } from './periods';
-import { classifyPeriod, judgePeriod, statusWindows, type PeriodResult } from './periodResults';
+import {
+  classifyPeriod,
+  decisionsSinceRestart,
+  holdsRestart,
+  judgePeriod,
+  statusWindows,
+  type PeriodResult,
+} from './periodResults';
 import {
   counterGoal,
   initialProgress,
@@ -52,16 +59,17 @@ export interface HabitState {
   ladder: number[];
   levelIndex: number;
   currentTarget: number;
-  startTarget: number;
-  startedOn: ISODate;
+  startTarget: number; // the current journey's first step
+  startedOn: ISODate; // the current journey's first day: the latest restart, else creation
   counter: number;
   counterGoal: number;
   consecutiveMisses: number;
   streak: { current: number; best: number };
   periods: PeriodSummary[]; // creation → today, oldest first (completed: up to completedOn)
+  journeyPeriods: PeriodSummary[]; // `periods` from the one holding startedOn on
   current: CurrentPeriod | null; // null when completed
   lastClosedResult: PeriodResult | null;
-  cumulativeTotal: number;
+  cumulativeTotal: number; // logs from startedOn on
   finalTotal: number | null;
   finishReached: boolean;
   awaitingFinishChoice: boolean;
@@ -113,14 +121,29 @@ function currentPeriod(kind: Kind, summary: PeriodSummary, today: ISODate): Curr
   };
 }
 
+/** Where a journey begins: the first step of its revision's ladder, nothing counted, not finished. */
+function startJourney(
+  kind: Kind,
+  measure: Measure,
+  revision: Revision,
+): { revision: Revision; ladder: number[]; startTarget: number; progress: ProgressState } {
+  const ladder = ladderFor(kind, measure, revision);
+  return { revision, ladder, startTarget: ladder[0], progress: initialProgress };
+}
+
 /**
- * Fixed habits with a final total finish in the first period where the running total
- * reaches it. Marks that period with a `finish` event and returns its start.
+ * Fixed habits with a final total finish in the first period of the journey where the running
+ * total of its logs reaches it. Marks that period with a `finish` event and returns its start.
  */
-function markFixedFinish(periods: PeriodSummary[], finalTotal: number): ISODate | null {
+function markFixedFinish(
+  journeyPeriods: PeriodSummary[],
+  journeyLogs: LogEntry[],
+  finalTotal: number,
+): ISODate | null {
+  const totals = totalsByDate(journeyLogs);
   let running = 0;
-  for (const p of periods) {
-    running += p.total;
+  for (const p of journeyPeriods) {
+    running += periodTotal(totals, p.range);
     if (running >= finalTotal) {
       p.event = 'finish';
       return p.range.start;
@@ -142,7 +165,9 @@ function awaitingChoice(decisions: Decision[], finishStart: ISODate | null): boo
 /**
  * Replays the habit's history period by period and derives its state. Only closed
  * periods (ended before today and before the completion date) feed progression
- * and the streak; the open period is judged for display only.
+ * and the streak; the open period is judged for display only. Restarting a completed
+ * habit starts a new journey: levels start over, while the streak, the best streak and
+ * the level-up count run on.
  */
 export function evaluate(input: EvaluateInput): HabitState {
   const { habit, decisions, today } = input;
@@ -158,11 +183,9 @@ export function evaluate(input: EvaluateInput): HabitState {
     (l) => compareISO(l.date, habit.createdOn) >= 0 && compareISO(l.date, evalEnd) <= 0,
   );
   const totals = totalsByDate(logs);
+  const startedOn = windows.restartedOn[windows.restartedOn.length - 1] ?? habit.createdOn;
 
-  let revision = revisions[0];
-  let ladder = ladderFor(kind, habit.measure, revision);
-  const startTarget = ladder[0];
-  let progress: ProgressState = initialProgress;
+  let { revision, ladder, startTarget, progress } = startJourney(kind, habit.measure, revisions[0]);
   let streak: StreakState = initialStreak;
   let levelUpCount = 0;
   let finishStart: ISODate | null = null;
@@ -171,7 +194,10 @@ export function evaluate(input: EvaluateInput): HabitState {
 
   for (const range of enumeratePeriods(habit.createdOn, evalEnd, period, habit.weekStart)) {
     const next = revisionInEffect(revisions, range.start);
-    if (next !== revision) {
+    if (holdsRestart(windows, range)) {
+      ({ revision, ladder, startTarget, progress } = startJourney(kind, habit.measure, next));
+      finishStart = null;
+    } else if (next !== revision) {
       const newLadder = ladderFor(kind, habit.measure, next);
       const levelIndex = mapLevelOnRevision(ladder[progress.levelIndex], newLadder, kind);
       const sameFinish = newLadder[newLadder.length - 1] === ladder[ladder.length - 1];
@@ -215,12 +241,16 @@ export function evaluate(input: EvaluateInput): HabitState {
   }
 
   const fixed = kind === 'fixed';
-  const cumulative = cumulativeTotal(logs, evalEnd);
+  const journeyPeriods = periods.filter((p) => compareISO(p.range.end, startedOn) >= 0);
+  const cumulative = cumulativeTotal(logs, evalEnd, startedOn);
   const finalTotal = fixed && !revision.endless && revision.finalTotal ? revision.finalTotal : null;
   let finishReached = progress.finishReached;
   if (fixed) {
     finishReached = finalTotal !== null && cumulative >= finalTotal;
-    finishStart = finishReached ? markFixedFinish(periods, finalTotal ?? 0) : null;
+    const journeyLogs = logs.filter((l) => compareISO(l.date, startedOn) >= 0);
+    finishStart = finishReached
+      ? markFixedFinish(journeyPeriods, journeyLogs, finalTotal ?? 0)
+      : null;
   }
   const last = periods[periods.length - 1];
 
@@ -233,19 +263,22 @@ export function evaluate(input: EvaluateInput): HabitState {
     levelIndex: progress.levelIndex,
     currentTarget: ladder[progress.levelIndex],
     startTarget,
-    startedOn: habit.createdOn,
+    startedOn,
     counter: fixed ? 0 : progress.counter,
     counterGoal: fixed ? 0 : counterGoal(progress.levelIndex, ladder.length, period),
     consecutiveMisses: fixed ? streak.consecutiveMisses : progress.consecutiveMisses,
     streak: { current: streak.current, best: streak.best },
     periods,
+    journeyPeriods,
     current: completedOn !== null || last === undefined ? null : currentPeriod(kind, last, today),
     lastClosedResult,
     cumulativeTotal: cumulative,
     finalTotal,
     finishReached,
     awaitingFinishChoice:
-      finishReached && habit.status === 'active' && awaitingChoice(decisions, finishStart),
+      finishReached &&
+      habit.status === 'active' &&
+      awaitingChoice(decisionsSinceRestart(decisions), finishStart),
     levelUpCount,
   };
 }
