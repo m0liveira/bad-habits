@@ -47,3 +47,26 @@ Use a test count habit (e.g. Push-ups, daily, final goal 50), not a real one, an
   - **How:** yes/no (tap marks, tap again undoes), minutes and money (tap opens the amount sheet) behave as before; holding them does nothing special.
 - [ ] TalkBack
   - **How:** turn TalkBack on, focus a count card's **+** and open its actions: **Add an amount for Push-ups** opens the amount sheet. Double-tap still logs 1.
+
+## Groups
+
+Use test habits, not your real ones.
+
+- [ ] Close and open each group on each tab
+  - **How:** on Daily, Weekly and Monthly tap each heading (Build up, Cut down, Fixed). The cards hide and the chevron turns right; tap again and they return with the chevron down. Each tab remembers its own.
+- [ ] A closed group says what it holds
+  - **How:** a closed Build up or Fixed heading still shows its **x / y done**; a closed Cut down heading shows **2 habits** (or **1 habit**).
+- [ ] Remembered after a force-stop
+  - **How:** close a group, force-stop the app from Android settings and open it again. The group is still closed.
+- [ ] A new habit in a closed group
+  - **How:** close Build up on Daily, add a new daily build-up habit. Back on Home the group is open and shows it. Other closed groups stay closed. Restoring an archived or finished habit also opens its group.
+- [ ] All closed
+  - **How:** close every group on a tab. The headings stay, with no "No daily habits yet" message, and the tab count (like **1/3**) does not change.
+- [ ] A habit waiting for its finish choice inside a closed group
+  - **How:** with a habit that reached its goal, close its group: the card is hidden. Reopen to see the finish banner. A level-up sheet still appears with the group closed.
+- [ ] Spacing
+  - **How:** the gap between groups is the same open or closed, with no extra gap above the first heading or below the last.
+- [ ] TalkBack
+  - **How:** with TalkBack each heading reads as a button, for example **Build up, 1 / 3 done**, and says expanded or collapsed. Double-tap toggles it.
+- [ ] Remove animations
+  - **How:** turn on Remove animations in Android settings: the chevron jumps instead of turning.

@@ -18,7 +18,9 @@ import type {
   HabitStatus,
   ISODate,
   LogEntry,
+  Kind,
   Measure,
+  Period,
   Reminder,
   Revision,
   Weekday,
@@ -28,6 +30,7 @@ import type { BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
+import { groupKey } from '@/features/home/homeTabs';
 import { ackKey, type Acknowledgement } from './acknowledgements';
 import { selectHabitState } from './selectors';
 
@@ -52,6 +55,10 @@ export interface AppState {
   settings: AppSettings;
   /** What has already been shown per habit, keyed by habit id. */
   acks: Record<string, Acknowledgement>;
+  /** Home groups the person closed (`groupKey`s). Device-local: never part of the settings or a backup. */
+  closedGroups: readonly string[];
+  /** Closes the group on Home, or opens it when it is closed. */
+  toggleGroup(period: Period, kind: Kind): void;
   init(): void;
   refreshToday(): void;
   createHabit(draft: HabitDraft): string;
@@ -80,6 +87,14 @@ export interface AppState {
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
+const CLOSED_GROUPS_KEY = 'home.closedGroups';
+
+/** A stored value that is not a list of strings counts as nothing closed. */
+function validClosedGroups(stored: unknown): string[] {
+  return Array.isArray(stored) && stored.every((x) => typeof x === 'string')
+    ? (stored as string[])
+    : [];
+}
 
 /** Log values are whole storage units (minutes, counts, cents) above zero and within the cap. */
 function assertLogValue(value: number, measure: Measure): void {
@@ -164,12 +179,31 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       });
     };
 
+    /** Opens the habit's group on Home if it is closed. Call it after the habit write succeeded. */
+    const reopenGroupOf = (habit: Habit): void => {
+      const key = groupKey(habit.period, habit.kind);
+      const closed = get().closedGroups;
+      if (!closed.includes(key)) return;
+      const next = closed.filter((k) => k !== key);
+      repo.setSetting(CLOSED_GROUPS_KEY, next);
+      set({ closedGroups: next });
+    };
+
     return {
       ready: false,
       today: todayISO(clock.now()),
       bundles: {},
       settings: defaultSettings,
       acks: {},
+      closedGroups: [],
+
+      toggleGroup(period, kind) {
+        const key = groupKey(period, kind);
+        const closed = get().closedGroups;
+        const next = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
+        repo.setSetting(CLOSED_GROUPS_KEY, next);
+        set({ closedGroups: next });
+      },
 
       init() {
         const bundles: Record<string, HabitBundle> = {};
@@ -184,7 +218,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           const stored = repo.getSetting<AppSettings[typeof key]>(`settings.${key}`);
           if (stored !== undefined) (settings as unknown as Record<string, unknown>)[key] = stored;
         }
-        set({ bundles, acks, settings, today: todayISO(clock.now()), ready: true });
+        const closedGroups = validClosedGroups(repo.getSetting<unknown>(CLOSED_GROUPS_KEY));
+        set({ bundles, acks, settings, closedGroups, today: todayISO(clock.now()), ready: true });
       },
 
       refreshToday() {
@@ -223,6 +258,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         const reminder = reminderFromDraft(id, draft);
         repo.createHabit(habit, revision, reminder);
         putBundle({ habit, revisions: [revision], logs: [], decisions: [], reminder });
+        reopenGroupOf(habit);
         return id;
       },
 
@@ -365,7 +401,10 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
 
       complete: (habitId) => setStatus(habitId, 'completed', 'completed'),
       archive: (habitId) => setStatus(habitId, 'archived', 'archived'),
-      restore: (habitId) => setStatus(habitId, 'active', 'restored'),
+      restore(habitId) {
+        setStatus(habitId, 'active', 'restored');
+        reopenGroupOf(bundleOf(habitId).habit);
+      },
 
       deleteHabit(habitId) {
         repo.deleteHabit(habitId);

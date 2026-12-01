@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
-import { radius } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import type { Clock } from '@/lib/clock';
 import { createAppStore, type AppState } from '@/state/store';
-import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { dailyLogs, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { HomeScreen } from '../HomeScreen';
@@ -362,6 +362,129 @@ describe('HomeScreen', () => {
     expect(screen.queryByText('Drinks')).toBeNull();
     expect(screen.queryByText('Cut down')).toBeNull();
     expect(screen.getByText('Read')).toBeTruthy();
+  });
+
+  describe('groups', () => {
+    /** Three daily build-up habits (one met), and two cut-down ones. */
+    function groupStore(): StoreApi<AppState> {
+      const repo = createFakeRepository();
+      const add = (id: string, kind: Habit['kind'], sortOrder: number) => {
+        repo.createHabit(
+          makeHabit({ id, name: id, kind, createdOn: '2026-11-26', sortOrder }),
+          kind === 'cut_down'
+            ? makeRevision({
+                id: `rev-${id}`,
+                habitId: id,
+                finalGoal: null,
+                startPercent: null,
+                baseline: 5,
+                limit: 0,
+              })
+            : makeRevision({ id: `rev-${id}`, habitId: id }),
+          null,
+        );
+      };
+      add('a', 'build_up', 0);
+      add('b', 'build_up', 1);
+      add('c', 'build_up', 2);
+      add('d', 'cut_down', 3);
+      add('e', 'cut_down', 4);
+      repo.addLog(makeLog('2026-11-26', 6, 'a'));
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      return store;
+    }
+    const heading = (name: string) => screen.getByRole('button', { name });
+
+    it('closing a group hides its cards and keeps its heading', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      expect(heading('Build up, 1 / 3 done').props.accessibilityState.expanded).toBe(true);
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(heading('Build up, 1 / 3 done').props.accessibilityState.expanded).toBe(false);
+      expect(screen.queryByTestId('habit-card-a')).toBeNull();
+      expect(screen.queryByTestId('habit-card-c')).toBeNull();
+      expect(screen.getByTestId('habit-card-d')).toBeTruthy();
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(screen.getByTestId('habit-card-a')).toBeTruthy();
+      expect(heading('Build up, 1 / 3 done').props.accessibilityState.expanded).toBe(true);
+    });
+
+    it('a closed cut-down group says how many', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      expect(screen.queryByText('2 habits')).toBeNull();
+      await fireEvent.press(heading('Cut down'));
+      expect(screen.getByText('2 habits')).toBeTruthy();
+      expect(heading('Cut down, 2 habits')).toBeTruthy();
+      await fireEvent.press(heading('Cut down, 2 habits'));
+      expect(screen.queryByText('2 habits')).toBeNull();
+    });
+
+    it('a closed cut-down group with one habit says 1 habit', async () => {
+      const store = singleHabitStore(
+        { id: 'drinks', name: 'Drinks', kind: 'cut_down', measure: 'count' },
+        { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+      );
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(heading('Cut down'));
+      expect(screen.getByText('1 habit')).toBeTruthy();
+    });
+
+    it('each tab keeps its own', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(heading('Build up, 1 / 1 done'));
+      expect(screen.queryByTestId('habit-card-read')).toBeNull();
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      expect(screen.getByTestId('habit-card-gym')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+      expect(screen.queryByTestId('habit-card-read')).toBeNull();
+      expect(store.getState().closedGroups).toEqual(['day:build_up']);
+    });
+
+    it('all groups closed still shows the headings', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      await fireEvent.press(heading('Cut down'));
+      expect(screen.queryByText('No daily habits yet')).toBeNull();
+      expect(screen.queryByTestId(/^habit-card-/)).toBeNull();
+      expect(heading('Build up, 1 / 3 done')).toBeTruthy();
+      expect(heading('Cut down, 2 habits')).toBeTruthy();
+    });
+
+    it('a closed group still counts in the tab', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      expect(screen.getByRole('tab', { name: 'Daily, 1/3' })).toBeTruthy();
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(screen.getByRole('tab', { name: 'Daily, 1/3' })).toBeTruthy();
+    });
+
+    it('keeps 2xl between groups, open or closed, and none before the first', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      const gap = (key: string) =>
+        StyleSheet.flatten(screen.getByTestId(`group-${key}`).props.style).marginTop;
+      expect(gap('day:build_up')).toBe(0);
+      expect(gap('day:cut_down')).toBe(space['2xl']);
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(gap('day:build_up')).toBe(0);
+      expect(gap('day:cut_down')).toBe(space['2xl']);
+      await fireEvent.press(heading('Cut down'));
+      expect(gap('day:cut_down')).toBe(space['2xl']);
+    });
+
+    it('a level-up in a closed group still shows its sheet', async () => {
+      const store = singleHabitStore(
+        { id: 'h', name: 'Read', createdOn: '2026-11-05' },
+        { effectiveFrom: '2026-11-05', finalGoal: 30 },
+        {
+          logs: dailyLogs('2026-11-05', '2026-11-19', 30, 'h'),
+          clock: { now: () => new Date(2026, 10, 20, 9, 0, 0) },
+        },
+      );
+      store.getState().toggleGroup('day', 'build_up');
+      await renderWithProviders(<HomeScreen />, { store });
+      expect(screen.queryByTestId('habit-card-h')).toBeNull();
+      expect(screen.getByText('Level 2: 12 min a day')).toBeTruthy();
+    });
   });
 
   describe('hold to count', () => {

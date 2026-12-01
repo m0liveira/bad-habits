@@ -113,6 +113,18 @@ describe('snapshot', () => {
   });
 });
 
+describe('closed groups', () => {
+  it('closed groups stay out of the export and survive an import', () => {
+    source.setSetting('home.closedGroups', ['day:build_up']);
+    expect(Object.keys(snapshot(source, exportedAt).data.settings)).not.toContain(
+      'home.closedGroups',
+    );
+    target.setSetting('home.closedGroups', ['week:fixed']);
+    target.replaceAll(fileOf(JSON.stringify(snapshot(source, exportedAt))).data);
+    expect(target.getSetting('home.closedGroups')).toEqual(['week:fixed']);
+  });
+});
+
 describe('round trip', () => {
   it('round-trips a snapshot through JSON and replaceAll', () => {
     const file = snapshot(source, exportedAt);

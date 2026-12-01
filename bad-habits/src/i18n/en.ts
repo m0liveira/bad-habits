@@ -19,6 +19,8 @@ export const en = {
     kindCutDown: 'Cut down',
     kindFixed: 'Fixed',
     kindDone: '{{done}} / {{total}} done',
+    kindCount_one: '{{count}} habit',
+    kindCount_other: '{{count}} habits',
     emptyTabTitle_day: 'No daily habits yet',
     emptyTabTitle_week: 'No weekly habits yet',
     emptyTabTitle_month: 'No monthly habits yet',
