@@ -71,7 +71,7 @@ Yes/no habits
 - **Old yes/no habits with a higher target or a final total** keep working as they are until next saved in the form, then become target 1, endless. Their logs stay.
 
 The rest of the form
-- **Icon:** "?" is a valid choice, always the first tile, no error and no required dot. Closed: one line, with More as its last tile; open: the same first line, the other icons below.
+- **Icon:** "?" is a valid choice, always the first tile, no error and no required dot. Closed: one line, with More as its last tile; open: the other icons below and the closing button after the last one (changed by the author after the phone run). Tiles are at least 48dp and fill every line.
 - **Placeholders by measure** (minutes / count / money): Final goal 30 / 20 / 50, Current amount 120 / 10 / 60, Target 20 / 3 / 50, Final total 1000 / 100 / 1000, each with "e.g.".
 - **Start-at tooltip:** `primary` with `onPrimary` text.
 - **Batch 1 leftovers:** "e.g." back on the unit placeholders; a blank singular's error says "like page"; a blank stored singular falls back to the rule, kept in one place.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { HABIT_ICON_KEYS } from '@/domain/icons';
 import { en } from '@/i18n/en';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -100,7 +101,7 @@ describe('IconPicker', () => {
     for (const [width, count] of [
       [40, 3],
       [300, 5],
-      [800, 15],
+      [800, 14],
     ] as const) {
       await layout(width);
       expect(rowChildren()).toHaveLength(count);
@@ -114,33 +115,55 @@ describe('IconPicker', () => {
     expect(rowChildren()[rowChildren().length - 1].props.accessibilityLabel).toBe('More');
   });
 
-  it('open keeps that line and lists the rest below', async () => {
+  it('open keeps that line and lists the rest below, ending with the button that closes it', async () => {
     await renderWithProviders(<Harness name="Read" />);
     await layout(332);
     const before = labelsIn(firstRow());
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    // The button's place on the first line goes to one more icon.
     expect(rowChildren()).toHaveLength(6);
-    expect(labelsIn(firstRow())).toEqual(before);
-    expect(rowChildren()[5].props.accessibilityLabel).toBe('More');
+    expect(labelsIn(firstRow()).slice(0, 5)).toEqual(before);
+    expect(within(firstRow()).queryByRole('button')).toBeNull();
+    const last = screen.getAllByTestId(/^icon-tile-/).at(-1)!;
+    expect(last.props.accessibilityLabel).toBe('More');
+    expect(last.props.accessibilityState.expanded).toBe(true);
     const all = radioNames();
     for (const key of HABIT_ICON_KEYS) {
       expect(all.filter((n) => n === en.icons[key])).toHaveLength(1);
     }
     expect(all.filter((n) => n === 'Question mark')).toHaveLength(1);
     expect(all).toHaveLength(HABIT_ICON_KEYS.length + 1);
+    await fireEvent.press(last);
+    expect(labelsIn(firstRow())).toEqual(before);
+    expect(rowChildren()[5].props.accessibilityLabel).toBe('More');
+  });
+
+  it('fills every line from edge to edge with equal square tiles', async () => {
+    await renderWithProviders(<Harness name="Read" />);
+    await layout(332);
+    await fireEvent.press(screen.getByRole('button', { name: 'More' }));
+    const rows = screen.getAllByTestId(/^icon-(first-)?row/);
+    expect(rows.length).toBe(Math.ceil((HABIT_ICON_KEYS.length + 2) / 6));
+    for (const row of rows) {
+      // A short last line is padded, so its tiles keep the size of the others.
+      expect(row.children).toHaveLength(6);
+    }
+    const [tile] = screen.getAllByTestId(/^icon-tile-/);
+    const style = StyleSheet.flatten(tile.props.style);
+    expect(style.flex).toBe(1);
+    expect(style.height).toBeCloseTo((332 - 5 * 8) / 6);
+    expect(style.height).toBeGreaterThanOrEqual(48);
   });
 
   it('nothing moves while open', async () => {
     await renderWithProviders(<Harness name="Read" />);
     await layout(332);
-    const before = labelsIn(firstRow());
     await fireEvent.press(screen.getByRole('button', { name: 'More' }));
-    const below = radioNames().filter((n) => !before.includes(n));
-    await fireEvent.press(screen.getByRole('radio', { name: below[below.length - 1] }));
-    expect(labelsIn(firstRow())).toEqual(before);
-    expect(
-      screen.getByRole('radio', { name: below[below.length - 1] }).props.accessibilityState.checked,
-    ).toBe(true);
+    const before = radioNames();
+    const last = before[before.length - 1];
+    await fireEvent.press(screen.getByRole('radio', { name: last }));
+    expect(radioNames()).toEqual(before);
+    expect(screen.getByRole('radio', { name: last }).props.accessibilityState.checked).toBe(true);
   });
 
   it('a chosen icon outside the suggestions shows on the closed line', async () => {
