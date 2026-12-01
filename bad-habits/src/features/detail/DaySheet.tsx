@@ -57,29 +57,36 @@ export function DaySheet(p: {
   const keep = useKeepInView();
   const { reset } = keep;
   const { date } = p;
-  const key = date ? `${p.habitId}|${date}` : '';
+  // The sheet's content stays mounted while it animates closed: it keeps showing the day it was
+  // opened for (`date` is null by then), and only `date` lets a press write.
+  const [shownDate, setShownDate] = useState(date);
+  if (date && date !== shownDate) setShownDate(date);
+  const key = shownDate ? `${p.habitId}|${shownDate}` : '';
   const [stored, setDraft] = useState<Draft>(() => blank(key));
   // Typing never outlives its habit and day: another key reads as an empty draft.
-  const draft = stored.key === key ? stored : blank(key);
+  const draft = stored.key === key && date !== null ? stored : blank(key);
   const patch = (next: Partial<Draft>) =>
     setDraft((prev) => ({ ...(prev.key === key ? prev : blank(key)), ...next }));
   // True from the first Update press until the sheet closes; a validation error or a failed save lets go.
   const saving = useRef(false);
-  const entries = useMemo(() => (logs ?? []).filter((l) => l.date === date), [logs, date]);
-  // Keep the title while the sheet animates closed.
-  const [shownDate, setShownDate] = useState(date);
-  if (date && date !== shownDate) setShownDate(date);
-  // A closed sheet keeps no focus, scroll position or press for the next day it opens.
+  const entries = useMemo(
+    () => (logs ?? []).filter((l) => l.date === shownDate),
+    [logs, shownDate],
+  );
+  // A closed sheet keeps no typing, focus, scroll position or press for the next day it opens.
   useEffect(() => {
     saving.current = false;
     if (date === null) reset();
-  }, [key, date, reset]);
+  }, [p.habitId, date, reset]);
+  // Closed: forget the typing (it belongs to no key now), so the next opening starts from storage.
+  if (date === null && stored.key !== '') setDraft(blank(''));
   if (!habit) return null;
   const measure = habit.measure;
   // A yes/no habit is done once per period: the sheet of any day in it shows and undoes that.
-  const done = measure === 'check' && date ? periodLogs(habit, logs ?? [], date) : entries;
+  const done =
+    measure === 'check' && shownDate ? periodLogs(habit, logs ?? [], shownDate) : entries;
   const doneElsewhere =
-    measure === 'check' && date && done.length > 0 && !done.some((l) => l.date === date)
+    measure === 'check' && shownDate && done.length > 0 && !done.some((l) => l.date === shownDate)
       ? done.reduce((a, b) => (compareISO(b.date, a.date) > 0 ? b : a)).date
       : null;
 
@@ -92,6 +99,7 @@ export function DaySheet(p: {
     p.onDeleted(removed);
   };
   const removeEntry = (entry: LogEntry) => {
+    if (!date) return;
     const { [entry.id]: _text, ...texts } = draft.texts;
     const { [entry.id]: _error, ...errors } = draft.errors;
     remove([entry]);
@@ -100,6 +108,7 @@ export function DaySheet(p: {
   // Closing puts the host's Undo in view, and keeps a double tap from marking the open day. The
   // second tap can still hold this render's `done`, whose logs are gone by then.
   const undoDone = () => {
+    if (!date) return;
     const logged = store.getState().bundles[p.habitId]?.logs ?? [];
     const left = done.filter((l) => logged.some((x) => x.id === l.id));
     if (left.length === 0) return;
@@ -199,16 +208,19 @@ export function DaySheet(p: {
                 total={entries.length}
                 input={BottomSheetTextInput}
                 onChangeText={(next) => {
+                  const { [entry.id]: _text, ...others } = draft.texts;
                   const { [entry.id]: _error, ...errors } = draft.errors;
+                  // Typed back to what it was: untouched, so Update never writes the old value
+                  // over a change made elsewhere meanwhile.
+                  const same = next === amountToEditText(entry.value, measure);
                   patch({
-                    texts: { ...draft.texts, [entry.id]: next },
+                    texts: same ? others : { ...others, [entry.id]: next },
                     errors,
                     saveError: undefined,
                   });
                 }}
                 onDelete={() => removeEntry(entry)}
                 onFocusChange={(on) => (on ? keep.focusRow(entry.id) : keep.blur(entry.id))}
-                onSubmit={update}
               />
             </Slot>
           ))}

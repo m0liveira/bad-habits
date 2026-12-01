@@ -141,11 +141,30 @@ describe('DaySheet', () => {
     const field = screen.getByDisplayValue('6');
     await fireEvent.changeText(field, 'abc');
     await fireEvent(field, 'submitEditing');
+    expect(screen.queryByText('Enter an amount above zero.')).toBeNull();
+    await fireEvent.press(screen.getByText('Update'));
     expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
     expect(logsOf(store)[0].value).toBe(6);
     await fireEvent.changeText(field, '12');
     await fireEvent(field, 'submitEditing');
+    // Done on the keyboard only puts it away: Update is the one way to save.
+    expect(logsOf(store)[0].value).toBe(6);
+    await fireEvent.press(screen.getByText('Update'));
     expect(logsOf(store)[0].value).toBe(12);
+  });
+
+  it('a field put back to its original text counts as untouched', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
+    await openDay(store, '2026-11-10');
+    const field = screen.getByDisplayValue('6');
+    await fireEvent.changeText(field, '12');
+    await fireEvent.changeText(field, '6');
+    await act(async () => {
+      store.getState().editLog('read', logsOf(store)[0].id, 8);
+    });
+    await fireEvent.changeText(screen.getByDisplayValue('9'), '10');
+    await fireEvent.press(screen.getByText('Update'));
+    expect(logsOf(store).map((l) => l.value)).toEqual([8, 10]);
   });
 
   describe('Update', () => {

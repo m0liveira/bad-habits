@@ -32,7 +32,6 @@ export function DayEntryField(p: {
   onChangeText(text: string): void;
   onDelete(): void;
   onFocusChange?(focused: boolean): void;
-  onSubmit?(): void;
 }) {
   const { t } = useTranslation();
   const { colors, size, space } = useTheme();
@@ -71,7 +70,6 @@ export function DayEntryField(p: {
         onChangeText={p.onChangeText}
         onFocus={() => p.onFocusChange?.(true)}
         onBlur={() => p.onFocusChange?.(false)}
-        onSubmitEditing={p.onSubmit}
         error={p.error}
         keyboardType={p.measure === 'money' ? 'decimal-pad' : 'number-pad'}
         returnKeyType="done"
