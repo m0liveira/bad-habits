@@ -20,6 +20,7 @@ import {
   pickBackup,
   previousData,
   ProtectedCopyError,
+  ReplacementRunningError,
   SAFETY_COPY_NAME,
 } from '../backupService';
 
@@ -326,12 +327,17 @@ describe.each([
     expect(mockFs.files.get(SAFETY_URI)).toBe(copy);
   });
 
-  it('a failed replace keeps the data', async () => {
+  it.each([
+    ['without a copy there is none after', null],
+    ['an older copy stays', 'older'],
+  ])('a failed replace keeps the data: %s', async (_case, older) => {
     const db = createTestDb();
     repo = createRepository(db);
     addHabit('kept');
     repo.setSetting('settings.currency', 'GBP');
+    if (older) mockFs.files.set(SAFETY_URI, JSON.stringify(fileOf(older)));
     const before = snapshot(repo, now);
+    const files = [...mockFs.files];
     // Settings are cleared last, so this fails once every habit is already deleted.
     db.run(
       sql`CREATE TRIGGER block BEFORE DELETE ON settings BEGIN SELECT RAISE(ABORT, 'disk'); END`,
@@ -340,12 +346,14 @@ describe.each([
     await expect(applyBackup(repo, file(), now)).rejects.toThrow();
 
     expect(snapshot(repo, now)).toEqual(before);
-    expect(await copyIds()).toEqual(['kept']);
+    expect([...mockFs.files]).toEqual(files);
   });
 
   it('a second replacement started meanwhile is refused, and the copy holds the first data', async () => {
     const first = applyBackup(repo, file(), now);
-    await expect(applyBackup(repo, fileOf('third'), now)).rejects.toThrow('already');
+    await expect(applyBackup(repo, fileOf('third'), now)).rejects.toBeInstanceOf(
+      ReplacementRunningError,
+    );
     expect(await first).toEqual({ savedPrevious: true });
     expect(habitIds()).toEqual(file().data.habits.map((h) => h.id));
     expect(await copyIds()).toEqual(['read']);
