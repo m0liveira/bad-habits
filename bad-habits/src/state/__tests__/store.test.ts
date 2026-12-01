@@ -11,6 +11,7 @@ import {
   selectHomeSections,
 } from '../selectors';
 import { getAck } from '../acknowledgements';
+import { groupKey, yearGroupKey } from '../homeGroups';
 
 function makeClock(iso: string): Clock & { set(iso: string): void } {
   let current = new Date(iso);
@@ -186,7 +187,7 @@ describe('app store', () => {
     it('remembers closed groups across a restart', () => {
       const { repo, store } = setup();
       expect(store.getState().closedGroups).toEqual([]);
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       expect(store.getState().closedGroups).toEqual(['day:build_up']);
       const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
       next.getState().init();
@@ -195,8 +196,8 @@ describe('app store', () => {
 
     it('toggling again opens it', () => {
       const { store } = setup();
-      store.getState().toggleGroup('week', 'fixed');
-      store.getState().toggleGroup('week', 'fixed');
+      store.getState().toggleGroup('week:fixed');
+      store.getState().toggleGroup('week:fixed');
       expect(store.getState().closedGroups).toEqual([]);
     });
 
@@ -209,15 +210,15 @@ describe('app store', () => {
 
     it('keeps closed groups through an init after a backup import', () => {
       const { store } = setup();
-      store.getState().toggleGroup('day', 'fixed');
+      store.getState().toggleGroup('day:fixed');
       store.getState().init();
       expect(store.getState().closedGroups).toEqual(['day:fixed']);
     });
 
     it('a new habit opens its group and leaves the other closed groups closed', () => {
       const { repo, store } = setup();
-      store.getState().toggleGroup('day', 'build_up');
-      store.getState().toggleGroup('week', 'build_up');
+      store.getState().toggleGroup('day:build_up');
+      store.getState().toggleGroup('week:build_up');
       store.getState().createHabit(read30);
       expect(store.getState().closedGroups).toEqual(['week:build_up']);
       expect(repo.getSetting('home.closedGroups')).toEqual(['week:build_up']);
@@ -227,8 +228,8 @@ describe('app store', () => {
       const { repo, store } = setup();
       const id = store.getState().createHabit(read30);
       store.getState().archive(id);
-      store.getState().toggleGroup('day', 'build_up');
-      store.getState().toggleGroup('day', 'fixed');
+      store.getState().toggleGroup('day:build_up');
+      store.getState().toggleGroup('day:fixed');
       store.getState().restore(id);
       expect(store.getState().closedGroups).toEqual(['day:fixed']);
       expect(repo.getSetting('home.closedGroups')).toEqual(['day:fixed']);
@@ -245,7 +246,7 @@ describe('app store', () => {
 
     it('a new habit is kept and its group opens even when remembering the group fails', () => {
       const { repo, store } = setup();
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       failingGroupsWrite(repo);
       const id = store.getState().createHabit(read30);
       expect(Object.keys(store.getState().bundles)).toEqual([id]);
@@ -257,7 +258,7 @@ describe('app store', () => {
       const { repo, store } = setup();
       const id = store.getState().createHabit(read30);
       store.getState().archive(id);
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       failingGroupsWrite(repo);
       store.getState().restore(id);
       const bundle = store.getState().bundles[id];
@@ -270,7 +271,7 @@ describe('app store', () => {
       const { repo, store } = setup();
       const id = store.getState().createHabit(read30);
       store.getState().archive(id);
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       repo.updateHabitMeta = () => {
         throw new Error('disk full');
       };
@@ -549,8 +550,8 @@ describe('app store', () => {
     it('opens the group and lets the next finish be celebrated', () => {
       const { store, repo, id } = completed();
       store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
-      store.getState().toggleGroup('day', 'build_up');
-      store.getState().toggleGroup('day', 'fixed');
+      store.getState().toggleGroup('day:build_up');
+      store.getState().toggleGroup('day:fixed');
       store.getState().restartHabit(id, read30);
       expect(getAck(store.getState(), id)).toEqual({ levelUpsSeen: 1, finishSeen: false });
       expect(repo.getSetting(`ack.${id}`)).toEqual({ levelUpsSeen: 1, finishSeen: false });
@@ -560,7 +561,7 @@ describe('app store', () => {
     it('writes nothing when the transaction fails', () => {
       const { store, repo, id } = completed();
       store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       const bundle = store.getState().bundles[id];
       const written = repo.loadAll();
       // SQLite rolls back; the fake cannot, so it fails before running anything.
@@ -579,7 +580,7 @@ describe('app store', () => {
     it('still restarts when remembering the group or the finish fails', () => {
       const { store, repo, id } = completed();
       store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       repo.setSetting = () => {
         throw new Error('disk full');
       };
@@ -755,5 +756,19 @@ describe('app store', () => {
       expect(after.levelIndex).toBe(before.levelIndex);
       expect(store.getState().bundles[id].revisions.at(-1)?.startTarget).toBeNull();
     });
+  });
+});
+
+describe('toggleGroup keys', () => {
+  it('closes and opens a shelf year by its key, and Home keys still work beside it', () => {
+    const { repo, store } = setup();
+    store.getState().toggleGroup(yearGroupKey('finished', 2026));
+    store.getState().toggleGroup(groupKey('day', 'build_up'));
+    expect(store.getState().closedGroups).toEqual(['finished:2026', 'day:build_up']);
+    const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+    next.getState().init();
+    expect(next.getState().closedGroups).toEqual(['finished:2026', 'day:build_up']);
+    next.getState().toggleGroup('finished:2026');
+    expect(next.getState().closedGroups).toEqual(['day:build_up']);
   });
 });

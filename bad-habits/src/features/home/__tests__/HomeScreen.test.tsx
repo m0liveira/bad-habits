@@ -506,7 +506,7 @@ describe('HomeScreen', () => {
           clock: { now: () => new Date(2026, 10, 20, 9, 0, 0) },
         },
       );
-      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day:build_up');
       await renderWithProviders(<HomeScreen />, { store });
       expect(screen.queryByTestId('habit-card-h')).toBeNull();
       expect(screen.getByText('Level 2: 12 min a day')).toBeTruthy();

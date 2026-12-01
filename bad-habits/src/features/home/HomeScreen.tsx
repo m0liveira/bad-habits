@@ -22,6 +22,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { EmptyPage } from '@/ui/EmptyPage';
 import { EmptyState } from '@/ui/EmptyState';
+import { GroupHeader } from '@/ui/GroupHeader';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
@@ -31,7 +32,6 @@ import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { HabitCard } from './HabitCard';
-import { GroupHeader } from './GroupHeader';
 import { isDone } from './homeModel';
 import { groupHomeTab, tabCount } from './homeTabs';
 
@@ -231,7 +231,7 @@ export function HomeScreen() {
                     title={t(KIND_KEYS[section.kind])}
                     trailing={section.trailing}
                     closed={section.closed}
-                    onToggle={() => store.getState().toggleGroup(tab, section.kind)}
+                    onToggle={() => store.getState().toggleGroup(groupKey(tab, section.kind))}
                   />
                 </View>
               )}

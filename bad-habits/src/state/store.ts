@@ -55,10 +55,10 @@ export interface AppState {
   settings: AppSettings;
   /** What has already been shown per habit, keyed by habit id. */
   acks: Record<string, Acknowledgement>;
-  /** Home groups the person closed (`groupKey`s). Device-local: never part of the settings or a backup. */
+  /** Home groups the person closed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
-  /** Closes the group on Home, or opens it when it is closed. */
-  toggleGroup(period: Period, kind: Kind): void;
+  /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
+  toggleGroup(key: string): void;
   init(): void;
   refreshToday(): void;
   createHabit(draft: HabitDraft): string;
@@ -242,8 +242,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       acks: {},
       closedGroups: [],
 
-      toggleGroup(period, kind) {
-        const key = groupKey(period, kind);
+      toggleGroup(key) {
         const closed = get().closedGroups;
         const next = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
         repo.setSetting(CLOSED_GROUPS_KEY, next);

@@ -36,3 +36,20 @@ Use test habits for these, not your real ones. In **Settings → Developer galle
   - **How:** make a fixed count habit, Until **10**, log 10, complete it, and restart it **the next day** (logs of the restart day itself count). Its total starts at 0. Log 10 more: the finish screen shows again by itself, with the second journey's dates. **Mark as completed** puts it back in Completed.
 - [ ] Export and restore a backup with it
   - **How:** with a restarted habit in the app, export a backup, change something, and import that file. The habit comes back active, at the same level, with the same history, reminder and best streak.
+
+## Completed
+
+Use test habits for these. Seed with **Settings → Developer gallery → Seed level-up and finish habits (writes data)**, complete a seeded habit, and archive another one.
+
+- [ ] Ripples cover the whole card
+  - **How:** Completed, on the **Completed** and the **Archived** tab, in light and in dark. Press and hold anywhere on a card (name, journey line, why, empty space): a soft green ripple fills the whole card and a tap opens the habit.
+- [ ] Restart and Restore do not open the habit
+  - **How:** tap **Restart** (opens the restart form) and **Restore** (the habit goes back to Today). The habit's detail screen does not open, and the button's ripple stays on the button.
+- [ ] Years group the cards
+  - **How:** the cards sit under year headings, newest year first, newest card first inside. Each heading says its count, for example **2026** and **1 habit**.
+- [ ] Years close, open and are remembered
+  - **How:** tap a year: its cards hide and the chevron turns. Tap again: they come back. Close one, switch to the other tab and back, then reload the app: it stays closed. The Archived tab keeps its own closed years. Closing every year leaves all the headings visible. Today's groups still close and open as before.
+- [ ] Large font and a small screen
+  - **How:** at 130% font and the largest size (or a narrow screen), the Restart/Restore button never covers the name or the journey line, and the name slides to show its end.
+- [ ] TalkBack
+  - **How:** swipe through a card: one stop reads the name, journey and why (**button**), then **Restart** or **Restore** as its own stop. A year heading reads, for example, **2026, 1 habit, expanded** and **collapsed** once closed.

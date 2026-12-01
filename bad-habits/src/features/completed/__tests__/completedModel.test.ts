@@ -2,7 +2,7 @@ import { t } from 'i18next';
 import { evaluate } from '@/domain/engine';
 import { initI18n } from '@/i18n';
 import { dailyLogs, makeDecision, makeHabit, makeRevision } from '../../../../test/factories';
-import { completedOnOf, journeyText } from '../completedModel';
+import { completedOnOf, journeyText, shelfYears, shelvedOn } from '../completedModel';
 
 initI18n();
 
@@ -79,5 +79,46 @@ describe('journeyText', () => {
       today: '2026-11-26',
     });
     expect(journeyText(habit, state, 'EUR', t)).toMatch(/ → 1 glass · /);
+  });
+});
+
+describe('shelfYears', () => {
+  it('groups by year, newest first', () => {
+    expect(
+      shelfYears([
+        { id: 'a', on: '2025-03-01' },
+        { id: 'b', on: '2026-01-10' },
+        { id: 'c', on: '2026-06-02' },
+        { id: 'd', on: '2026-06-02' },
+      ]),
+    ).toEqual([
+      { year: 2026, ids: ['c', 'd', 'b'] },
+      { year: 2025, ids: ['a'] },
+    ]);
+  });
+});
+
+describe('shelvedOn', () => {
+  const habit = makeHabit({ createdOn: '2026-11-05' });
+
+  it('uses the latest completion', () => {
+    const decisions = [
+      makeDecision('completed', '2027-02-01'),
+      makeDecision('restored', '2027-03-01'),
+      makeDecision('completed', '2027-05-26'),
+    ];
+    expect(shelvedOn(habit, decisions, 'finished')).toBe('2027-05-26');
+  });
+
+  it('uses the latest archive on the archived tab', () => {
+    const decisions = [
+      makeDecision('archived', '2027-01-04'),
+      makeDecision('completed', '2027-02-01'),
+    ];
+    expect(shelvedOn(habit, decisions, 'archived')).toBe('2027-01-04');
+  });
+
+  it('falls back to the creation day', () => {
+    expect(shelvedOn(habit, [], 'finished')).toBe('2026-11-05');
   });
 });
