@@ -1,11 +1,4 @@
-import { groupHomeTab, groupKey, tabCount } from '../homeTabs';
-
-describe('groupKey', () => {
-  it('names a group by its tab and kind', () => {
-    expect(groupKey('week', 'build_up')).toBe('week:build_up');
-    expect(groupKey('day', 'cut_down')).toBe('day:cut_down');
-  });
-});
+import { groupHomeTab, tabCount } from '../homeTabs';
 
 describe('groupHomeTab', () => {
   it('groups by kind in a fixed order with met habits last', () => {

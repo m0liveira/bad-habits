@@ -30,7 +30,7 @@ import type { BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
-import { groupKey } from '@/features/home/homeTabs';
+import { CLOSED_GROUPS_KEY, groupKey } from './homeGroups';
 import { ackKey, type Acknowledgement } from './acknowledgements';
 import { selectHabitState } from './selectors';
 
@@ -87,7 +87,6 @@ export interface AppState {
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
-const CLOSED_GROUPS_KEY = 'home.closedGroups';
 
 /** A stored value that is not a list of strings counts as nothing closed. */
 function validClosedGroups(stored: unknown): string[] {
@@ -185,8 +184,13 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       const closed = get().closedGroups;
       if (!closed.includes(key)) return;
       const next = closed.filter((k) => k !== key);
-      repo.setSetting(CLOSED_GROUPS_KEY, next);
       set({ closedGroups: next });
+      try {
+        repo.setSetting(CLOSED_GROUPS_KEY, next);
+      } catch {
+        // Only a display nicety: the habit is already saved, so a failed write must not fail the
+        // save (a retry would duplicate it). At worst the group is closed again after a restart.
+      }
     };
 
     return {

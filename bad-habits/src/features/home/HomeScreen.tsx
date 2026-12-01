@@ -15,6 +15,7 @@ import {
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
 import { formatISODate } from '@/lib/format';
 import { useScreenFocused } from '@/lib/useScreenFocused';
+import { groupKey } from '@/state/homeGroups';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -31,7 +32,7 @@ import { Touchable } from '@/ui/Touchable';
 import { HabitCard } from './HabitCard';
 import { GroupHeader } from './GroupHeader';
 import { isDone } from './homeModel';
-import { groupHomeTab, groupKey, tabCount } from './homeTabs';
+import { groupHomeTab, tabCount } from './homeTabs';
 
 const PERIODS: Period[] = ['day', 'week', 'month'];
 const TAB_KEYS = {

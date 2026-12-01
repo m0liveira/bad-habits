@@ -1,9 +1,4 @@
-import type { Kind, Period } from '@/domain/types';
-
-/** The id a closed group is remembered by: its tab and its kind, as in `week:build_up`. */
-export function groupKey(period: Period, kind: Kind): string {
-  return `${period}:${kind}`;
-}
+import type { Kind } from '@/domain/types';
 
 /** The kind headings inside a Home tab, top to bottom. */
 const KIND_ORDER: Kind[] = ['build_up', 'cut_down', 'fixed'];
