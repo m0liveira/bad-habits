@@ -136,3 +136,8 @@ First export a backup and keep it outside the app. Open the review from the Deve
   - **How:** **Restore previous data**, type **replace**. Compare with your real habits: the same habits, streaks, history and settings. Without reopening the app, no mockup reminder arrives.
 - [ ] Notification check
   - **How:** in the gallery tap **Run notification check**: **Schedule one in 60 s** is listed after **Apply the app schedule**. Leave the app right away and don't come back for a minute: **Test: 60 s** arrives.
+
+## Old notifications
+
+- [ ] Delete all scheduled notifications
+  - **How:** Settings → Developer gallery → **Delete all scheduled notifications**. The line under it says how many it found (with their titles) and **0 left**. Leave the app and come back: **Scheduled vs plan (read-only)** shows only your habits' reminders, all **ok**.
