@@ -1,11 +1,12 @@
 import { AccessibilityInfo } from 'react-native';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
 import { emptyDraft } from '@/domain/habitForm';
 import { palettes } from '@/theme/tokens';
+import { selectHomeSections } from '@/state/selectors';
 import { createAppStore, type AppState } from '@/state/store';
-import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import CreateHabitScreen from '../../../../app/habit/new';
@@ -362,12 +363,119 @@ describe('HabitFormScreen', () => {
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
 
-  it('prefills a restart from the finished habit', async () => {
-    const store = seededStore();
-    await renderWithProviders(<HabitFormScreen mode="restart" fromHabitId="read" />, { store });
-    expect(screen.getByLabelText('Name').props.value).toBe('Read');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(Object.keys(store.getState().bundles)).toHaveLength(2);
+  describe('restart', () => {
+    /** Read, completed on Nov 24; today is the 26th. */
+    function completedStore(): StoreApi<AppState> {
+      const repo = createFakeRepository();
+      repo.createHabit(
+        makeHabit({ id: 'read', name: 'Read', createdOn: '2026-11-20', status: 'completed' }),
+        makeRevision({ habitId: 'read' }),
+        null,
+      );
+      repo.addLog(makeLog('2026-11-21', 10, 'read'));
+      repo.addDecision({ ...makeDecision('completed', '2026-11-24'), habitId: 'read' });
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      return store;
+    }
+    const openRestart = (store: StoreApi<AppState>) =>
+      renderWithProviders(<HabitFormScreen mode="restart" fromHabitId="read" />, { store });
+    const pressSave = () => fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    it('restart locks the name and the kind, measure and period', async () => {
+      await openRestart(completedStore());
+      expect(
+        screen.getByLabelText('Name: Read. To change this, create a new habit.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('Read')).toBeOnTheScreen();
+      // No input: nothing on the screen can change the name.
+      expect(screen.queryByPlaceholderText('e.g. Reading, Drinking')).toBeNull();
+      expect(screen.queryByDisplayValue('Read')).toBeNull();
+      expect(screen.getAllByText('To change this, create a new habit.')).toHaveLength(4);
+      expect(screen.queryByLabelText('Build up')).toBeNull();
+      expect(screen.queryByLabelText('Minutes')).toBeNull();
+      expect(screen.queryByLabelText('Day')).toBeNull();
+    });
+
+    it('title reads Restart habit', async () => {
+      await openRestart(completedStore());
+      expect(screen.getByText('Restart habit')).toBeOnTheScreen();
+      expect(screen.queryByText('New habit')).toBeNull();
+    });
+
+    it('offers no archive or delete', async () => {
+      await openRestart(completedStore());
+      expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    });
+
+    it('saving a restart goes to Today with the habit back', async () => {
+      const store = completedStore();
+      await openRestart(store);
+      await fireEvent.changeText(screen.getByLabelText('Final goal'), '50');
+      await fireEvent.changeText(screen.getByLabelText('Why'), 'Calm');
+      await pressSave();
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith('/');
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(Object.keys(store.getState().bundles)).toEqual(['read']);
+      expect(selectHomeSections(store.getState()).day).toEqual(['read']);
+      const bundle = store.getState().bundles.read;
+      expect(bundle.habit).toMatchObject({ name: 'Read', status: 'active', why: 'Calm' });
+      expect(bundle.logs).toHaveLength(1);
+      expect(bundle.revisions.at(-1)).toMatchObject({ effectiveFrom: '2026-11-26', finalGoal: 50 });
+    });
+
+    it('cancel goes back and changes nothing', async () => {
+      const store = completedStore();
+      await openRestart(store);
+      const before = store.getState().bundles.read;
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(store.getState().bundles.read).toBe(before);
+    });
+
+    it('a double Save restarts once', async () => {
+      const store = completedStore();
+      await openRestart(store);
+      const save = screen.getByRole('button', { name: 'Save' });
+      await fireEvent.press(save);
+      await fireEvent.press(save);
+      const { decisions, revisions } = store.getState().bundles.read;
+      expect(decisions.filter((d) => d.type === 'restored')).toHaveLength(1);
+      expect(revisions).toHaveLength(2);
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+    });
+
+    it('an invalid goal is asked for before anything is saved', async () => {
+      const store = completedStore();
+      await openRestart(store);
+      await fireEvent.changeText(screen.getByLabelText('Final goal'), '');
+      await pressSave();
+      expect(store.getState().bundles.read.habit.status).toBe('completed');
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['deleted', (s: AppState) => s.deleteHabit('read')],
+      ['restarted', (s: AppState) => s.restartHabit('read', s.restartDraft('read'))],
+    ])('shows the kind message when the habit was %s meanwhile', async (_, meanwhile) => {
+      const store = completedStore();
+      await openRestart(store);
+      await act(async () => meanwhile(store.getState()));
+      const before = store.getState().bundles;
+      await pressSave();
+      expect(screen.getByText("Couldn't save just now. Please try again.")).toBeOnTheScreen();
+      expect(store.getState().bundles).toBe(before);
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+
+    it('opens from the restartFrom route param', async () => {
+      mockParams = { restartFrom: 'read' };
+      await renderWithProviders(<CreateHabitScreen />, { store: completedStore() });
+      expect(screen.getByText('Restart habit')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Final goal').props.value).toBe('30');
+    });
   });
 
   it('saves only once when Save is pressed twice', async () => {
@@ -397,14 +505,6 @@ describe('HabitFormScreen', () => {
     expect(mockBack).not.toHaveBeenCalled();
     await fireEvent.press(save);
     expect(failing).toHaveBeenCalledTimes(2);
-  });
-
-  it('opens a prefilled restart from the restartFrom route param', async () => {
-    mockParams = { restartFrom: 'read' };
-    const store = seededStore();
-    await renderWithProviders(<CreateHabitScreen />, { store });
-    expect(screen.getByLabelText('Name').props.value).toBe('Read');
-    expect(screen.getByLabelText('Final goal').props.value).toBe('30');
   });
 
   it('continues the preview from the current level after a level up', async () => {

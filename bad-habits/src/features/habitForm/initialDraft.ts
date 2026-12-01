@@ -32,8 +32,8 @@ function currentDraft(
 }
 
 /**
- * What the form starts with: blank, a draft shared by link, a restart of a finished habit, or the
- * habit as it is now.
+ * What the form starts with: blank, a draft shared by link, a finished habit ready to restart, or
+ * the habit as it is now.
  */
 export function initialDraft(
   state: AppState,

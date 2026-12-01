@@ -159,6 +159,7 @@ export const en = {
   form: {
     createTitle: 'New habit',
     editTitle: 'Edit habit',
+    restartTitle: 'Restart habit',
     readOnly: 'To change this, create a new habit.',
     intention: 'I will {{action}} at {{time}}{{whenWhere}}.',
     save: 'Save',

@@ -61,4 +61,59 @@ describe('app store on expo-like transactions', () => {
     expect(bundle.decisions.at(-1)?.payload).toEqual({ newFinalGoal: 60 });
     expect(bundle.revisions.at(-1)?.finalGoal).toBe(60);
   });
+
+  describe('restartHabit', () => {
+    /** Read, logged Nov 1–16 (one level up) and completed on the 17th; today is the 20th. */
+    function completed() {
+      const s = setup('2026-11-01T09:00:00');
+      const id = s.store.getState().createHabit(read30);
+      for (let day = 1; day <= 16; day++) {
+        s.clock.set(`${isoOf(new Date(2026, 10, day))}T09:00:00`);
+        s.store.getState().logEntry(id, 30);
+      }
+      s.clock.set('2026-11-17T09:00:00');
+      s.store.getState().refreshToday();
+      s.store.getState().acknowledge(id, { levelUpsSeen: 1, finishSeen: true });
+      s.store.getState().complete(id);
+      s.clock.set('2026-11-20T09:00:00');
+      return { ...s, id };
+    }
+
+    it('a restarted habit survives a reload', () => {
+      const { store, clock, repo, calls, id } = completed();
+      const before = calls();
+      store.getState().restartHabit(id, { ...read30, finalGoal: 50 });
+      expect(calls() - before).toBe(1);
+
+      const next = createAppStore(repo, clock);
+      next.getState().init();
+      expect(next.getState().bundles).toEqual(store.getState().bundles);
+      const bundle = next.getState().bundles[id];
+      expect(bundle.habit.status).toBe('active');
+      expect(bundle.logs).toHaveLength(16);
+      expect(bundle.decisions.map((d) => [d.type, d.at])).toEqual([
+        ['completed', '2026-11-17'],
+        ['restored', '2026-11-20'],
+      ]);
+      expect(next.getState().acks[id]).toEqual({ levelUpsSeen: 1, finishSeen: false });
+      expect(selectHabitState(next.getState(), id)).toMatchObject({
+        levelIndex: 0,
+        currentTarget: 10,
+        startedOn: '2026-11-20',
+        finishReached: false,
+      });
+    });
+
+    it('a restart that fails on its last write leaves nothing behind', () => {
+      const { store, repo, id } = completed();
+      const before = repo.loadAll();
+      repo.upsertReminder = () => {
+        throw new Error('disk full');
+      };
+      expect(() => store.getState().restartHabit(id, { ...read30, finalGoal: 50 })).toThrow(
+        'disk full',
+      );
+      expect(repo.loadAll()).toEqual(before);
+    });
+  });
 });

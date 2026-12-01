@@ -1,7 +1,6 @@
-import { Lock } from 'lucide-react-native';
-import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
+import { ReadOnlyValue } from './ReadOnlyValue';
 import { Text } from './Text';
 import { Touchable } from './Touchable';
 
@@ -16,33 +15,11 @@ export function SegmentedControl<T extends string>(p: {
   readOnly?: boolean;
   accessibilityLabel: string;
 }) {
-  const { t } = useTranslation();
-  const { colors, radius, size, space } = useTheme();
+  const { colors, radius, space } = useTheme();
 
   if (p.readOnly) {
     const selected = p.options.find((o) => o.value === p.value);
-    return (
-      <View
-        accessible
-        accessibilityLabel={`${p.accessibilityLabel}: ${selected?.label ?? ''}. ${t('form.readOnly')}`}
-        style={{
-          backgroundColor: colors.surfaceSunken,
-          borderRadius: radius.sm,
-          minHeight: size.touchMin,
-          paddingHorizontal: space.lg,
-          paddingVertical: space.sm,
-          justifyContent: 'center',
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Lock size={size.icon * 0.75} strokeWidth={1.75} color={colors.inkMuted} />
-          <Text>{selected?.label}</Text>
-        </View>
-        <Text variant="caption" color="inkMuted">
-          {t('form.readOnly')}
-        </Text>
-      </View>
-    );
+    return <ReadOnlyValue label={p.accessibilityLabel} value={selected?.label ?? ''} />;
   }
 
   return (

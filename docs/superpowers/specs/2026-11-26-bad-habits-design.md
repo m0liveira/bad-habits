@@ -252,7 +252,7 @@ Edit opens the same form pre-filled. Kind, measure, and period are read-only (§
 
 ### 8.4 Completed
 
-A quiet shelf of finished habits. Each shows its journey ("6 → 30 min · Nov 5 – Feb 1 · 88 days") and its *why*. Tapping one opens a read-only detail with the full calendar. **Restart** creates a new habit with the same settings and fresh history. Archived habits are listed separately here (or under a filter) and can be restored *(Claude's call)*.
+A quiet shelf of finished habits. Each shows its journey ("6 → 30 min · Nov 5 – Feb 1 · 88 days") and its *why*. Tapping one opens a read-only detail with the full calendar. **Restart** starts a new journey in the same habit (§5.7): it opens the form pre-filled with the goal the habit ended with, with the name, kind, measure and period locked, and Save brings the habit back to Today with its history kept. Archived habits are listed separately here (or under a filter) and can be restored *(Claude's call)*.
 
 ### 8.5 Settings
 
