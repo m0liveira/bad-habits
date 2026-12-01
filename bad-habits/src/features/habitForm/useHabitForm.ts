@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   allowedMeasures,
-  allowedPeriods,
+  PERIODS,
   validateDraft,
   type DraftErrors,
   type HabitDraft,
@@ -34,8 +34,7 @@ function normalize(draft: HabitDraft): HabitDraft {
   const next = { ...draft };
   const measures = allowedMeasures(next.kind);
   if (!measures.includes(next.measure)) next.measure = measures[0];
-  const periods = allowedPeriods(next.kind, next.measure);
-  if (!periods.includes(next.period)) next.period = periods[0];
+  if (!PERIODS.includes(next.period)) next.period = PERIODS[0];
   if (next.kind === 'cut_down' && next.limit === undefined) next.limit = 0;
   if (next.kind === 'fixed' && next.endless === undefined) next.endless = true;
   return next;

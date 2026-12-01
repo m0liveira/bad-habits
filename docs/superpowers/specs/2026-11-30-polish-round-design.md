@@ -57,9 +57,30 @@ Detailed in this document when each batch starts; recorded now so nothing is los
 - New: yes/no habits may be **weekly or monthly** ("did you do X this week?"). Decided: **A. once per period.** The first tap marks the whole period done and the card shows ✓ until the period ends; tapping again on any day of that period undoes it (the log removed is the period's one log). The calendar shows the ✓ on the day it was tapped; undoing removes that one log whatever day it is dated (my call). No engine change: fixed habits already run weekly and monthly (count), and a period with total ≥ target 1 is good; only the form's measure/period rule and the quick-log action change. Over B (several marks per week), which is a count habit under another name.
 - Also: the default icon error and always showing it in the picker; the expand button last on the first line of icons; placeholders with examples for Final goal, Current amount, Target and Final total; the Start-at tooltip in a palette green.
 
+### Batch 2 in detail (branch `feat/polish-form`, approved 2026-11-30)
+
+Approaches: **one shared yes/no rule in pure domain code (picked)**, used by the card, Detail and the day sheet; fixing each screen separately (leaves gaps, such as the day sheet logging a second time in a done week); enforcing it in the engine or database (contradicts "no engine change", risks old history). No migration; `BACKUP_FORMAT` and `SHARE_VERSION` unchanged.
+
+Yes/no habits
+- **Form:** Day, Week or Month; no target and no until choice; saved as target 1, endless. The preview says "Once a week. No end date."
+- **Tap marks the period done, tap again undoes it**, daily too (moved here from batch 3). Undo removes the period's log whatever day it is dated, and shows "Entry deleted · Undo", which restores it with its original date.
+- **Card and Detail box:** no pace mark, never "behind". Screen readers hear "Mark X done this week" / "Undo X for this week".
+- **Calendar:** weekly and monthly show ✓ on the logged day; daily keeps its look.
+- **Day sheet:** on another day of a done period it says "Done on Tuesday" with the undo button, and never adds a second log.
+- **Notifications:** already refuse a second log in a done period; unchanged.
+- **Old yes/no habits with a higher target or a final total** keep working as they are until next saved in the form, then become target 1, endless. Their logs stay.
+
+The rest of the form
+- **Icon:** "?" is a valid choice, always the first tile, no error and no required dot. Closed: one line, with More as its last tile; open: the other icons below and the closing button after the last one (changed by the author after the phone run). Tiles are at least 48dp and fill every line.
+- **Placeholders by measure** (minutes / count / money): Final goal 30 / 20 / 50, Current amount 120 / 10 / 60, Target 20 / 3 / 50, Final total 1000 / 100 / 1000, each with "e.g.".
+- **Start-at tooltip:** `primary` with `onPrimary` text.
+- **Batch 1 leftovers:** "e.g." back on the unit placeholders; a blank singular's error says "like page"; a blank stored singular falls back to the rule, kept in one place.
+
+Tests for the rule and each screen; phone checklist `docs/verification/feat-polish-form.md`.
+
 **Batch 3: Today and its cards** (Habits page 2, Habit card 1–3, General rework)
 - Percentages show the real share of the goal, beyond 100% (60 of 30 min = 200%), wherever a "% of goal" is shown; bars stay capped at full (my call).
-- Tapping a yes/no quick-log button again undoes it (with batch 2's rule for weekly/monthly).
+- Tapping a yes/no quick-log button again undoes it: moved to batch 2.
 - Holding the quick-log button on count habits counts up while held and logs the total once on release.
 - Collapsible groups (Build up / Cut down / Fixed) on Today.
 - Weekly and monthly progress bars show the final goal as the full bar, with a mark for the current goal.

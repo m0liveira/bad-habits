@@ -137,6 +137,21 @@ const floss = (o: { done: boolean }) =>
     ],
   );
 
+/** Yes/no habit of any period, marked today (or not). */
+const run = (o: { period: Period; done: boolean; target?: number; marks?: number }) =>
+  stateOf(
+    makeHabit({
+      id: 'run',
+      name: 'Run',
+      kind: 'fixed',
+      measure: 'check',
+      period: o.period,
+      createdOn: '2026-11-01',
+    }),
+    { finalGoal: null, startPercent: null, target: o.target ?? 1, endless: true },
+    Array.from({ length: o.done ? (o.marks ?? 1) : 0 }, () => makeLog(TODAY, 1, 'run')),
+  );
+
 describe('toCardModel', () => {
   it('describes a met daily minutes habit', () => {
     expect(model(read({ logs: [10] }))).toMatchObject({
@@ -321,20 +336,43 @@ describe('quickLogPlan', () => {
     expect(quickLogPlan(r.habit, r.state)).toEqual({ kind: 'amount' });
   });
 
-  it('does nothing for a daily check habit that is already met', () => {
-    const met = floss({ done: true });
-    expect(quickLogPlan(met.habit, met.state)).toEqual({ kind: 'none' });
+  it.each(['day', 'week', 'month'] as const)('undoes a met yes/no habit (%s)', (period) => {
+    const open = run({ period, done: false });
+    expect(quickLogPlan(open.habit, open.state)).toEqual({ kind: 'log', value: 1 });
+    const met = run({ period, done: true });
+    expect(quickLogPlan(met.habit, met.state)).toEqual({ kind: 'undo' });
   });
 
-  it('keeps logging 1 for a weekly check habit, which now shows a check glyph', () => {
-    const x = stateOf(
-      makeHabit({ id: 'run', kind: 'fixed', measure: 'check', period: 'week', createdOn: TODAY }),
-      { finalGoal: null, startPercent: null, target: 1, endless: true },
-      [makeLog(TODAY, 1, 'run')],
-    );
-    expect(model(x).glyph).toBe('check');
-    expect(model(x).leftText).toBe('done this week');
-    expect(quickLogPlan(x.habit, x.state)).toEqual({ kind: 'log', value: 1 });
+  it('keeps marking an old yes/no habit with a higher target until it is met', () => {
+    const old = (marks: number) => run({ period: 'week', done: true, target: 2, marks });
+    expect(quickLogPlan(old(1).habit, old(1).state)).toEqual({ kind: 'log', value: 1 });
+    expect(quickLogPlan(old(2).habit, old(2).state)).toEqual({ kind: 'undo' });
+  });
+});
+
+describe('yes/no cards', () => {
+  it.each(['week', 'month'] as const)('a yes/no card never falls behind (%s)', (period) => {
+    const open = run({ period, done: false });
+    // Late in the period with nothing marked: any other habit would be behind here.
+    expect(open.state.current?.onPace).toBe(false);
+    expect(model(open).bar.pace).toBeUndefined();
+    expect(model(open).bar.tone).toBe('onPace');
+    expect(model(open).leftText).toBe('');
+    const done = model(run({ period, done: true }));
+    expect(done.glyph).toBe('check');
+    expect(done.bar.pace).toBeUndefined();
+    expect(done.progressText).toBe('Completed');
+    expect(done.leftText).toBe('');
+  });
+
+  it('names the action for screen readers', () => {
+    const label = (period: Period, done: boolean) => model(run({ period, done })).a11yLogLabel;
+    expect(label('week', false)).toBe('Mark Run done this week.');
+    expect(label('week', true)).toBe('Undo Run for this week.');
+    expect(label('month', false)).toBe('Mark Run done this month.');
+    expect(label('month', true)).toBe('Undo Run for this month.');
+    expect(model(floss({ done: false })).a11yLogLabel).toBe('Mark Floss done today.');
+    expect(model(floss({ done: true })).a11yLogLabel).toBe('Undo Floss for today.');
   });
 });
 
@@ -380,7 +418,7 @@ describe('logging rules by habit type', () => {
 });
 
 describe('restore day', () => {
-  it('treats a met check habit as done on its restore day, so it cannot be logged twice', () => {
+  it('undoes a met yes/no habit on its restore day, so it cannot be logged twice', () => {
     const habit = makeHabit({
       id: 'walk',
       kind: 'fixed',
@@ -406,7 +444,7 @@ describe('restore day', () => {
       today: TODAY,
     });
     expect(state.current?.result).toBe('warmup');
-    expect(quickLogPlan(habit, state)).toEqual({ kind: 'none' });
+    expect(quickLogPlan(habit, state)).toEqual({ kind: 'undo' });
   });
 });
 

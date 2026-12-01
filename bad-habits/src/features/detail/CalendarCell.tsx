@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { ChevronsUp } from 'lucide-react-native';
+import { Check, ChevronsUp } from 'lucide-react-native';
 import type { ISODate } from '@/domain/types';
 import { formatISODate } from '@/lib/format';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -24,7 +24,8 @@ const column = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as cons
 
 /**
  * One day. Hit is a soft filled cell with a dot, miss a hollow `miss` ring (no cross, no red),
- * level-up a hit with chevrons, today a 2dp `ink` outline. Muted and future days fade.
+ * level-up a hit with chevrons, today a 2dp `ink` outline. A weekly or monthly yes/no mark is a
+ * check, other days with logs a small `ink` dot. Muted and future days fade.
  */
 
 export const CalendarCell = memo(function CalendarCell(p: {
@@ -44,7 +45,7 @@ export const CalendarCell = memo(function CalendarCell(p: {
     cell.isToday ? t('detail.dayToday') : null,
     state in STATE_TEXT ? t(STATE_TEXT[state as keyof typeof STATE_TEXT]) : null,
     state === 'muted' ? t('detail.dayNotCounted') : null,
-    cell.hasLogs ? t('detail.dayLogged') : null,
+    cell.checked ? t('detail.dayDone') : cell.hasLogs ? t('detail.dayLogged') : null,
   ];
   return (
     <View style={column}>
@@ -98,7 +99,10 @@ export const CalendarCell = memo(function CalendarCell(p: {
               color={colors.primary}
             />
           ) : null}
-          {cell.hasLogs && !filled ? (
+          {cell.checked ? (
+            <Check testID="icon-day-check" size={space.md} strokeWidth={2} color={colors.primary} />
+          ) : null}
+          {cell.hasLogs && !filled && !cell.checked ? (
             <View
               style={{
                 width: space.xs,

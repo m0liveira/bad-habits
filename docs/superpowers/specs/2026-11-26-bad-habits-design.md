@@ -69,7 +69,7 @@ Every habit has:
 | identity | Optional "I am someone who…" line. Secondary to *why*. |
 | reminder | See §7. |
 
-**Allowed combinations** *(Claude's call)*: `check` only with `fixed` + `day` (a yes/no can't grow or shrink). `build_up` and `cut_down` require `count`, `minutes`, or `money`.
+**Allowed combinations** *(Claude's call)*: `check` only with `fixed` (a yes/no can't grow or shrink): once per day, week or month, always endless (saved as target 1, no final total). `build_up` and `cut_down` require `count`, `minutes`, or `money`.
 
 **Kind-specific settings**
 
@@ -165,7 +165,7 @@ Editing a habit's goal settings creates a **revision** effective from the start 
 ## 6. Logging
 
 - **Log anytime**, from the home card button, the detail screen, or a notification action.
-  - `check`: ✓ toggles today. `count`: +1. `minutes`: enter minutes (the in-app button always asks, since a session can run past the target; the notification "Done" still logs the current target). `money`: amount entry.
+  - `check`: ✓ toggles the period (today, this week or this month). `count`: +1. `minutes`: enter minutes (the in-app button always asks, since a session can run past the target; the notification "Done" still logs the current target). `money`: amount entry.
 - **Multiple entries** per day are summed. Each entry is stored separately with its timestamp.
 - **Undo / edit / delete**: tap a calendar day on the detail screen to see that day's entries and change them.
 - **Backfill**: any past day since creation can receive entries; the engine recomputes.
@@ -216,7 +216,7 @@ Top to bottom:
 3. **Journey**: staircase of levels showing past, current, and future steps; "Started Nov 5 · level 2 of 5". Fixed: overall progress or streak instead.
 4. **Next level** meter: dots for good periods toward the threshold, plus a "1 miss allowed" note.
 5. **Today / this period**: progress and the log button.
-6. **Calendar** (month, swipeable): day cells marked hit / miss / level-up. For weekly and monthly habits, days with logs are dotted and each week row or month shows its result *(Claude's call)*. Tap a day to see its entries, edit or undo them, or backfill.
+6. **Calendar** (month, swipeable): day cells marked hit / miss / level-up. For weekly and monthly habits, days with logs are dotted (a yes/no mark shows ✓ instead) and each week row or month shows its result *(Claude's call)*. Tap a day to see its entries, edit or undo them, or backfill.
 7. Current and best streak.
 
 ### 8.3 Create / edit habit: one form with a live preview

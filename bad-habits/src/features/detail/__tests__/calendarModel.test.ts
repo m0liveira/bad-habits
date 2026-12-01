@@ -129,3 +129,32 @@ describe('buildCalendarMonth, weekly and monthly habits', () => {
     expect(build(monthly, mrev, [], { month: 11 }).monthResult).toBeNull();
   });
 });
+
+describe('buildCalendarMonth, yes/no checks', () => {
+  const yesNo = (period: 'day' | 'week' | 'month') =>
+    makeHabit({ id: 'y', kind: 'fixed', measure: 'check', period, createdOn: '2026-11-02' });
+  const rev = makeRevision({
+    habitId: 'y',
+    finalGoal: 1,
+    startPercent: 100,
+    target: 1,
+    endless: true,
+  });
+  const checkedDates = (m: ReturnType<typeof build>) =>
+    m.weeks
+      .flatMap((w) => w.cells)
+      .filter((c) => c.checked)
+      .map((c) => c.date);
+
+  it.each(['week', 'month'] as const)('checks the logged day of a %sly yes/no habit', (period) => {
+    const month = build(yesNo(period), rev, [makeLog('2026-11-03', 1, 'y')]);
+    expect(checkedDates(month)).toEqual(['2026-11-03']);
+  });
+
+  it('keeps the daily yes/no and weekly count looks', () => {
+    expect(checkedDates(build(yesNo('day'), rev, [makeLog('2026-11-03', 1, 'y')]))).toEqual([]);
+    const count = makeHabit({ id: 'g', measure: 'count', period: 'week', createdOn: '2026-11-02' });
+    const countRev = makeRevision({ habitId: 'g', finalGoal: 3, startPercent: 100 });
+    expect(checkedDates(build(count, countRev, [makeLog('2026-11-03', 1, 'g')]))).toEqual([]);
+  });
+});

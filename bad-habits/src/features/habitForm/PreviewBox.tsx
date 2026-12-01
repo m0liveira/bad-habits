@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
 
 const PER = { day: 'form.perDay', week: 'form.perWeek', month: 'form.perMonth' } as const;
+const ONCE = { day: 'form.onceDay', week: 'form.onceWeek', month: 'form.onceMonth' } as const;
 const LEVEL_UP = {
   day: 'form.levelUpDay',
   week: 'form.levelUpWeek',
@@ -36,7 +37,9 @@ export function PreviewBox(p: { draft: HabitDraft; currency: AppSettings['curren
   const preview = previewFor(draft);
 
   let lines: string[] = [];
-  if (preview) {
+  if (draft.kind === 'fixed' && draft.measure === 'check') {
+    lines = [t(ONCE[draft.period]), t('form.previewEndless')];
+  } else if (preview) {
     const last = preview.ladder.length - 1;
     // The unit is said once, on the last step: "6 → … → 30 min", "9 → … → 30 pages".
     const steps = preview.ladder.map((value, i) =>

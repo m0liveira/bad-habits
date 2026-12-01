@@ -26,15 +26,15 @@ export interface CardModel {
   finishBanner: boolean;
 }
 
-export type QuickLogPlan = { kind: 'log'; value: number } | { kind: 'amount' } | { kind: 'none' };
+export type QuickLogPlan = { kind: 'log'; value: number } | { kind: 'amount' } | { kind: 'undo' };
 
-/** What the quick-log button does: mark done, log one, or ask for an amount. */
+/** What the quick-log button does: mark done (or undo it), log one, or ask for an amount. */
 type LogAction = 'done' | 'one' | 'amount';
 
 function logActionFor(h: Habit): LogAction {
   // Minutes and money always ask for an amount: a session can be longer than the target.
   if (h.measure === 'money' || h.measure === 'minutes') return 'amount';
-  if (h.measure === 'check' && h.period === 'day') return 'done';
+  if (h.measure === 'check') return 'done';
   return 'one';
 }
 
@@ -51,7 +51,7 @@ export function quickLogPlan(h: Habit, s: HabitState): QuickLogPlan {
   const action = logActionFor(h);
   if (action === 'amount') return { kind: 'amount' };
   if (action === 'one') return { kind: 'log', value: 1 };
-  if (isDone(s)) return { kind: 'none' };
+  if (isDone(s)) return { kind: 'undo' };
   return { kind: 'log', value: 1 };
 }
 
@@ -101,7 +101,7 @@ const ROOM_KEYS = { day: 'home.leftDay', week: 'home.leftWeek', month: 'home.lef
 function leftText(s: HabitState, t: TFunction, c: Currency): string {
   const cur = s.current;
   if (!cur) return '';
-  if (s.measure === 'check' && s.period === 'day') return '';
+  if (s.measure === 'check') return '';
   const fmt = (n: number) => formatAmount(n, s.measure, c);
   if (s.kind === 'cut_down') {
     const room = cur.target - cur.total;
@@ -151,7 +151,7 @@ function a11yLabel(h: Habit, s: HabitState, action: LogAction, t: TFunction, c: 
   const when = { day: 'home.whenDay', week: 'home.whenWeek', month: 'home.whenMonth' } as const;
   const keys = { done: 'home.logDone', one: 'home.logOne', amount: 'home.logAmount' } as const;
   // "1 of 2 sessions": like the card, a count's unit is said once, after the target.
-  return t(keys[action], {
+  return t(action === 'done' && isDone(s) ? 'home.undoDone' : keys[action], {
     name: h.name,
     total: formatAmount(s.current?.total ?? 0, s.measure, c),
     target: formatAmountUnit(
@@ -175,11 +175,18 @@ export function toCardModel(
   currency: Currency,
 ): CardModel {
   const cur = s.current;
-  const paced = s.kind !== 'cut_down' && s.period !== 'day';
+  // Yes/no is marked once, on any day of its period: there is no pace to keep.
+  const check = s.measure === 'check';
+  const paced = s.kind !== 'cut_down' && s.period !== 'day' && !check;
   let tone: CardModel['bar']['tone'] = 'onPace';
   if (s.kind === 'cut_down') {
     if (cur && cur.total > cur.target) tone = 'over';
-  } else if (cur && !cur.onPace && !(s.period === 'day' && cur.result === 'in_progress')) {
+  } else if (
+    cur &&
+    !check &&
+    !cur.onPace &&
+    !(s.period === 'day' && cur.result === 'in_progress')
+  ) {
     // A daily habit whose day is still in progress is not "behind" yet.
     tone = 'behind';
   }

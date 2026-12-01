@@ -7,6 +7,11 @@ import type { Kind, Period } from '@/domain/types';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { AmountSheet } from '@/features/logging/AmountSheet';
 import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
+import {
+  deletedEntries,
+  restoreEntries,
+  type DeletedEntry,
+} from '@/features/logging/restoreEntries';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
 import { formatISODate } from '@/lib/format';
 import { useScreenFocused } from '@/lib/useScreenFocused';
@@ -63,7 +68,10 @@ export function HomeScreen() {
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
   const [tab, setTab] = useState<Period>('day');
-  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  // The one snackbar: a plain notice, or deleted entries that Undo can restore.
+  const [notice, setNotice] = useState<
+    { id: number; message: string } | { id: number; deleted: DeletedEntry[] } | null
+  >(null);
   const [amountFor, setAmountFor] = useState<string | null>(null);
   const noticeSeq = useRef(0);
 
@@ -71,9 +79,15 @@ export function HomeScreen() {
     setNotice({ id: ++noticeSeq.current, message });
   }, []);
   const host = useMemo<LogHost>(
-    () => ({ onNotice: showNotice, openAmount: setAmountFor }),
-    [showNotice],
+    () => ({
+      onNotice: showNotice,
+      openAmount: setAmountFor,
+      onDeleted: (entries) =>
+        setNotice({ id: ++noticeSeq.current, deleted: deletedEntries(store, entries) }),
+    }),
+    [showNotice, store],
   );
+  const deleted = notice && 'deleted' in notice ? notice.deleted : null;
 
   const allIds = useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]);
   const { kinds, met } = useMemo(
@@ -222,7 +236,18 @@ export function HomeScreen() {
       <Snackbar
         aboveNavBar
         key={notice?.id}
-        message={notice?.message ?? ''}
+        message={
+          deleted
+            ? t('day.entriesDeleted', { count: deleted.length })
+            : notice && 'message' in notice
+              ? notice.message
+              : ''
+        }
+        actionLabel={deleted ? t('day.undo') : undefined}
+        onAction={() => {
+          if (deleted) restoreEntries(store, deleted);
+          setNotice(null);
+        }}
         visible={notice !== null}
         onHide={() => setNotice(null)}
       />

@@ -16,6 +16,8 @@ export interface DayCell {
   state: DayCellState;
   isToday: boolean;
   hasLogs: boolean;
+  /** A yes/no mark of a weekly or monthly habit: drawn as a check on the day it was logged. */
+  checked: boolean;
   tappable: boolean;
 }
 
@@ -36,6 +38,7 @@ const EMPTY: DayCell = {
   state: 'empty',
   isToday: false,
   hasLogs: false,
+  checked: false,
   tappable: false,
 };
 
@@ -68,7 +71,14 @@ export function buildCalendarMonth(a: {
     summaries.get(periodRangeFor(d, habit.period, habit.weekStart).start);
 
   const cellFor = (date: ISODate, day: number): DayCell => {
-    const base = { date, label: String(day), isToday: date === today, hasLogs: logged.has(date) };
+    const hasLogs = logged.has(date);
+    const base = {
+      date,
+      label: String(day),
+      isToday: date === today,
+      hasLogs,
+      checked: hasLogs && habit.measure === 'check' && habit.period !== 'day',
+    };
     if (compareISO(date, today) > 0) return { ...base, state: 'future', tappable: false };
     const summary = summaryOn(date);
     if (compareISO(date, habit.createdOn) < 0 || !summary) {

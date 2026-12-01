@@ -8,9 +8,21 @@ import {
   formatISODate,
   parseAmountInput,
   singularOf,
+  unitName,
 } from '../format';
 
 initI18n();
+
+describe('unitName', () => {
+  it('falls back to the rule for a blank singular', () => {
+    expect(unitName(1, 'pages', '  ')).toBe('page');
+    expect(unitName(1, 'pages', '')).toBe('page');
+    expect(unitName(1, 'pages', null)).toBe('page');
+    expect(unitName(1, 'glasses', ' glass ')).toBe('glass');
+    expect(unitName(2, 'pages', 'page')).toBe('pages');
+    expect(unitName(1, '  ', 'page')).toBeUndefined();
+  });
+});
 
 describe('formatAmount', () => {
   it('formats money cents, dropping decimals when whole', () => {

@@ -8,7 +8,7 @@ export type HabitStatus = 'active' | 'completed' | 'archived';
 export interface Habit {
   id: string;
   name: string;
-  /** A key from `HABIT_ICON_KEYS`, or `UNKNOWN_ICON` until one is picked. */
+  /** A key from `HABIT_ICON_KEYS`; `UNKNOWN_ICON` (the "?") is a choice too, and the default. */
   icon: string;
   /** What a count habit counts, like "pages"; null for other measures. */
   unit: string | null;
