@@ -1,6 +1,12 @@
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  type GestureResponderEvent,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -40,6 +46,9 @@ const OFF_SCREEN = { position: 'absolute', left: -10000, top: 0 } as const;
 export const ADVANCE_MS = 6000;
 
 const TRACK_OPACITY = 0.35;
+
+/** How far a touch may move up or down and still be a tap. */
+const DRAG_SLOP = 10;
 
 /** The kind message for a year with no recap, and a way out. */
 export function RecapUnavailable(p: { onDone(): void }) {
@@ -200,16 +209,31 @@ function Story(p: {
     setIndex(0);
   };
   // The heights of the controls over the last card, so its text stays clear of them at any font
-  // size. They start from an estimate of one touch target (top) and Done, Share and Back
-  // (bottom), so the first layout barely moves.
+  // size. The top one is the same on every card. The bottom one is only read from the last card's
+  // own stack (an earlier card's single row is shorter); until it reports, it is estimated from
+  // the buttons that will show (Done and Share, and Back without autoplay).
   const [topHeight, setTopHeight] = useState(size.touchMin);
-  const [bottomHeight, setBottomHeight] = useState(size.touchMin * 3 + space.md * 2);
+  const [stackHeight, setStackHeight] = useState<number | null>(null);
+  const stackButtons = auto || index === 0 ? 2 : 3;
+  const bottomHeight = stackHeight ?? stackButtons * size.touchMin + (stackButtons - 1) * space.md;
 
-  const next = useCallback(() => setIndex((i) => Math.min(i + 1, p.cards.length - 1)), [p.cards]);
-  const back = useCallback(
-    () => setIndex((i) => Math.max(Math.min(i, p.cards.length - 1) - 1, 0)),
-    [p.cards],
-  );
+  // A card change also ends a hold: the zone that would report its release may be gone by then.
+  const next = useCallback(() => {
+    setHeld(false);
+    setIndex((i) => Math.min(i + 1, p.cards.length - 1));
+  }, [p.cards]);
+  const back = useCallback(() => {
+    setHeld(false);
+    setIndex((i) => Math.max(Math.min(i, p.cards.length - 1) - 1, 0));
+  }, [p.cards]);
+  // On the last card a drag that starts in the left third must not count as a tap.
+  const pressedAt = useRef<number | undefined>(undefined);
+  const goBackFromTap = (e: GestureResponderEvent) => {
+    const from = pressedAt.current;
+    const to = e?.nativeEvent?.pageY;
+    if (last && from !== undefined && to !== undefined && Math.abs(to - from) > DRAG_SLOP) return;
+    back();
+  };
 
   // Focus stays on Next or Back while the card changes, so TalkBack reads the new card aloud.
   const announced = useRef(index);
@@ -267,8 +291,11 @@ function Story(p: {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('recap.previousCard')}
-            onPress={back}
-            onPressIn={() => setHeld(true)}
+            onPress={goBackFromTap}
+            onPressIn={(e) => {
+              pressedAt.current = e?.nativeEvent?.pageY;
+              setHeld(true);
+            }}
             onPressOut={() => setHeld(false)}
             onLongPress={holdOnly}
             style={last ? { width: '33.33%' } : { flex: 1 }}
@@ -319,7 +346,6 @@ function Story(p: {
       <View
         pointerEvents="box-none"
         testID="recap-bottom-controls"
-        onLayout={(e) => setBottomHeight(e.nativeEvent.layout.height)}
         style={{
           position: 'absolute',
           bottom: insets.bottom + space.xl,
@@ -329,7 +355,11 @@ function Story(p: {
         }}
       >
         {last ? (
-          <View testID="recap-last-actions" style={{ gap: space.md }}>
+          <View
+            testID="recap-last-actions"
+            onLayout={(e) => setStackHeight(e.nativeEvent.layout.height)}
+            style={{ gap: space.md }}
+          >
             <InkButton
               label={t('recap.done')}
               onPress={p.onClose}

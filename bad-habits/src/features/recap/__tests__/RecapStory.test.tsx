@@ -6,7 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import type { StoreApi } from 'zustand';
 import { addDays } from '@/domain/engine/periods';
 import { createAppStore, type AppState } from '@/state/store';
-import { radius, space } from '@/theme/tokens';
+import { radius, size, space } from '@/theme/tokens';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -204,7 +204,8 @@ describe('RecapStory', () => {
     await act(async () => store.getState().deleteHabit('walk'));
     const total = Number(before.split(' ').pop()) - 1;
     expect(screen.getByLabelText(`Card ${total} of ${total}`)).toBeOnTheScreen();
-    expect(screen.getByText('Bad Habits · 2026')).toBeOnTheScreen();
+    // The card is read through its label; its text is hidden from a screen reader.
+    expect(screen.getByLabelText(/Bad Habits · 2026/)).toBeOnTheScreen();
   });
 
   it('never advances on a timer with reduced motion on', async () => {
@@ -329,32 +330,62 @@ describe('RecapStory', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
     });
     const scrollStyle = () =>
-      StyleSheet.flatten(screen.getByTestId('recap-last-scroll').props.contentContainerStyle);
+      StyleSheet.flatten(
+        screen.getByTestId('recap-last-scroll', { includeHiddenElements: true }).props
+          .contentContainerStyle,
+      );
+    const cardStyle = () =>
+      StyleSheet.flatten(screen.getByLabelText(/Bad Habits · 2026/).props.style);
 
-    it('reserves the top and the bottom controls plus a gap, and scrolls', async () => {
+    it('reserves the top and the bottom controls plus a gap outside the scroll', async () => {
       await renderStory();
       await goToLast();
       const gap = space.md;
       await fireEvent(screen.getByTestId('recap-top-controls'), 'layout', controlsLayout(100));
-      await fireEvent(screen.getByTestId('recap-bottom-controls'), 'layout', controlsLayout(200));
-      const before = scrollStyle();
+      await fireEvent(screen.getByTestId('recap-last-actions'), 'layout', controlsLayout(200));
+      const before = cardStyle();
       expect(before.paddingTop).toBeGreaterThanOrEqual(100 + gap);
       expect(before.paddingBottom).toBeGreaterThanOrEqual(200 + gap);
       await fireEvent(screen.getByTestId('recap-top-controls'), 'layout', controlsLayout(150));
-      await fireEvent(screen.getByTestId('recap-bottom-controls'), 'layout', controlsLayout(260));
-      expect(scrollStyle().paddingTop).toBe(before.paddingTop + 50);
-      expect(scrollStyle().paddingBottom).toBe(before.paddingBottom + 60);
+      await fireEvent(screen.getByTestId('recap-last-actions'), 'layout', controlsLayout(260));
+      expect(cardStyle().paddingTop).toBe(before.paddingTop + 50);
+      expect(cardStyle().paddingBottom).toBe(before.paddingBottom + 60);
+      // The scroll's viewport is what is left between them; its content only centres.
       expect(scrollStyle().justifyContent).toBe('center');
+      expect(scrollStyle().flexGrow).toBe(1);
+      expect(scrollStyle().paddingTop).toBeUndefined();
+      expect(scrollStyle().paddingBottom).toBeUndefined();
+    });
+
+    it('is not moved by the height an earlier card reported for the buttons', async () => {
+      await renderStory();
+      await goToCard(DAYS);
+      await fireEvent(screen.getByTestId('recap-bottom-controls'), 'layout', controlsLayout(48));
+      await goToLast();
+      // Done and Share, until the stack reports its own height.
+      expect(cardStyle().paddingBottom).toBe(2 * size.touchMin + space.md + space.xl + space.md);
+    });
+
+    it('hides the scroll from a screen reader, the card label reads the text', async () => {
+      await renderStory();
+      await goToLast();
+      expect(
+        screen.getByTestId('recap-last-scroll', { includeHiddenElements: true }).props
+          .importantForAccessibility,
+      ).toBe('no-hide-descendants');
     });
 
     it('leaves other cards as they were', async () => {
       await renderStory();
       await goToCard(DAYS);
       expect(screen.queryByTestId('recap-last-scroll')).toBeNull();
-      const content = screen.getByLabelText(DAYS);
-      const style = StyleSheet.flatten(content.props.style);
-      expect(style.paddingBottom).toBeUndefined();
-      expect(style.paddingTop).toBeUndefined();
+      const style = StyleSheet.flatten(screen.getByLabelText(DAYS).props.style);
+      expect(style).toEqual({
+        flex: 1,
+        justifyContent: 'center',
+        paddingHorizontal: space['2xl'],
+        gap: space.lg,
+      });
     });
 
     it('drops the right tap area on the last card only', async () => {
@@ -366,6 +397,29 @@ describe('RecapStory', () => {
       await fireEvent.press(screen.getByLabelText('Previous card'));
       expect(screen.queryByLabelText(/Bad Habits · 2026/)).toBeNull();
       expect(screen.getByLabelText('Next card')).toBeOnTheScreen();
+    });
+
+    it('ignores a vertical drag that starts in the left third of the last card', async () => {
+      await renderStory();
+      await goToLast();
+      const zone = screen.getByLabelText('Previous card');
+      await fireEvent(zone, 'pressIn', { nativeEvent: { pageY: 100 } });
+      await fireEvent(zone, 'press', { nativeEvent: { pageY: 300 } });
+      await fireEvent(zone, 'pressOut', { nativeEvent: { pageY: 300 } });
+      expect(screen.getByLabelText(/Bad Habits · 2026/)).toBeOnTheScreen();
+      await fireEvent(zone, 'pressIn', { nativeEvent: { pageY: 100 } });
+      await fireEvent(zone, 'press', { nativeEvent: { pageY: 104 } });
+      expect(screen.queryByLabelText(/Bad Habits · 2026/)).toBeNull();
+    });
+
+    it('does not stay held when the card changes under a press', async () => {
+      await renderStory();
+      const zone = screen.getByLabelText('Next card');
+      await fireEvent(zone, 'pressIn');
+      await fireEvent.press(zone);
+      // The press zone unmounted before its pressOut: the story must still move on.
+      await advance(ADVANCE_MS);
+      expect(screen.queryByLabelText(DAYS)).toBeNull();
     });
 
     it('does not change the share image', async () => {

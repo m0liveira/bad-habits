@@ -217,19 +217,19 @@ export function RecapCardView(p: {
         accessibilityLabel={card.a11y}
         style={
           p.reserve
-            ? { flex: 1 }
+            ? { flex: 1, paddingTop: p.reserve.top, paddingBottom: p.reserve.bottom }
             : { flex: 1, justifyContent: 'center', paddingHorizontal: space['2xl'], gap: space.lg }
         }
       >
         {p.reserve ? (
           <ScrollView
             testID="recap-last-scroll"
+            // The card's own label already reads the text; this keeps it from being read twice.
+            importantForAccessibility="no-hide-descendants"
             contentContainerStyle={{
               flexGrow: 1,
               justifyContent: 'center',
               paddingHorizontal: space['2xl'],
-              paddingTop: p.reserve.top,
-              paddingBottom: p.reserve.bottom,
               gap: space.lg,
             }}
           >
