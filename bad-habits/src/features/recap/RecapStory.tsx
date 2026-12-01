@@ -27,6 +27,7 @@ import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { useScreenReader } from '@/ui/useScreenReader';
+import { autoOpenYear } from './autoOpen';
 import { RecapCardView } from './RecapCardView';
 import { recapCards, type RecapCard } from './recapModel';
 import { shareCardImage } from './shareCard';
@@ -153,6 +154,19 @@ export function RecapStory(p: { year: number; preview?: boolean; onClose(): void
     () => (recap === null ? [] : recapCards(recap, t, currency)),
     [recap, t, currency],
   );
+  const markRecapShown = useAppStore((s) => s.markRecapShown);
+  // However it was opened, so closing it doesn't open it again by itself.
+  const counts = useAppStore((s) => autoOpenYear(s.today) === p.year) && !p.preview;
+  const shown = counts && cards.length > 0;
+  useEffect(() => {
+    if (!shown) return;
+    try {
+      markRecapShown(p.year);
+    } catch (e) {
+      // Only bookkeeping, so the story goes on: at worst it opens by itself once more.
+      console.warn('Could not mark the review as shown.', e);
+    }
+  }, [shown, markRecapShown, p.year]);
   if (cards.length === 0) return <RecapUnavailable onDone={p.onClose} />;
   return <Story year={p.year} cards={cards} currency={currency} onClose={p.onClose} />;
 }

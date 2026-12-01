@@ -5,6 +5,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import type { StoreApi } from 'zustand';
 import { addDays } from '@/domain/engine/periods';
+import { autoShownKey } from '@/state/recapShown';
 import { createAppStore, type AppState } from '@/state/store';
 import { radius, size, space } from '@/theme/tokens';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -535,6 +536,64 @@ describe('RecapStory', () => {
     expect(screen.getByText(INTRO)).toBeOnTheScreen();
     await view.rerender(<RecapStory year={2026} onClose={jest.fn()} />);
     expect(screen.getByText(/no review for this year yet/)).toBeOnTheScreen();
+  });
+
+  describe('counts as the automatic opening of its year', () => {
+    /** A habit logged 40 days from Jan 5 in each of `years`, seen on Dec 28, 2026 by default. */
+    async function openStory(
+      opts: { years?: number[]; year?: number; preview?: boolean; now?: Date } = {},
+    ) {
+      const { years = [2026], year = 2026, preview = false } = opts;
+      const repo = createFakeRepository();
+      const createdOn = `${Math.min(...years, 2025)}-01-05`;
+      repo.createHabit(makeHabit({ createdOn }), makeRevision({ effectiveFrom: createdOn }), null);
+      for (const y of years) {
+        for (let i = 0; i < 40; i++) repo.addLog(makeLog(addDays(`${y}-01-05`, i), 30));
+      }
+      const store = createAppStore(repo, { now: () => opts.now ?? clock.now() });
+      store.getState().init();
+      await renderWithProviders(<RecapStory year={year} preview={preview} onClose={jest.fn()} />, {
+        store,
+      });
+      await act(async () => undefined);
+      return repo;
+    }
+
+    it('when it opens, even if it is closed at once', async () => {
+      const repo = await openStory();
+      expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
+      expect(repo.getSetting(autoShownKey(2026))).toBe(true);
+    });
+
+    it('in January, for the year before', async () => {
+      const repo = await openStory({ now: new Date(2027, 0, 10, 9, 0, 0) });
+      expect(repo.getSetting(autoShownKey(2026))).toBe(true);
+    });
+
+    it('but the preview does not', async () => {
+      const repo = await openStory({ preview: true });
+      expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+    });
+
+    it('but an older year does not', async () => {
+      const repo = await openStory({ years: [2025, 2026], year: 2025 });
+      expect(screen.getByLabelText(/Your 2025 in habits/)).toBeOnTheScreen();
+      expect(repo.getSetting(autoShownKey(2025))).toBeUndefined();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+    });
+
+    it('but a year without a review does not', async () => {
+      const repo = await openStory({ years: [] });
+      expect(screen.getByText(/no review for this year yet/)).toBeOnTheScreen();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+    });
+
+    it('but a review opened outside the season does not', async () => {
+      const repo = await openStory({ now: new Date(2027, 5, 1, 9, 0, 0) });
+      expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+    });
   });
 
   it('shows a kind message for a year without a recap', async () => {

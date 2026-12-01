@@ -1,15 +1,18 @@
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
+import { usePathname } from 'expo-router';
 import { act } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
 import type { Repository } from '@/data/repository';
 import { addDays } from '@/domain/engine/periods';
+import { autoShownKey } from '@/state/recapShown';
 import { createAppStore, type AppState } from '@/state/store';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
-import { autoOpenYear, autoShownKey, isShareLink } from '../autoOpen';
+import { autoOpenYear, isShareLink } from '../autoOpen';
+import { RecapStory } from '../RecapStory';
 import { useRecapAutoOpen } from '../useRecapAutoOpen';
 
 const mockPush = jest.fn();
@@ -328,6 +331,45 @@ describe('useRecapAutoOpen', () => {
       await goTo('/');
       await goTo('/settings');
       expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    /** The app: the check, and the story while its route is open, by hand or by itself. */
+    function App(p: { store: StoreApi<AppState>; repo: Repository }) {
+      const year = /^\/recap\/(\d{4})$/.exec(usePathname())?.[1];
+      return createElement(
+        Fragment,
+        null,
+        createElement(Probe, p),
+        year ? createElement(RecapStory, { year: Number(year), onClose: () => undefined }) : null,
+      );
+    }
+
+    it("closing a review opened by hand doesn't open it again", async () => {
+      // Nothing to review at launch; then a backup is restored on Settings.
+      const { repo, store } = setup(0);
+      mockPathname = '/settings';
+      await renderWithProviders(createElement(App, { store, repo }), { store });
+      await goTo('/settings');
+      for (let i = 0; i < 40; i++) repo.addLog(makeLog(addDays('2026-01-05', i), 30));
+      await act(async () => store.getState().init());
+
+      await goTo('/recap/2026');
+      expect(repo.getSetting(autoShownKey(2026))).toBe(true);
+      await goTo('/settings');
+      await goTo('/');
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('a review opened by hand before the first check is not opened at the next launch', async () => {
+      const { repo, store } = setup();
+      const story = await renderWithProviders(
+        createElement(RecapStory, { year: 2026, onClose: () => undefined }),
+        { store },
+      );
+      await act(async () => undefined);
+      await story.unmount();
+      await mount(store, repo);
+      expect(mockPush).not.toHaveBeenCalled();
     });
 
     it('a push that goes nowhere is not tried again', async () => {

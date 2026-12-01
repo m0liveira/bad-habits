@@ -2,9 +2,6 @@ import { parseISO } from '@/domain/engine';
 import { RECAP_OPENS } from '@/domain/recap';
 import type { ISODate } from '@/domain/types';
 
-/** Set once a year's review has opened by itself, so it never opens on its own again. */
-export const autoShownKey = (year: number) => `recap.autoShown.${year}`;
-
 /**
  * The year whose review may open by itself on `today`: the current year from Dec 26 to Dec 31,
  * the previous year through January, else null.

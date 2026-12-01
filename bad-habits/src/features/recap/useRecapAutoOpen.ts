@@ -5,8 +5,9 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useStore, type StoreApi } from 'zustand';
 import type { Repository } from '@/data/repository';
 import { buildRecap } from '@/domain/recap';
+import { autoShownKey } from '@/state/recapShown';
 import type { AppState } from '@/state/store';
-import { autoOpenYear, autoShownKey, isShareLink, TAB_PATHS } from './autoOpen';
+import { autoOpenYear, isShareLink, TAB_PATHS } from './autoOpen';
 import { recapInputs } from './useRecap';
 
 /**
@@ -35,7 +36,7 @@ function openReview(repo: Repository, year: number): void {
  * (what the person tapped wins; the review then waits for a later check). Checks at launch, when
  * `today` changes (a foreground or midnight while the app stays alive) and when the person comes
  * back to a tab or switches tabs; a later check opens only over a tab screen, so it never covers
- * what the person is doing.
+ * what the person is doing. A review the person opened by hand counts too (see `RecapStory`).
  */
 export function useRecapAutoOpen(store: StoreApi<AppState>, repo: Repository): void {
   const today = useStore(store, (s) => s.today);

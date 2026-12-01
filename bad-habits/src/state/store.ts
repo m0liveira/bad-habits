@@ -30,6 +30,7 @@ import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
 import { CLOSED_GROUPS_KEY, groupKey, yearGroupKey } from './homeGroups';
 import { ackKey, type Acknowledgement } from './acknowledgements';
+import { autoShownKey } from './recapShown';
 import { selectHabitState } from './selectors';
 
 export interface AppSettings {
@@ -86,6 +87,8 @@ export interface AppState {
   restartHabit(habitId: string, draft: HabitDraft): void;
   setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void;
   acknowledge(habitId: string, ack: Acknowledgement): void;
+  /** The review of `year` was shown in its season: it no longer opens by itself. */
+  markRecapShown(year: number): void;
   /** Opens the share sheet with a backup of everything. */
   exportBackup(): Promise<void>;
   /**
@@ -570,6 +573,10 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       acknowledge(habitId, ack) {
         repo.setSetting(ackKey(habitId), ack);
         set((s) => ({ acks: { ...s.acks, [habitId]: ack } }));
+      },
+
+      markRecapShown(year) {
+        repo.setSetting(autoShownKey(year), true);
       },
 
       exportBackup: () => exportBackup(repo, clock.now()),
