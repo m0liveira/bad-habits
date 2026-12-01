@@ -27,8 +27,8 @@ Needs a year with a review. Use a backup of test data, or a development build wi
   - **How:** in **Year in review** there is a single row, **Your <year>**, for the newest year with a review, and tapping it opens that year's review. From **Dec 26** (and through January) the closing year leads; before Dec 26 the newest earlier year does.
 - [ ] Earlier years opens in place
   - **How:** when more than one year has a review, an **Earlier years** row with a chevron sits under it. Tap it: the other years appear in that card, newest first, and the chevron turns. Tap again: they hide. Each opens its review.
-- [ ] Starts closed every time
-  - **How:** open Earlier years, go to Today and back to Settings: it is closed again.
+- [ ] Closes on another tab, stays open after a review
+  - **How:** open **Earlier years**, then tap **Today** or **Completed** and come back to Settings: it is closed again. Open it again, tap a year to open its review and go back: the years are still open.
 - [ ] One year only
   - **How:** with a single year with a review there is no **Earlier years** row. With none, there is no Year in review card at all.
 - [ ] TalkBack

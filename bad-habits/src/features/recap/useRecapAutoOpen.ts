@@ -6,11 +6,8 @@ import { useStore, type StoreApi } from 'zustand';
 import type { Repository } from '@/data/repository';
 import { buildRecap } from '@/domain/recap';
 import type { AppState } from '@/state/store';
-import { autoOpenYear, autoShownKey, isShareLink } from './autoOpen';
+import { autoOpenYear, autoShownKey, isShareLink, TAB_PATHS } from './autoOpen';
 import { recapInputs } from './useRecap';
-
-/** Home, Completed and Settings: the only screens a later check may open the review over. */
-const TAB_PATHS: readonly string[] = ['/', '/completed', '/settings'];
 
 /**
  * Mount once the store has loaded. At the turn of the year, opens the closing year's review

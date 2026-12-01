@@ -8,7 +8,10 @@ import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { SettingsScreen } from '../SettingsScreen';
 
 jest.mock('@/backup/backupService');
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+  usePathname: () => '/settings',
+}));
 
 const mocked = jest.mocked(service);
 const file = { app: 'bad-habits', format: 1, exportedAt: '2026-11-29T10:00:00.000Z' } as BackupFile;

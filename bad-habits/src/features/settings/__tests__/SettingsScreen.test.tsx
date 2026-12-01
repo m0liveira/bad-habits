@@ -15,7 +15,10 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
 }));
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  usePathname: () => '/settings',
+}));
 
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
 

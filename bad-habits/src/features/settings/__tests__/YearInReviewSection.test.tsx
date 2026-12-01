@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { addDays } from '@/domain/engine/periods';
 import type { ISODate } from '@/domain/types';
 import { createAppStore } from '@/state/store';
@@ -8,7 +8,11 @@ import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { YearInReviewSection } from '../YearInReviewSection';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+let mockPathname = '/settings';
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  usePathname: () => mockPathname,
+}));
 
 /** A daily habit created Jan 5, 2026, logged for 30 days from each date in `starts`. */
 function storeWith(
@@ -30,7 +34,10 @@ function storeWith(
   return store;
 }
 
-beforeEach(() => mockPush.mockReset());
+beforeEach(() => {
+  mockPush.mockReset();
+  mockPathname = '/settings';
+});
 
 describe('YearInReviewSection', () => {
   it('shows only the latest year', async () => {
@@ -73,17 +80,43 @@ describe('YearInReviewSection', () => {
     expect(screen.queryByRole('button', { name: 'Earlier years' })).toBeNull();
   });
 
-  it('starts closed on every visit', async () => {
+  it('closes when the person goes to another tab, and stays open after a review', async () => {
     const view = await renderWithProviders(<YearInReviewSection />, {
       store: storeWith(['2026-01-05', '2027-03-01']),
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Earlier years' }));
-    expect(screen.getByRole('button', { name: 'Your 2026' })).toBeTruthy();
-    // Leave the screen and come back: a new mount.
-    await view.rerender(<></>);
+    const open = async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Earlier years' }));
+      expect(screen.getByRole('button', { name: 'Your 2026' })).toBeTruthy();
+    };
+    await open();
+    for (const tab of ['/', '/completed']) {
+      mockPathname = tab;
+      await view.rerender(<YearInReviewSection />);
+      mockPathname = '/settings';
+      await view.rerender(<YearInReviewSection />);
+      expect(screen.queryByRole('button', { name: 'Your 2026' })).toBeNull();
+      await open();
+    }
+    // A review it opened: back on Settings, the years are still open.
+    mockPathname = '/recap/2027';
     await view.rerender(<YearInReviewSection />);
-    expect(screen.queryByRole('button', { name: 'Your 2026' })).toBeNull();
+    mockPathname = '/settings';
+    await view.rerender(<YearInReviewSection />);
+    expect(screen.getByRole('button', { name: 'Your 2026' })).toBeTruthy();
+  });
+
+  it('starts closed again after the years drop to one and return', async () => {
+    const store = storeWith(['2026-01-05', '2027-03-01']);
+    await renderWithProviders(<YearInReviewSection />, { store });
+    await fireEvent.press(screen.getByRole('button', { name: 'Earlier years' }));
+    const { bundles } = store.getState();
+    const id = Object.keys(bundles)[0]!;
+    const full = bundles[id]!;
+    await act(async () => store.setState({ bundles: { [id]: { ...full, logs: [] } } }));
+    expect(screen.queryByRole('button', { name: 'Earlier years' })).toBeNull();
+    await act(async () => store.setState({ bundles }));
     expect(screen.getByRole('button', { name: 'Earlier years' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Your 2026' })).toBeNull();
   });
 
   it.each([

@@ -23,3 +23,6 @@ export function autoOpenYear(today: ISODate): number | null {
 export function isShareLink(url: string): boolean {
   return /^badhabits:\/{2,3}share(?:[/?#]|$)/i.test(url);
 }
+
+/** Home, Completed and Settings: the only screens a later check may open the review over. */
+export const TAB_PATHS: readonly string[] = ['/', '/completed', '/settings'];
