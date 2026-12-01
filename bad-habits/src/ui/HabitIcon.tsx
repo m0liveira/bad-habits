@@ -49,6 +49,7 @@ import { isHabitIcon, UNKNOWN_ICON } from '@/domain/icons';
 import type { HabitIconKey } from '@/domain/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { ColorToken } from '@/theme/tokens';
+import { CrispSvg } from './CrispSvg';
 
 const ICONS: Record<HabitIconKey, LucideIcon> = {
   'book-open': BookOpen,
@@ -107,6 +108,8 @@ export function HabitIcon(p: {
   color?: ColorToken;
   /** A raw stroke colour for theme-independent surfaces (the recap cards); wins over `color`. */
   tint?: string;
+  /** The scale a parent draws it at (the share image); 1 by default. Keeps the glyph sharp. */
+  scale?: number;
   testID?: string;
 }) {
   const { colors, radius, size: sizes } = useTheme();
@@ -115,12 +118,16 @@ export function HabitIcon(p: {
   const box = TILE[p.size ?? 'md'];
   const glyph = Math.round(sizes.icon * (box / TILE.md));
   const mark = (
-    <Icon
-      size={glyph}
-      strokeWidth={1.75}
-      color={p.tint ?? colors[p.color ?? 'primary']}
-      testID={`habit-icon-${key}`}
-    />
+    <CrispSvg size={glyph} scale={p.scale ?? 1}>
+      {(drawn) => (
+        <Icon
+          size={drawn}
+          strokeWidth={1.75}
+          color={p.tint ?? colors[p.color ?? 'primary']}
+          testID={`habit-icon-${key}`}
+        />
+      )}
+    </CrispSvg>
   );
   if (p.tile === false) {
     return (

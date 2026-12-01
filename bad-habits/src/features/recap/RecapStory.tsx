@@ -193,7 +193,10 @@ function Story(p: {
     if (captured.current) return;
     captured.current = true;
     shareCardImage(frameRef)
-      .catch(() => setShareFailed(true))
+      .catch((e: unknown) => {
+        console.warn('Could not share the card.', e);
+        setShareFailed(true);
+      })
       .finally(() => setSharing(null));
   };
 

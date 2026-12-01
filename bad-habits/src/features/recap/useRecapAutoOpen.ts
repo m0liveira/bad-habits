@@ -10,11 +10,32 @@ import { autoOpenYear, autoShownKey, isShareLink, TAB_PATHS } from './autoOpen';
 import { recapInputs } from './useRecap';
 
 /**
+ * The year whose review should open by itself, or null. The recap is built last, so the check is
+ * cheap outside the season and once the review was shown.
+ */
+function dueYear(store: StoreApi<AppState>, repo: Repository): number | null {
+  const { bundles, today } = store.getState();
+  const year = autoOpenYear(today);
+  if (year === null || repo.getSetting<boolean>(autoShownKey(year))) return null;
+  return buildRecap(recapInputs(bundles, today), year, today) === null ? null : year;
+}
+
+/** Opens the review of `year`, once ever. */
+function openReview(repo: Repository, year: number): void {
+  const key = autoShownKey(year);
+  if (repo.getSetting<boolean>(key)) return;
+  // Marked before opening, so closing early, a crash or a second check never reopens it.
+  repo.setSetting(key, true);
+  router.push(`/recap/${year}` as Href);
+}
+
+/**
  * Mount once the store has loaded. At the turn of the year, opens the closing year's review
  * once, unless the year has none or the app was opened by a share link or a notification tap
- * (what the person tapped wins; the review then waits for a later check). Checks at launch and
- * again whenever `today` changes (a foreground or midnight while the app stays alive); a later
- * check opens only over a tab screen, so it never covers what the person is doing.
+ * (what the person tapped wins; the review then waits for a later check). Checks at launch, when
+ * `today` changes (a foreground or midnight while the app stays alive) and when the person comes
+ * back to a tab or switches tabs; a later check opens only over a tab screen, so it never covers
+ * what the person is doing.
  */
 export function useRecapAutoOpen(store: StoreApi<AppState>, repo: Repository): void {
   const today = useStore(store, (s) => s.today);
@@ -30,21 +51,14 @@ export function useRecapAutoOpen(store: StoreApi<AppState>, repo: Repository): v
     launched.current = true;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const year = autoOpenYear(today);
-    if (year === null) return;
-    const key = autoShownKey(year);
-    if (repo.getSetting<boolean>(key)) return;
     if (atLaunch && Notifications.getLastNotificationResponse()) return;
-    if (buildRecap(recapInputs(store.getState().bundles, today), year, today) === null) return;
+    const year = dueYear(store, repo);
+    if (year === null) return;
 
     // Deferred like a notification tap, so a cold start has mounted the navigator first.
     const open = () => {
       timer = setTimeout(() => {
-        if (!alive || repo.getSetting<boolean>(key)) return;
-        if (!atLaunch && !TAB_PATHS.includes(currentPath.current)) return;
-        // Marked before opening, so closing early, a crash or a second mount never reopens it.
-        repo.setSetting(key, true);
-        router.push(`/recap/${year}` as Href);
+        if (atLaunch || TAB_PATHS.includes(currentPath.current)) openReview(repo, year);
       }, 0);
     };
     if (atLaunch) {
@@ -61,4 +75,17 @@ export function useRecapAutoOpen(store: StoreApi<AppState>, repo: Repository): v
       clearTimeout(timer);
     };
   }, [store, repo, today]);
+
+  // The path at launch is not a return. Deferred, and cancelled when the path changes again, so a
+  // tab that is only passed through (a launch link settling, a redirect) is not one either.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (pathname === lastPath.current) return;
+    lastPath.current = pathname;
+    if (!TAB_PATHS.includes(pathname)) return;
+    const year = dueYear(store, repo);
+    if (year === null) return;
+    const timer = setTimeout(() => openReview(repo, year), 0);
+    return () => clearTimeout(timer);
+  }, [store, repo, pathname]);
 }

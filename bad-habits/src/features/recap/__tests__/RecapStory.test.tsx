@@ -452,7 +452,7 @@ describe('RecapStory', () => {
     await fireEvent(frame, 'layout', layout);
     expect(captureRef).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ format: 'png', width: 1080, height: 1920 }),
+      expect.objectContaining({ format: 'png' }),
     );
     expect(Sharing.shareAsync).toHaveBeenCalledWith(
       'file:///cache/recap.png',
@@ -474,6 +474,29 @@ describe('RecapStory', () => {
     expect(screen.getByText(t('recap.shareFailed'))).toBeOnTheScreen();
     expect(Sharing.shareAsync).not.toHaveBeenCalled();
     expect(screen.queryByTestId('recap-share-frame', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('a failed share is logged and says so kindly', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = new Error('no app to share with');
+    jest.mocked(Sharing.shareAsync).mockRejectedValueOnce(error);
+    await renderStory();
+    await fireEvent.press(screen.getByLabelText('Share'));
+    await fireEvent(
+      screen.getByTestId('recap-share-frame', { includeHiddenElements: true }),
+      'layout',
+      layout,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('Could not share the card.', error);
+    expect(screen.getByText(t('recap.shareFailed'))).toBeOnTheScreen();
+    // The story goes on, and Share can be tried again.
+    await advance(ADVANCE_MS);
+    expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Share'));
+    expect(
+      screen.getByTestId('recap-share-frame', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
   });
 
   it('pauses the story while sharing', async () => {

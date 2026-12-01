@@ -88,3 +88,20 @@ First export a backup and keep it outside the app. Open the review from the Deve
   - **How:** the corner button reads **Watch again, button**. Activate it: the first card is read out like any other card change. The last card is read once, as one sentence, not twice. **Done**, **Share** and **Back** are all reachable by swiping.
 - [ ] The growth line says the period
   - **How:** on a card about a habit that levelled up, the line ends with the period: **... from 6 min to 30 min a day** (or **a week**, **a month**). With one level up it reads **level up**, not **level ups**.
+
+## Year review: share and opening
+
+First export a backup and keep it outside the app. Open the review from the Developer gallery's preview (or a year with a review). JS reload only.
+
+- [ ] The image is sharp
+  - **How:** on a card with a habit icon (**Your top habit**), tap **Share** and save the image (Files, Photos or Drive). Its details say **1080 × 1920**. Zoom in: the edges of the text, the number and the icon are clean, with no blur. If your phone has a screen resolution setting, do it again on the other resolution: the same size, and it looks the same.
+- [ ] The largest font size
+  - **How:** set Android's font size to the largest, share the same card and compare the two images: the text is the same size in both, and the story on the phone still uses the large text. Set the font size back.
+- [ ] The footer
+  - **How:** share the cards with the most text: a habit with a long name, **Compared with <year>** (needs two years) and the growth card. **Bad Habits · <year>** sits below the content on the left, never over it. The last card's image shows **Bad Habits · <year>** only once, at the top of the text.
+- [ ] Nothing flashes on screen
+  - **How:** while the image is prepared the card stays still on screen; no larger copy of it appears. Cancel the share sheet: the story goes on and **Share** works again.
+- [ ] A share that fails
+  - **How:** hard to cause on a phone; covered by tests (a kind message, the error in the development log, and the story goes on).
+- [ ] The review opens when you come back to a tab
+  - **How:** this depends on the date, so it is covered by tests unless the phone's date is between **Dec 26 and Jan 31**. If it is, and this year's review has not opened by itself yet: set a reminder on a habit with an amount, swipe the app away and tap the reminder. The habit opens with no review over it. Go back to Today: the review opens once. Close it and switch tabs, open a habit and come back: it does not open again. The same holds after starting the app from a shared-habit link (close the form to reach Today).
