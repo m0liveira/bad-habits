@@ -67,7 +67,7 @@ export function streakLength(period: Period, count: number, t: TFunction): strin
 }
 
 const percentOf = (part: number, whole: number): number =>
-  whole > 0 ? Math.min(100, Math.max(0, Math.round((part / whole) * 100))) : 100;
+  whole > 0 ? Math.max(0, Math.round((part / whole) * 100)) : 100;
 
 /** "10 / 6 min", "€40 / €100", "12 / 20 reps", "2 / 4 max drinks", "20 / max 30 min". */
 function progressText(h: Habit, s: HabitState, t: TFunction, c: Currency): string {
@@ -129,7 +129,8 @@ function goalText(s: HabitState, revision: Revision, t: TFunction, c: Currency, 
     const baseline = revision.baseline ?? s.ladder[0];
     const limit = revision.limit ?? final;
     // A degenerate journey (baseline at the limit) has nowhere left to go: 100%.
-    const percent = percentOf(baseline - s.currentTarget, baseline - limit);
+    // Progress toward the limit stops at 100%: only goal percentages run past it.
+    const percent = Math.min(100, percentOf(baseline - s.currentTarget, baseline - limit));
     return t('home.cutPercent', { percent, limit: fmt(limit) });
   }
   if (s.kind === 'fixed') {

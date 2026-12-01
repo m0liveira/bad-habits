@@ -296,11 +296,26 @@ describe('toCardModel', () => {
     expect(model(gym({ unit: null, target: 2, logs: [1] })).progressText).toBe('1 / 2');
   });
 
-  it('caps the final-goal percent at 100', () => {
-    expect(model(read({ logs: [45] })).goalText).toBe('100% of 30 min');
-    expect(model(save({ target: 10000, finalTotal: 20000, total: 30000 })).goalText).toBe(
-      '100% of €200',
+  it('shows the real share of the goal past 100%', () => {
+    expect(model(read({ logs: [60] })).goalText).toBe('200% of 30 min');
+    expect(model(read({ logs: [600] })).goalText).toBe('2000% of 30 min');
+    expect(model(read()).goalText).toMatch(/^0% of/);
+    expect(model(gym({ final: 3, target: 3, logs: [6] })).goalText).toMatch(/^200% of/);
+    expect(model(save({ target: 10000, finalTotal: 20000, total: 30000 })).goalText).toMatch(
+      /^150% of/,
     );
+  });
+
+  it('cut-down progress stays between 0 and 100%', () => {
+    const m = model(drinks({ baseline: 5, limit: 0, currentMax: 4 }));
+    expect(m.goalText).toMatch(/^(\d|[1-9]\d|100)% /);
+  });
+
+  it("leaves the bar's numbers untouched past the goal", () => {
+    const m = model(read({ logs: [60] }));
+    expect(m.bar.value).toBe(60);
+    expect(m.bar.max).toBe(6);
+    expect(m.bar.pace).toBeUndefined();
   });
 
   it('never shows NaN for a degenerate cut-down', () => {
