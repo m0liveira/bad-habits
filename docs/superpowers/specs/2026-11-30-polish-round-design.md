@@ -137,10 +137,36 @@ Phone checklist `docs/verification/feat-polish-detail.md`.
 - The recap leftovers: count grouping hard-coded to `toLocaleString('en')`; the growth line lacks "a day"; the share-image footer can overlap at large font; share errors aren't logged; the image can look soft below 3× density; a re-check over a non-tab screen waits for the next day change.
 - Dev gallery: the level-up/finish seed and the past-year seed are replaced by one **mockup data** button that fills the app with realistic data covering every screen and state (including a past year, for the recap and comparison). Whether it adds to or replaces the data on the phone (the author's real data lives there) is asked when batch 5 starts.
 
+### Batch 5 in detail (branch `feat/polish-settings`, written 2026-12-01)
+
+Intent: leave Settings tidy, the year review easy to leave or replay, and one button that fills the app with believable data for screenshots and checks, without ever risking the author's data.
+
+Approaches for deleting and mockup data: **reuse the import path (picked)**, where Delete all restores an empty backup and mockup data a generated one, with import's safety copy, single transaction and reload; a second database (safest for the data, but startup, reminders and the notification actions would all depend on which is on); new delete and seed code (repeats import). No schema, migration, engine, `BACKUP_FORMAT` or `SHARE_VERSION` change; no new native module.
+
+Anti-goals: the only safety copy is never overwritten by mockup data; a failed save of the copy changes nothing; no reminder of a deleted habit still rings.
+
+Settings
+- **Titled cards:** Preferences (Currency, Week starts on, Theme), Reminders (Evening check), Year in review, Your data (Export, Import, Restore previous, Delete all), About (version; the gallery in development builds). No sub-pages.
+- **Year in review:** one row for the latest year with a review (the closing year from Dec 26, else the newest one before), and an "Earlier years" row that opens the others in place, newest first; no such row with one year, no card with none. Not remembered (my call).
+- **Delete all data:** the last row of Your data, in `danger`; a dialog with "delete" typed to confirm. It deletes habits, history and settings (back to their defaults) and cancels reminders; a copy is saved first and **Restore previous data** undoes it (author's choice). The dialog says the copy stays on the phone. Off when there are no habits (my call). Phone bookkeeping (device keys) stays, as in an import.
+
+Mockup data (development builds only)
+- One gallery button replaces both seeds. It asks first, then **replaces** the phone's data (author's choice) through the safety copy; settings stay as they are (my call). Restore previous data brings the old data back; anything logged meanwhile is lost, and the dialog says so.
+- **Guard:** mockup habits carry a recognisable id. While the phone holds only mockup habits, no replacement writes a safety copy. While it holds both mockup and other habits and a copy exists, Delete all, import and a second load refuse with a kind message (restore your data first, or delete the mockup habits); Restore previous data works and doesn't write a copy. With no copy to protect, everything behaves as usual. The guard is in the service, so every build and caller gets it.
+- **Coverage**, dated from today so it always works: all kinds, measures and periods; warm-up, on pace, behind, done, over the limit, missed and comeback; just levelled up; just finished (build up, cut down and an "until" total); paused (archived then restored), restarted, completed and archived, in at least two years; a plain total, an avoided total; several entries in a day; reminders; a long name, "?" and other icons, why and identity; two full past years so Earlier years and the comparison show. Deterministic: the same day gives the same data. Believable names, no "Seed:".
+
+Recap
+- **Last card:** × becomes a replay icon in the same place ("Watch again" to a screen reader), Watch again's button goes; Done and Share are stacked full width. Other cards are unchanged, × included.
+- **Leftovers:** grouping through the shared formatter; the growth line says the period ("a day" / "a week" / "a month"); the share image's footer never overlaps the text at large font; a share error is logged; the image is sharp at any density (the frame is captured at 1080 px); the automatic review checks again when the person returns to a tab screen that day.
+
+Small leftovers (my call): the gallery's 60 s test no longer cancelled by its own Apply step; the recap test that depends on card order; Restart and Restore say the habit's name to screen readers; the "Home groups" comments. Everything else on the deferred lists stays deferred.
+
+Phone checklist `docs/verification/feat-polish-settings.md`, which starts by saving a backup outside the app.
+
 ## 7. Left to the builder (batch 1)
 
 Animation timings for the sliding titles and the snackbar; the fade band's height; which keyboard mechanism; the token value for the dark nav bar (must pass `contrast.py` where text sits on it). Tests: snackbar dismiss and position helper, the plural rule, the sliding title's reduced-motion and accessibility label, the notification fix's cause, EmptyState centring where testable. The checklist `docs/verification/feat-polish-fixes.md` with How notes.
 
 ## 8. Open for the author
 
-Nothing for batch 1. Batch 5 asks whether mockup data adds to or replaces the phone's data.
+Nothing. Batch 5: mockup data replaces the phone's data; Delete all keeps a copy (decided 2026-12-01).
