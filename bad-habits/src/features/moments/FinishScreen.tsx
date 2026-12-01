@@ -132,7 +132,14 @@ export function FinishScreen(p: { habitId: string }) {
               })}
             </Text>
             {habit.why ? <Text variant="why">{habit.why}</Text> : null}
-            {state.kind === 'fixed' ? null : (
+          </Animated.View>
+          {state.kind === 'fixed' ? null : (
+            // Takes the free space, so the staircase sits halfway between the words and the choices.
+            <Animated.View
+              testID="finish-staircase"
+              entering={FadeIn.duration(motion.enter)}
+              style={{ flexGrow: 1, justifyContent: 'center' }}
+            >
               <Staircase
                 state={state}
                 currency={currency}
@@ -140,8 +147,8 @@ export function FinishScreen(p: { habitId: string }) {
                 unitOne={habit.unitOne}
                 animate
               />
-            )}
-          </Animated.View>
+            </Animated.View>
+          )}
           <View testID="finish-choices" style={{ gap: space.md, marginTop: 'auto' }}>
             {canLevelUp ? (
               <>

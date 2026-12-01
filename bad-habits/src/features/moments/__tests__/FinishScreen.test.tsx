@@ -89,6 +89,14 @@ describe('FinishScreen', () => {
 
       const choices = screen.getByTestId('finish-choices');
       expect(StyleSheet.flatten(choices.props.style).marginTop).toBe('auto');
+      // The staircase fills the space above the choices, centred in it.
+      const staircase = screen.queryByTestId('finish-staircase');
+      if (kind === 'fixed') expect(staircase).toBeNull();
+      else
+        expect(StyleSheet.flatten(staircase!.props.style)).toMatchObject({
+          flexGrow: 1,
+          justifyContent: 'center',
+        });
       const names = {
         build_up: ['Level up', 'Mark as completed'],
         cut_down: ['Keep guarding', 'Mark as completed'],

@@ -156,7 +156,7 @@ Tapping a day opens a bottom sheet with that day's entries (edit, delete, add fo
 
 **Bottom sheets** (day entries, amount entry, level-up): `lg` top radius, a drag handle, and the primary action in the thumb zone.
 
-**Finish**, top to bottom: the title, the journey line, the *why*, the staircase (not on fixed habits) and the choices, which sit at the bottom of the screen (clear of the system bar); on a page longer than the screen they come after everything else and it scrolls.
+**Finish**, top to bottom: the title, the journey line, the *why*, the staircase (not on fixed habits; centred in the space between the words and the choices) and the choices, which sit at the bottom of the screen (clear of the system bar); on a page longer than the screen they come after everything else and it scrolls.
 
 **Completed**: segmented tabs **Completed / Archived**, each with its list and an `EmptyState` (the shelf) when empty. Cards are grouped under year headings (`GroupHeader`, newest year first, with the habit count; a closed year is remembered per tab). A card keeps the `HabitIcon`, the *why* in italics, the journey line, and Restart or Restore; the whole card is one press target (ripple over all of it) that opens the habit, with the button laid over its first row as a separate target.
 
