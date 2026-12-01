@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch, View } from 'react-native';
 import { isValidTime } from '@/domain/habitForm';
 import { usePermissionNotice } from '@/notifications/usePermissionNotice';
-import { useAppStore } from '@/state/store';
+import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -14,6 +14,7 @@ export function EveningCheckRow() {
   const { colors, size, space } = useTheme();
   const eveningCheck = useAppStore((s) => s.settings.eveningCheck);
   const setSetting = useAppStore((s) => s.setSetting);
+  const replacements = useAppStore((s) => s.replacements);
   const permission = usePermissionNotice(eveningCheck.enabled);
   return (
     <View style={{ gap: space.md }}>
@@ -47,27 +48,27 @@ export function EveningCheckRow() {
           {t('notifications.permissionDenied')}
         </Text>
       ) : null}
-      {eveningCheck.enabled ? <TimeField /> : null}
+      {eveningCheck.enabled ? <TimeField key={replacements} /> : null}
     </View>
   );
 }
 
-/** Edits the time as text; it starts from the stored value each time the row reopens or that changes. */
+/**
+ * Edits the time as text; it starts from the stored value each time the row reopens or the data is
+ * replaced.
+ */
 function TimeField() {
   const { t } = useTranslation();
   const eveningCheck = useAppStore((s) => s.settings.eveningCheck);
   const setSetting = useAppStore((s) => s.setSetting);
   const [time, setTime] = useState(eveningCheck.time);
   const [invalid, setInvalid] = useState(false);
-  const [stored, setStored] = useState(eveningCheck.time);
-  // Delete all data and a restore change it from outside; a later blur must not write the old one.
-  if (stored !== eveningCheck.time) {
-    setStored(eveningCheck.time);
-    setTime(eveningCheck.time);
-    setInvalid(false);
-  }
+  const store = useStoreApi();
+  const replacements = useAppStore((s) => s.replacements);
 
   const commit = () => {
+    // The blur of a field being taken away: what it holds was typed over data that is gone.
+    if (store.getState().replacements !== replacements) return;
     const ok = isValidTime(time);
     setInvalid(!ok);
     if (ok && time !== eveningCheck.time) setSetting('eveningCheck', { ...eveningCheck, time });

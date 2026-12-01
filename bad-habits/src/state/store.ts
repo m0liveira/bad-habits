@@ -55,6 +55,8 @@ export interface AppState {
   acks: Record<string, Acknowledgement>;
   /** Groups the person closed, on Home and in Completed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
+  /** How often `applyBackup` has replaced the data in this run: text typed before it is out of date. */
+  replacements: number;
   /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
   toggleGroup(key: string): void;
   init(): void;
@@ -255,6 +257,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       settings: defaultSettings,
       acks: {},
       closedGroups: [],
+      replacements: 0,
 
       toggleGroup(key) {
         const closed = get().closedGroups;
@@ -576,6 +579,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       async applyBackup(file, opts) {
         const result = await applyBackup(repo, file, clock.now(), opts);
         get().init();
+        // After the reload, so a field that starts over reads the new settings.
+        set((s) => ({ replacements: s.replacements + 1 }));
         return result;
       },
 

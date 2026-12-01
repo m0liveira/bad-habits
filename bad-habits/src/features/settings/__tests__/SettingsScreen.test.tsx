@@ -2,7 +2,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { palettes } from '@/theme/tokens';
-import { createAppStore } from '@/state/store';
+import { emptyBackup } from '@/backup/backupFile';
+import { createAppStore, type AppState } from '@/state/store';
 import { addDays } from '@/domain/engine/periods';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -174,6 +175,98 @@ describe('SettingsScreen', () => {
     expect(screen.getByLabelText('Evening check time').props.value).toBe('21:30');
     await fireEvent(screen.getByLabelText('Evening check time'), 'blur');
     expect(store.getState().settings.eveningCheck.time).toBe('21:30');
+  });
+
+  describe('typing in the time when the data is replaced', () => {
+    const time = () => screen.getByLabelText('Evening check time');
+
+    it('an invalid time and its error go when all data is deleted', async () => {
+      const store = storeWithHabit();
+      await renderWithProviders(<SettingsScreen />, { store });
+      await fireEvent.changeText(time(), '99:99');
+      await fireEvent(time(), 'blur');
+      expect(screen.getByText('Pick a time like 21:00.')).toBeTruthy();
+      await act(async () => {
+        await store.getState().deleteAllData();
+      });
+      expect(time().props.value).toBe('21:30');
+      expect(screen.queryByText('Pick a time like 21:00.')).toBeNull();
+    });
+
+    it.each([
+      ['all data is deleted', (s: AppState) => s.deleteAllData()],
+      [
+        'a copy with the same time is restored',
+        (s: AppState) =>
+          s.applyBackup(
+            {
+              ...emptyBackup(clock.now()),
+              data: {
+                ...emptyBackup(clock.now()).data,
+                settings: { 'settings.eveningCheck': { enabled: true, time: '21:30' } },
+              },
+            },
+            { restoringPrevious: true },
+          ),
+      ],
+    ])('an unsaved time goes when %s, and no later blur writes it', async (_, replace) => {
+      const store = storeWithHabit();
+      await renderWithProviders(<SettingsScreen />, { store });
+      await fireEvent.changeText(time(), '20:15');
+      // What the field's own teardown would call.
+      const { onBlur } = time().props;
+      await act(async () => {
+        await replace(store.getState());
+      });
+      expect(time().props.value).toBe('21:30');
+      await fireEvent(time(), 'blur');
+      await act(async () => onBlur({ nativeEvent: {} }));
+      expect(store.getState().settings.eveningCheck.time).toBe('21:30');
+    });
+
+    it('a log, a habit change, a reload or a new day keeps it', async () => {
+      const repo = createFakeRepository();
+      repo.createHabit(
+        makeHabit({ id: 'read', createdOn: '2026-11-26' }),
+        makeRevision({ habitId: 'read' }),
+        null,
+      );
+      let now = new Date(2026, 10, 26, 9);
+      const store = createAppStore(repo, { now: () => now });
+      store.getState().init();
+      await renderWithProviders(<SettingsScreen />, { store });
+      await fireEvent.changeText(time(), '20:1');
+      const changes: [string, () => void][] = [
+        ['log', () => store.getState().logEntry('read', 5)],
+        ['habit', () => store.getState().archive('read')],
+        ['reload', () => store.getState().init()],
+        [
+          'day',
+          () => {
+            now = new Date(2026, 10, 27, 0, 1);
+            store.getState().refreshToday();
+          },
+        ],
+      ];
+      for (const [name, change] of changes) {
+        await act(async () => change());
+        expect([name, time().props.value]).toEqual([name, '20:1']);
+      }
+    });
+
+    it('a deletion that fails keeps it', async () => {
+      const mockFs = jest.requireMock<{ __mock: { failNextWrite(): void } }>(
+        'expo-file-system',
+      ).__mock;
+      const store = storeWithHabit();
+      await renderWithProviders(<SettingsScreen />, { store });
+      await fireEvent.changeText(time(), '20:1');
+      mockFs.failNextWrite();
+      await act(async () => {
+        await expect(store.getState().deleteAllData()).rejects.toThrow();
+      });
+      expect(time().props.value).toBe('20:1');
+    });
   });
 
   it('toggling back on shows the stored time and an unchanged blur does not write', async () => {

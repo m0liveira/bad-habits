@@ -128,7 +128,11 @@ describe('Backup section', () => {
     mocked.pickBackup.mockResolvedValue(okResult);
     await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
     expect(await screen.findByText(/2 habits, 1,240 entries, exported Nov 29/)).toBeTruthy();
-    expect(screen.getByText(/Your current data is saved first/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        '2 habits, 1,240 entries, exported Nov 29. This replaces all the habits, history and settings on this phone. Your current data is saved first, so you can restore it from Settings. It replaces any earlier copy.',
+      ),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Replace' }));
     expect(mocked.applyBackup).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText('Type "replace" to confirm'), 'Replace');
@@ -146,7 +150,7 @@ describe('Backup section', () => {
     mocked.pickBackup.mockResolvedValue(okResult);
     await fireEvent.press(screen.getByRole('button', { name: 'Import backup' }));
     expect(await screen.findByText(/2 habits, 1,240 entries, exported Nov 29/)).toBeTruthy();
-    expect(screen.queryByText(/saved first/)).toBeNull();
+    expect(screen.queryByText(/saved first|earlier copy/)).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Type "replace" to confirm'), 'replace');
     await fireEvent.press(screen.getByRole('button', { name: 'Replace' }));
     expect(await screen.findByText('Backup restored.')).toBeTruthy();
@@ -205,7 +209,7 @@ describe('Backup section', () => {
     mocked.pickBackup.mockResolvedValue(okResult);
     await fireEvent.press(button('Import backup'));
     expect(await screen.findByText(/2 habits, 1,240 entries, exported Nov 29/)).toBeTruthy();
-    expect(screen.queryByText(/saved first/)).toBeNull();
+    expect(screen.queryByText(/saved first|earlier copy/)).toBeNull();
   });
 
   it('a protected copy explains what to do on import', async () => {
@@ -300,7 +304,7 @@ describe('Restore previous data', () => {
     await setup({ ids: ['read', MOCK_ID] });
     await fireEvent.press(await screen.findByRole('button', { name: 'Restore previous data' }));
     expect(await screen.findByText(/exported Nov 20/)).toBeTruthy();
-    expect(screen.queryByText(/saved first/)).toBeNull();
+    expect(screen.queryByText(/saved first|earlier copy/)).toBeNull();
   });
 
   it('is read again when the tab is shown again', async () => {
@@ -476,6 +480,17 @@ describe('Delete all data', () => {
     for (const name of names) expect(button(name)).toBeDisabled();
     await act(async () => finish({ savedPrevious: true }));
     for (const name of names) expect(button(name)).toBeEnabled();
+  });
+
+  it('its message is cleared when the tab is shown again', async () => {
+    const { rerender } = await setup();
+    await deleteAll();
+    expect(await screen.findByText(DELETED)).toBeTruthy();
+    mockPathname = '/dev/gallery';
+    await rerender();
+    mockPathname = '/settings';
+    await rerender();
+    expect(screen.queryByText(DELETED)).toBeNull();
   });
 
   it('its dialog closes when another row was pressed in the same moment', async () => {

@@ -45,7 +45,7 @@ Needs a year with a review. Use a backup of test data, or a development build wi
 - [ ] Delete
   - **How:** note a few habits and their streaks, set Currency, Theme and the Evening check time to something unusual, and close a group on Today. Tap **Delete all data**, type **delete**, tap **Delete** twice quickly. You stay on Settings, which says **Everything was deleted. A copy is saved on this phone.** Today and Completed are empty, nothing crashes.
 - [ ] Settings reset
-  - **How:** right after it, Currency is **€ EUR**, weeks start on Monday, Theme is System, and the Evening check is on at **21:30** (the time field shows it without leaving the screen).
+  - **How:** right after it, Currency is **€ EUR**, weeks start on Monday, Theme is System, and the Evening check is on at **21:30** (the time field shows it without leaving the screen). Repeat with a half-typed or invalid time in that field: it goes too, with its error. The message is gone when you visit Today and come back.
 - [ ] Restore previous data
   - **How:** **Restore previous data** is there with today's date. Tap it, check the number of habits and entries it names, type **replace**, tap **Replace**. Habits, history, streaks and the settings you changed are back.
 - [ ] The copy is the one on disk

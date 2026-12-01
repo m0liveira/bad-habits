@@ -347,7 +347,7 @@ export const en = {
     summary: '{{habits}}, {{entries}}, exported {{date}}',
     confirmTitle: 'Replace everything with this backup?',
     confirmBody:
-      '{{summary}}. This replaces all the habits, history and settings on this phone. Your current data is saved first, so you can restore it from Settings.',
+      '{{summary}}. This replaces all the habits, history and settings on this phone. Your current data is saved first, so you can restore it from Settings. It replaces any earlier copy.',
     confirmBodyEmpty:
       '{{summary}}. This replaces all the habits, history and settings on this phone.',
     typedLabel: 'Type "replace" to confirm',

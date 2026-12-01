@@ -35,6 +35,21 @@ describe('store.applyBackup', () => {
     expect(Object.keys(store.getState().bundles)).toEqual(['from-backup']);
   });
 
+  it('counts replacements, but no reload and no failed replacement', async () => {
+    const repo = createFakeRepository();
+    const file = snapshot(repo, clock.now());
+    const store = createAppStore(repo, clock);
+    store.getState().init();
+    store.getState().init();
+    expect(store.getState().replacements).toBe(0);
+    jest.mocked(service.applyBackup).mockRejectedValueOnce(new Error('boom'));
+    await expect(store.getState().applyBackup(file)).rejects.toThrow('boom');
+    expect(store.getState().replacements).toBe(0);
+    jest.mocked(service.applyBackup).mockResolvedValue({ savedPrevious: false });
+    await store.getState().applyBackup(file);
+    expect(store.getState().replacements).toBe(1);
+  });
+
   it('passes the options on to the service', async () => {
     const repo = createFakeRepository();
     const file = snapshot(repo, clock.now());

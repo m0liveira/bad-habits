@@ -68,6 +68,13 @@ export function BackupSection() {
     return found;
   }, [previousData]);
 
+  // Adjusted while rendering: what the message says may be untrue by the next visit.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (pathname !== seenPath) {
+    setSeenPath(pathname);
+    if (pathname === '/settings') setMessage('');
+  }
+
   // Tab screens stay mounted, and another screen may have replaced the data meanwhile.
   useEffect(() => {
     if (pathname === '/settings') void readPrevious();
