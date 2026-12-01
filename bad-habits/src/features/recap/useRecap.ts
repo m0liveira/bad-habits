@@ -8,6 +8,7 @@ import { useAppStore, type AppState } from '@/state/store';
 export function recapInputs(bundles: AppState['bundles'], today: ISODate): RecapHabitInput[] {
   return Object.values(bundles).map((b) => ({
     habit: b.habit,
+    revisions: b.revisions,
     logs: b.logs,
     decisions: b.decisions,
     state: selectHabitState({ bundles, today }, b.habit.id),

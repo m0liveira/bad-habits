@@ -739,6 +739,92 @@ describe.each(RESTARTS)('evaluate: restart of a $period habit', (c) => {
     ]);
   });
 
+  it('archived again inside the restart period', () => {
+    const archive = makeDecision('archived', restartedOn);
+    const logs = [...firstLogs, makeLog(restartedOn, 10)];
+    const paused = run({
+      habit: { ...habit, status: 'archived' },
+      logs,
+      decisions: [complete, restart, archive],
+      today: afterPeriods(2),
+    });
+    const journey = (s: typeof paused) => s.journeyPeriods.map((p) => p.result);
+    expect(journey(paused)).toEqual(['warmup', 'skipped', 'skipped', 'skipped']);
+    expect(paused).toMatchObject({
+      startedOn: restartedOn,
+      levelIndex: 0,
+      counter: 0,
+      consecutiveMisses: 0,
+      streak: { current: length, best: length },
+    });
+    // Restored, it carries on the same journey.
+    const s = run({
+      logs: [...logs, makeLog(afterPeriods(3), 10)],
+      decisions: [complete, restart, archive, makeDecision('restored', afterPeriods(2))],
+      today: afterPeriods(4),
+    });
+    const resumed = ['warmup', 'skipped', 'skipped', 'warmup', 'good', 'in_progress'];
+    expect(journey(s)).toEqual(resumed);
+    expect(s).toMatchObject({
+      startedOn: restartedOn,
+      startTarget: 10,
+      levelIndex: 0,
+      counter: 1,
+      cumulativeTotal: 20,
+      streak: { current: length + 1, best: length + 1 },
+    });
+  });
+
+  it('completed again inside the restart period', () => {
+    const decisions = [complete, restart, makeDecision('completed', restartedOn)];
+    const frozenOn = (today: ISODate) =>
+      run({
+        habit: { ...habit, status: 'completed' },
+        logs: [...firstLogs, makeLog(restartedOn, 10), makeLog(nextStart, 10)],
+        decisions,
+        today,
+      });
+    const s = frozenOn(restartedOn);
+    expect(s).toMatchObject({
+      current: null,
+      startedOn: restartedOn,
+      startTarget: 10,
+      levelIndex: 0,
+      counter: 0,
+      cumulativeTotal: 10,
+      finishReached: false,
+      awaitingFinishChoice: false,
+      levelUpCount: 1,
+      streak: { current: length, best: length },
+    });
+    expect(s.journeyPeriods).toHaveLength(1);
+    expect(s.journeyPeriods[0]).toMatchObject({
+      range: { start: restartStart },
+      total: 10,
+      result: 'warmup',
+      event: null,
+    });
+    // Frozen: later days and logs change nothing.
+    expect(frozenOn(afterPeriods(3))).toEqual(s);
+  });
+
+  it('a miss on each side of the gap resets the streak but not the new counter', () => {
+    const missed = periodStarts(createdOn, length + 1, period)[length];
+    const afterMiss = addDays(periodRangeFor(missed, period, 1).end, 1);
+    const completedLater = makeDecision('completed', afterMiss);
+    const restartedLater = makeDecision('restored', nextStart);
+    const s = run({
+      revisions: [firstRevision, { ...newGoal, effectiveFrom: nextStart }],
+      decisions: [completedLater, restartedLater],
+      today: afterPeriods(2),
+    });
+    // Good until `missed`, the gap, a warm-up, one miss, and the open period.
+    expect(s.periods.find((p) => p.range.start === missed)?.result).toBe('miss');
+    expect(s.journeyPeriods.map((p) => p.result)).toEqual(['warmup', 'miss', 'in_progress']);
+    expect(s.streak).toEqual({ current: 0, best: length });
+    expect(s).toMatchObject({ consecutiveMisses: 1, levelIndex: 0, counter: 0 });
+  });
+
   it('archive after a restart', () => {
     const logs = [...firstLogs, ...goodFrom(nextStart, 1, 10)];
     const decisions = [

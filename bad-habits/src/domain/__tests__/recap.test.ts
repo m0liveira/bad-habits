@@ -9,6 +9,8 @@ interface Spec {
   logs?: LogEntry[];
   decisions?: [DecisionType, ISODate][];
   revision?: Partial<Revision>;
+  /** Revisions after the first one, as a restart or an edit adds them. */
+  later?: Partial<Revision>[];
 }
 
 function revisionFor(habit: Habit): Partial<Revision> {
@@ -31,13 +33,17 @@ function habitInput(spec: Spec, today: ISODate): RecapHabitInput {
     ...revisionFor(habit),
     ...spec.revision,
   });
+  const revisions = [
+    revision,
+    ...(spec.later ?? []).map((r, i) => ({ ...revision, id: `later-${i}`, ...r })),
+  ];
   const logs = (spec.logs ?? []).map((l) => ({ ...l, habitId: habit.id }));
   const decisions: Decision[] = (spec.decisions ?? []).map(([type, at]) => ({
     ...makeDecision(type, at),
     habitId: habit.id,
   }));
-  const state = evaluate({ habit, revisions: [revision], logs, decisions, today });
-  return { habit, logs, decisions, state };
+  const state = evaluate({ habit, revisions, logs, decisions, today });
+  return { habit, revisions, logs, decisions, state };
 }
 
 const inputs = (specs: Spec[], today: ISODate): RecapHabitInput[] =>
@@ -472,6 +478,221 @@ describe('buildRecap', () => {
     expect(buildRecap(inputs([...base, later], today), 2026, today)).toEqual(
       buildRecap(inputs(base, today), 2026, today),
     );
+  });
+});
+
+describe('buildRecap after a restart', () => {
+  interface History {
+    name: string;
+    spec: Spec;
+    completedOn: ISODate;
+    restartedOn: ISODate;
+    /** Start of the restart's period: where the new revision takes effect. */
+    from: ISODate;
+    growth: { levels: number; from: number; to: number };
+  }
+
+  const histories: History[] = [
+    {
+      name: 'weeks after the year ends',
+      // 84 good days: 6 → 30 and the finish on Oct 23.
+      spec: read(dailyLogs('2026-08-01', '2026-10-23', 30), { createdOn: '2026-08-01' }),
+      completedOn: '2026-10-24',
+      restartedOn: '2027-02-01',
+      from: '2027-02-01',
+      growth: { levels: 4, from: 6, to: 30 },
+    },
+    {
+      name: 'on New Year, after a December completion',
+      spec: read(dailyLogs('2026-10-01', '2026-12-30', 30), { createdOn: '2026-10-01' }),
+      completedOn: '2026-12-31',
+      restartedOn: '2027-01-01',
+      from: '2027-01-01',
+      growth: { levels: 4, from: 6, to: 30 },
+    },
+    {
+      name: 'completed and restarted on New Year, right after a level-up',
+      spec: read(dailyLogs('2026-12-18', '2026-12-31', 30), { createdOn: '2026-12-18' }),
+      completedOn: '2027-01-01',
+      restartedOn: '2027-01-01',
+      from: '2027-01-01',
+      growth: { levels: 1, from: 6, to: 12 },
+    },
+    {
+      name: 'completed and restarted on New Year, right after a level drop',
+      // 28 good days reach 18 min, three misses on Dec 29–31 drop to 12.
+      spec: read(dailyLogs('2026-12-01', '2026-12-28', 30), { createdOn: '2026-12-01' }),
+      completedOn: '2027-01-01',
+      restartedOn: '2027-01-01',
+      from: '2027-01-01',
+      growth: { levels: 2, from: 6, to: 12 },
+    },
+    {
+      name: 'inside the week it was completed in, across New Year',
+      // Four good weeks, Nov 30 – Dec 27: the level-up lands on the year's last week.
+      spec: read(dailyLogs('2026-11-30', '2026-12-28', 30), {
+        period: 'week',
+        createdOn: '2026-11-30',
+      }),
+      completedOn: '2026-12-29',
+      restartedOn: '2027-01-02',
+      from: '2026-12-28',
+      growth: { levels: 1, from: 6, to: 12 },
+    },
+  ];
+
+  it.each(histories)(
+    'a year keeps its completion and level-ups after a restart the next year: $name',
+    ({ spec, completedOn, restartedOn, from, growth }) => {
+      const today = '2027-03-01';
+      const completed: Spec = { ...spec, decisions: [['completed', completedOn]] };
+      const restarted: Spec = {
+        ...spec,
+        logs: [...(spec.logs ?? []), ...dailyLogs(restartedOn, '2027-02-28', 50)],
+        decisions: [
+          ['completed', completedOn],
+          ['restored', restartedOn],
+        ],
+        later: [{ effectiveFrom: from, finalGoal: 50 }],
+      };
+      const before = buildRecap(inputs([completed], today), 2026, today);
+      expect(before).toMatchObject({
+        completed: completedOn < '2027-01-01' ? 1 : 0,
+        levelUps: growth.levels,
+        growth,
+      });
+      expect(buildRecap(inputs([restarted], today), 2026, today)).toEqual(before);
+    },
+  );
+
+  it('a year the habit stayed completed reads the same after a later restart', () => {
+    const today = '2028-03-01';
+    const walk: Spec = {
+      habit: { id: 'walk', name: 'Walk', kind: 'fixed', measure: 'check', sortOrder: 1 },
+      logs: dailyLogs('2027-05-01', '2027-05-20', 1),
+    };
+    const { spec, completedOn } = histories[0];
+    const of = (decisions: Spec['decisions']) =>
+      buildRecap(inputs([{ ...spec, decisions }, walk], today), 2027, today);
+    const before = of([['completed', completedOn]]);
+    expect(before).not.toBeNull();
+    const after = of([
+      ['completed', completedOn],
+      ['restored', '2028-02-01'],
+    ]);
+    expect(after).toEqual(before);
+  });
+
+  // 84 good days from Mar 1: 6 → 30 and the finish on May 23.
+  const march = read(dailyLogs('2026-03-01', '2026-05-23', 30), { createdOn: '2026-03-01' });
+
+  it('growth is measured inside a journey', () => {
+    const habits = inputs(
+      [
+        {
+          ...march,
+          decisions: [
+            ['completed', '2026-05-24'],
+            ['restored', '2026-07-01'],
+          ],
+          later: [{ effectiveFrom: '2026-07-01' }],
+        },
+      ],
+      AFTER_2026,
+    );
+    const recap = buildRecap(habits, 2026, AFTER_2026);
+    expect(recap?.growth).toMatchObject({ levels: 4, from: 6, to: 30 });
+    expect(recap?.levelUps).toBe(4);
+    expect(recap?.completed).toBe(1);
+  });
+
+  it('growth names the journey that climbed the most', () => {
+    // 14 good days before the restart (6 → 12), 28 after its warm-up (10 → 30).
+    const habits = inputs(
+      [
+        {
+          ...read(
+            [
+              ...dailyLogs('2026-03-01', '2026-03-14', 30),
+              ...dailyLogs('2026-12-04', '2026-12-31', 50),
+            ],
+            { createdOn: '2026-03-01' },
+          ),
+          decisions: [
+            ['completed', '2026-03-15'],
+            ['restored', '2026-12-03'],
+          ],
+          later: [{ effectiveFrom: '2026-12-03', finalGoal: 50 }],
+        },
+      ],
+      AFTER_2026,
+    );
+    const recap = buildRecap(habits, 2026, AFTER_2026);
+    expect(recap?.growth).toMatchObject({ levels: 2, from: 10, to: 30 });
+    expect(recap?.levelUps).toBe(3);
+  });
+
+  it('same-day restart growth', () => {
+    // The level-up on Mar 14 is the last thing before a completion and restart on Mar 15.
+    const habits = inputs(
+      [
+        {
+          ...read(dailyLogs('2026-03-01', '2026-03-15', 30), { createdOn: '2026-03-01' }),
+          decisions: [
+            ['completed', '2026-03-15'],
+            ['restored', '2026-03-15'],
+          ],
+          later: [{ effectiveFrom: '2026-03-15', finalGoal: 50 }],
+        },
+      ],
+      AFTER_2026,
+    );
+    expect(buildRecap(habits, 2026, AFTER_2026)?.growth).toMatchObject({
+      levels: 1,
+      from: 6,
+      to: 12,
+    });
+  });
+
+  it('the gap adds no misses, days or comebacks', () => {
+    const restart: Spec['decisions'] = [
+      ['completed', '2026-05-24'],
+      ['restored', '2026-07-01'],
+    ];
+    const habits = inputs(
+      [
+        {
+          // Good until the completion, restarted Jul 1 (warm-up), good again Jul 2–11.
+          ...read(
+            [
+              ...dailyLogs('2026-03-01', '2026-05-23', 30),
+              ...dailyLogs('2026-07-02', '2026-07-11', 30),
+            ],
+            { createdOn: '2026-03-01' },
+          ),
+          decisions: restart,
+        },
+        {
+          habit: {
+            id: 'coffee',
+            name: 'Coffee',
+            kind: 'cut_down',
+            measure: 'count',
+            createdOn: '2026-05-15',
+            sortOrder: 1,
+          },
+          // Within the limit May 15–23 and Jul 2–11, over it from Jul 12.
+          logs: dailyLogs('2026-07-12', '2026-12-31', 10),
+          decisions: restart,
+        },
+      ],
+      AFTER_2026,
+    );
+    const recap = buildRecap(habits, 2026, AFTER_2026);
+    expect(recap?.daysShownUp).toBe(94);
+    expect(recap?.bestStreak?.length).toBe(94);
+    expect(recap?.comebacks).toBe(0);
+    expect(recap?.withinLimit).toEqual({ days: 19, names: ['Coffee'] });
   });
 });
 

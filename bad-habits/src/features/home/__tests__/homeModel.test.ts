@@ -481,6 +481,38 @@ describe('restore day', () => {
   });
 });
 
+describe('restarted habit', () => {
+  it("an until habit's percentage counts from the restart", () => {
+    const habit = makeHabit({
+      id: 'save',
+      kind: 'fixed',
+      measure: 'money',
+      period: 'week',
+      createdOn: '2026-09-28',
+    });
+    const first = makeRevision({
+      habitId: 'save',
+      effectiveFrom: '2026-09-28',
+      finalGoal: null,
+      startPercent: null,
+      target: 10000,
+      finalTotal: 200000,
+    });
+    const again = { ...first, id: 'rev-2', effectiveFrom: '2026-11-09', finalTotal: 100000 };
+    const state = evaluate({
+      habit,
+      revisions: [first, again],
+      logs: [makeLog('2026-10-05', 200000, 'save'), makeLog('2026-11-17', 25000, 'save')],
+      decisions: [makeDecision('completed', '2026-10-12'), makeDecision('restored', '2026-11-11')],
+      today: TODAY,
+    });
+    expect(toCardModel(habit, state, again, t, 'EUR')).toMatchObject({
+      goalText: '25% of €1,000',
+      finishBanner: false,
+    });
+  });
+});
+
 describe('units in the log button label', () => {
   it('names the unit for a count habit that has one', () => {
     expect(model(gym({ unit: 'sessions', target: 2, logs: [1] })).a11yLogLabel).toBe(

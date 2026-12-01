@@ -1,8 +1,8 @@
-import { revisionInEffect } from '@/domain/engine';
+import { periodRangeFor, revisionInEffect, statusWindows } from '@/domain/engine';
 import { DEFAULT_START_PERCENT } from '@/domain/constants';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
 import { isHabitIcon } from '@/domain/icons';
-import type { ISODate, Kind, Measure, Period } from '@/domain/types';
+import type { ISODate, Kind, Measure, Period, Revision } from '@/domain/types';
 import { draftUnitOne } from '@/domain/units';
 import type { HabitBundle } from '@/data/repository';
 
@@ -24,12 +24,23 @@ const OPTIONAL_NUMBERS = [
 ] as const;
 
 /**
+ * The revision the current journey began with: the one in effect when the latest restart's
+ * period started (where the engine starts it too), else the habit's first.
+ */
+function journeyStart({ habit, revisions, decisions }: HabitBundle): Revision {
+  const restartedOn = statusWindows(decisions).restartedOn.at(-1);
+  if (restartedOn === undefined) return revisions[0];
+  const { start } = periodRangeFor(restartedOn, habit.period, habit.weekStart);
+  return revisionInEffect(revisions, start);
+}
+
+/**
  * The fresh-start setup of a habit: who it is and what it asks today, from the
- * habit's original start. A level-up carry-over (`startTarget`) is never shared.
+ * current journey's start. A level-up carry-over (`startTarget`) is never shared.
  */
 export function shareDraft(bundle: HabitBundle, today: ISODate): HabitDraft {
   const { habit, revisions, reminder } = bundle;
-  const first = revisions[0];
+  const first = journeyStart(bundle);
   const current = revisionInEffect(revisions, today);
   return {
     name: habit.name,

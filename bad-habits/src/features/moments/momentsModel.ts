@@ -23,14 +23,17 @@ export interface JourneySummary {
 }
 
 /**
- * Where the person started, where they got to, and how many days it took.
+ * Where the person started, where they got to, and how many days it took, in the current journey.
  * `endCap` (the completion date) keeps a period that was cut short from ending in the future.
+ * A phone date moved back before the journey began leaves it no periods: it reads as one day.
  */
 export function journeySummary(_h: Habit, s: HabitState, endCap?: ISODate): JourneySummary {
-  const finishPeriod = s.periods.find((p) => p.event === 'finish');
-  const last = s.periods[s.periods.length - 1];
+  const finishPeriod = s.journeyPeriods.find((p) => p.event === 'finish');
+  const last = s.journeyPeriods[s.journeyPeriods.length - 1];
   const periodEnd = (finishPeriod ?? last)?.range.end ?? s.startedOn;
-  const end = endCap && compareISO(endCap, periodEnd) < 0 ? endCap : periodEnd;
+  const capped =
+    endCap && compareISO(endCap, s.startedOn) >= 0 && compareISO(endCap, periodEnd) < 0;
+  const end = capped ? endCap : periodEnd;
   return {
     startTarget: s.startTarget,
     finalTarget: s.ladder[s.ladder.length - 1] ?? s.currentTarget,

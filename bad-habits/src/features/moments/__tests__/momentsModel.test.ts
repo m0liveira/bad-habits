@@ -1,6 +1,6 @@
 import { evaluate } from '@/domain/engine';
 import { noAcknowledgement } from '@/state/acknowledgements';
-import { dailyLogs, makeHabit, makeRevision } from '../../../../test/factories';
+import { dailyLogs, makeDecision, makeHabit, makeRevision } from '../../../../test/factories';
 import { journeySummary, pendingMoment, suggestedNextGoal } from '../momentsModel';
 
 const habit = makeHabit({ id: 'read', createdOn: '2026-11-05' });
@@ -64,6 +64,37 @@ describe('journeySummary and suggestedNextGoal', () => {
     });
     expect(journeySummary(weekly, state, '2026-11-26').days).toBe(25);
     expect(journeySummary(weekly, state).days).toBeGreaterThan(25);
+  });
+  describe('after a restart', () => {
+    // Finished Jan 27, completed Feb 1, restarted at 10 of 50 min on Mar 1 (a warm-up day).
+    const restartedOn = '2027-03-01';
+    const second = (today: string) =>
+      evaluate({
+        habit,
+        revisions: [
+          revision,
+          { ...revision, id: 'rev-2', effectiveFrom: restartedOn, finalGoal: 50 },
+        ],
+        logs: [
+          ...dailyLogs('2026-11-05', '2027-01-31', 30, 'read'),
+          ...dailyLogs(restartedOn, '2027-05-24', 50, 'read'),
+        ],
+        decisions: [makeDecision('completed', '2027-02-01'), makeDecision('restored', restartedOn)],
+        today,
+      });
+    it('the second finish is summed up from the restart', () => {
+      const state = second('2027-05-30');
+      expect(state.awaitingFinishChoice).toBe(true);
+      const summary = { startTarget: 10, finalTarget: 50, startedOn: restartedOn, days: 85 };
+      expect(journeySummary(habit, state)).toEqual(summary);
+      expect(journeySummary(habit, state, '2027-05-28')).toEqual(summary);
+    });
+    it('counts one day when the phone date is moved back before the restart', () => {
+      const state = second('2027-02-20');
+      expect(state.journeyPeriods).toEqual([]);
+      expect(journeySummary(habit, state).days).toBe(1);
+      expect(journeySummary(habit, state, '2027-02-20').days).toBe(1);
+    });
   });
   it('suggests double the final goal', () => {
     expect(suggestedNextGoal(done)).toBe(60);
