@@ -19,6 +19,8 @@ export const en = {
     kindCutDown: 'Cut down',
     kindFixed: 'Fixed',
     kindDone: '{{done}} / {{total}} done',
+    kindCount_one: '{{count}} habit',
+    kindCount_other: '{{count}} habits',
     emptyTabTitle_day: 'No daily habits yet',
     emptyTabTitle_week: 'No weekly habits yet',
     emptyTabTitle_month: 'No monthly habits yet',
@@ -57,6 +59,7 @@ export const en = {
     logDone: 'Mark {{name}} done {{when}}.',
     undoDone: 'Undo {{name}} for {{when}}.',
     logAmount: 'Log an amount for {{name}}. {{total}} of {{target}} {{when}}.',
+    addAmountAction: 'Add an amount for {{name}}',
   },
   amount: {
     title: 'Add an amount',

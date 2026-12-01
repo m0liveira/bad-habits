@@ -118,11 +118,12 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dia
 **Habit card (Home)**: `surface`, `md` radius, `lg` padding, 1dp border.
 - The whole card is one press target (one ripple, clipped to its corners); the quick-log button is its own target. Met cards sit below the open ones at 72% opacity (UI polish spec §5.4).
 - Row 1: `HabitIcon` (sm tile) + name (`heading`) with the final-goal percentage under it (`caption`, `inkMuted`); quick-log button on the right (44dp rounded square, `md` radius, 48dp target via `hitSlop`, `primarySoft` background, `primary` glyph: "+" for every measure, ✓ for Yes/No). When the period is done: `primary` fill with an `onPrimary` glyph.
+- On a count habit the button can be held: after 400ms a `primary` bubble (`sm` radius, `label` text in `onPrimary`) left of the button counts up from +1, and releasing logs the number shown as one entry. Sliding off or leaving the app cancels. TalkBack gets an "Add an amount for {name}" action.
 - Row 2: progress bar 8dp tall, `pill`. Fill is `primary` when on pace and `behind` when behind. The pace tick is a 2×14dp mark in `ink` at 60% opacity, centered on the bar. A cut-down bar fills up toward the limit and turns `miss` once the limit is passed.
 - Row 3: `caption`. Left, in `ink`: done / goal with the unit ("10 / 6 min"). Right, in `inkMuted`: what is left in the period ("8 left today").
 - No *why* on home cards.
 
-**Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level).
+**Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level). On Home the heading is a button that closes and opens its group: a chevron right after the title points down when open and right when closed (instant with reduced motion), the target is 48dp, and a closed Cut down group says how many it holds ("2 habits"). The gap between groups stays `2xl` open or closed.
 
 **Segmented tabs** (`SegmentedTabs`): the segmented control used as tabs, on `surfaceSunken`. Home uses Daily / Weekly / Monthly; Completed uses Completed / Archived.
 

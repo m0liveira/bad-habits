@@ -12,6 +12,7 @@ export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 export const DEVICE_SETTING_KEYS: readonly string[] = [
   'notifications.handled',
   'notifications.askedOnFirstLaunch',
+  'home.closedGroups',
 ];
 /** Bookkeeping keys that carry a suffix, such as `recap.autoShown.<year>`; kept like the above. */
 export const DEVICE_SETTING_PREFIXES: readonly string[] = ['recap.autoShown.'];

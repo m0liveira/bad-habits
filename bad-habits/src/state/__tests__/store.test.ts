@@ -182,6 +182,103 @@ describe('app store', () => {
     expect(() => store.getState().chooseLevelUp(id, 10)).toThrow();
   });
 
+  describe('closed groups', () => {
+    it('remembers closed groups across a restart', () => {
+      const { repo, store } = setup();
+      expect(store.getState().closedGroups).toEqual([]);
+      store.getState().toggleGroup('day', 'build_up');
+      expect(store.getState().closedGroups).toEqual(['day:build_up']);
+      const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+      next.getState().init();
+      expect(next.getState().closedGroups).toEqual(['day:build_up']);
+    });
+
+    it('toggling again opens it', () => {
+      const { store } = setup();
+      store.getState().toggleGroup('week', 'fixed');
+      store.getState().toggleGroup('week', 'fixed');
+      expect(store.getState().closedGroups).toEqual([]);
+    });
+
+    it.each([['x'], [[1]], [{}]])('ignores a stored value that is not a list of strings', (v) => {
+      const { repo, store } = setup();
+      repo.setSetting('home.closedGroups', v);
+      store.getState().init();
+      expect(store.getState().closedGroups).toEqual([]);
+    });
+
+    it('keeps closed groups through an init after a backup import', () => {
+      const { store } = setup();
+      store.getState().toggleGroup('day', 'fixed');
+      store.getState().init();
+      expect(store.getState().closedGroups).toEqual(['day:fixed']);
+    });
+
+    it('a new habit opens its group and leaves the other closed groups closed', () => {
+      const { repo, store } = setup();
+      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('week', 'build_up');
+      store.getState().createHabit(read30);
+      expect(store.getState().closedGroups).toEqual(['week:build_up']);
+      expect(repo.getSetting('home.closedGroups')).toEqual(['week:build_up']);
+    });
+
+    it('restoring an archived habit opens its group', () => {
+      const { repo, store } = setup();
+      const id = store.getState().createHabit(read30);
+      store.getState().archive(id);
+      store.getState().toggleGroup('day', 'build_up');
+      store.getState().toggleGroup('day', 'fixed');
+      store.getState().restore(id);
+      expect(store.getState().closedGroups).toEqual(['day:fixed']);
+      expect(repo.getSetting('home.closedGroups')).toEqual(['day:fixed']);
+    });
+
+    /** A repo whose write of the closed groups fails, as a full disk would. */
+    const failingGroupsWrite = (repo: ReturnType<typeof setup>['repo']) => {
+      const real = repo.setSetting.bind(repo);
+      repo.setSetting = (key, value) => {
+        if (key === 'home.closedGroups') throw new Error('disk full');
+        real(key, value);
+      };
+    };
+
+    it('a new habit is kept and its group opens even when remembering the group fails', () => {
+      const { repo, store } = setup();
+      store.getState().toggleGroup('day', 'build_up');
+      failingGroupsWrite(repo);
+      const id = store.getState().createHabit(read30);
+      expect(Object.keys(store.getState().bundles)).toEqual([id]);
+      expect(repo.loadAll()).toHaveLength(1);
+      expect(store.getState().closedGroups).toEqual([]);
+    });
+
+    it('a restored habit is kept and its group opens even when remembering the group fails', () => {
+      const { repo, store } = setup();
+      const id = store.getState().createHabit(read30);
+      store.getState().archive(id);
+      store.getState().toggleGroup('day', 'build_up');
+      failingGroupsWrite(repo);
+      store.getState().restore(id);
+      const bundle = store.getState().bundles[id];
+      expect(bundle.habit.status).toBe('active');
+      expect(bundle.decisions.filter((d) => d.type === 'restored')).toHaveLength(1);
+      expect(store.getState().closedGroups).toEqual([]);
+    });
+
+    it('a failed restore leaves the group closed', () => {
+      const { repo, store } = setup();
+      const id = store.getState().createHabit(read30);
+      store.getState().archive(id);
+      store.getState().toggleGroup('day', 'build_up');
+      repo.updateHabitMeta = () => {
+        throw new Error('disk full');
+      };
+      expect(() => store.getState().restore(id)).toThrow('disk full');
+      expect(store.getState().closedGroups).toEqual(['day:build_up']);
+    });
+  });
+
   it('archives and restores', () => {
     const { store } = setup();
     const id = store.getState().createHabit(read30);

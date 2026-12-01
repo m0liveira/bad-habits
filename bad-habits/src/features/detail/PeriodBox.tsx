@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Period } from '@/domain/types';
@@ -24,6 +24,8 @@ export function PeriodBox(p: {
   model: CardModel;
   period: Period;
   onLog?: () => void;
+  /** Lets the log button be held to count (count habits, never when read only). */
+  hold?: ComponentProps<typeof QuickLogButton>['hold'];
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -56,6 +58,7 @@ export function PeriodBox(p: {
               glyph={model.glyph}
               done={model.done}
               onPress={p.onLog}
+              hold={p.hold}
               accessibilityLabel={model.a11yLogLabel}
               testID="detail-log"
             />

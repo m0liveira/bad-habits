@@ -2,7 +2,7 @@ import type { Habit, LogEntry, Revision } from '@/domain/types';
 import { createAppStore } from '@/state/store';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
-import { deletedEntries, holdDeleted, restoreEntries } from '../restoreEntries';
+import { deletedEntries, holdDeleted, restorable, restoreEntries } from '../restoreEntries';
 
 /** A store holding one habit; `now` can move on while the test runs. */
 function setup(
@@ -98,6 +98,33 @@ describe('restoreEntries', () => {
     x.store.getState().deleteHabit('habit-1');
     restoreEntries(x.store, deleted);
     expect(x.store.getState().bundles).toEqual({});
+  });
+});
+
+describe('restorable', () => {
+  it('lists only what Undo can put back', () => {
+    const free = makeLog('2026-11-17', 1);
+    const back = makeLog('2026-11-10', 1);
+    const taken = makeLog('2026-11-24', 1);
+    const older = makeLog('2026-11-03', 1);
+    const x = setup(weeklyCheck, target(1), [older, back, free, taken]);
+    const [f, b, m, o] = x.remove(free, back, taken, older);
+    const gone = { entry: makeLog('2026-11-26', 1, 'deleted-habit'), keptIds: new Set<string>() };
+    x.store.getState().restoreLog(back);
+    x.store.getState().logEntry('habit-1', 1);
+    expect(restorable(x.store.getState().bundles, [f, gone, b, m, o])).toEqual([f, o]);
+  });
+
+  it('asking changes nothing', () => {
+    const [a, b] = [makeLog('2026-11-26', 1), makeLog('2026-11-26', 1)];
+    const x = setup(dailyCheck, target(1), [a, b]);
+    const deleted = x.remove(a, b);
+    const held = [...deleted];
+    const { bundles } = x.store.getState();
+    expect(restorable(bundles, deleted)).toEqual(held);
+    expect(deleted).toEqual(held);
+    expect(x.store.getState().bundles).toBe(bundles);
+    expect(x.logs()).toEqual([]);
   });
 });
 

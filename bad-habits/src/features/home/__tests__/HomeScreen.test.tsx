@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { SectionList, StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
-import { radius } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import type { Clock } from '@/lib/clock';
 import { createAppStore, type AppState } from '@/state/store';
-import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
+import { dailyLogs, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { HomeScreen } from '../HomeScreen';
@@ -15,6 +15,42 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useIsFocused: () => true,
 }));
+
+type Point = { x: number; y: number };
+/** Every pan built so far, with the callbacks and settings it was given. */
+type MockPan = {
+  onStart?: (e: Point) => void;
+  onEnd?: (e: Point, ok: boolean) => void;
+  enabled?: boolean;
+  activateAfterLongPress?: number;
+};
+const mockPans: MockPan[] = [];
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const newPan = (): object => {
+    const pan: Record<string, unknown> = {};
+    mockPans.push(pan);
+    const chain: object = new Proxy(
+      {},
+      {
+        get: (_t, key: string) => (value?: unknown) => {
+          pan[key] = value;
+          return chain;
+        },
+      },
+    );
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: { Pan: newPan },
+  };
+});
+
+let now = new Date(2026, 10, 26, 9, 0, 0);
 
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) }; // Thursday
 
@@ -328,6 +364,248 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Read')).toBeTruthy();
   });
 
+  describe('groups', () => {
+    /** Three daily build-up habits (one met), and two cut-down ones. */
+    function groupStore(): StoreApi<AppState> {
+      const repo = createFakeRepository();
+      const add = (id: string, kind: Habit['kind'], sortOrder: number) => {
+        repo.createHabit(
+          makeHabit({ id, name: id, kind, createdOn: '2026-11-26', sortOrder }),
+          kind === 'cut_down'
+            ? makeRevision({
+                id: `rev-${id}`,
+                habitId: id,
+                finalGoal: null,
+                startPercent: null,
+                baseline: 5,
+                limit: 0,
+              })
+            : makeRevision({ id: `rev-${id}`, habitId: id }),
+          null,
+        );
+      };
+      add('a', 'build_up', 0);
+      add('b', 'build_up', 1);
+      add('c', 'build_up', 2);
+      add('d', 'cut_down', 3);
+      add('e', 'cut_down', 4);
+      repo.addLog(makeLog('2026-11-26', 6, 'a'));
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      return store;
+    }
+    const heading = (name: string) => screen.getByRole('button', { name });
+
+    it('closing a group hides its cards and keeps its heading', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      expect(heading('Build up, 1 / 3 done').props.accessibilityState.expanded).toBe(true);
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(heading('Build up, 1 / 3 done').props.accessibilityState.expanded).toBe(false);
+      expect(screen.queryByTestId('habit-card-a')).toBeNull();
+      expect(screen.queryByTestId('habit-card-c')).toBeNull();
+      expect(screen.getByTestId('habit-card-d')).toBeTruthy();
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(screen.getByTestId('habit-card-a')).toBeTruthy();
+      expect(heading('Build up, 1 / 3 done').props.accessibilityState.expanded).toBe(true);
+    });
+
+    it('a closed cut-down group says how many', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      expect(screen.queryByText('2 habits')).toBeNull();
+      await fireEvent.press(heading('Cut down'));
+      expect(screen.getByText('2 habits')).toBeTruthy();
+      expect(heading('Cut down, 2 habits')).toBeTruthy();
+      await fireEvent.press(heading('Cut down, 2 habits'));
+      expect(screen.queryByText('2 habits')).toBeNull();
+    });
+
+    it('a closed cut-down group with one habit says 1 habit', async () => {
+      const store = singleHabitStore(
+        { id: 'drinks', name: 'Drinks', kind: 'cut_down', measure: 'count' },
+        { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+      );
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(heading('Cut down'));
+      expect(screen.getByText('1 habit')).toBeTruthy();
+    });
+
+    it('each tab keeps its own', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(heading('Build up, 1 / 1 done'));
+      expect(screen.queryByTestId('habit-card-read')).toBeNull();
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      expect(screen.getByTestId('habit-card-gym')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+      expect(screen.queryByTestId('habit-card-read')).toBeNull();
+      expect(store.getState().closedGroups).toEqual(['day:build_up']);
+    });
+
+    it('all groups closed still shows the headings', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      await fireEvent.press(heading('Cut down'));
+      expect(screen.queryByText('No daily habits yet')).toBeNull();
+      expect(screen.queryByTestId(/^habit-card-/)).toBeNull();
+      expect(heading('Build up, 1 / 3 done')).toBeTruthy();
+      expect(heading('Cut down, 2 habits')).toBeTruthy();
+    });
+
+    it('a closed group still counts in the tab', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      expect(screen.getByRole('tab', { name: 'Daily, 1/3' })).toBeTruthy();
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(screen.getByRole('tab', { name: 'Daily, 1/3' })).toBeTruthy();
+    });
+
+    it('keeps 2xl between groups, open or closed, and none before the first', async () => {
+      await renderWithProviders(<HomeScreen />, { store: groupStore() });
+      const gap = (key: string) =>
+        StyleSheet.flatten(screen.getByTestId(`group-${key}`).props.style).marginTop;
+      expect(gap('day:build_up')).toBe(0);
+      expect(gap('day:cut_down')).toBe(space['2xl']);
+      await fireEvent.press(heading('Build up, 1 / 3 done'));
+      expect(gap('day:build_up')).toBe(0);
+      expect(gap('day:cut_down')).toBe(space['2xl']);
+      await fireEvent.press(heading('Cut down'));
+      expect(gap('day:cut_down')).toBe(space['2xl']);
+    });
+
+    it('keys each section by tab and kind, so a tab switch never reuses another group', async () => {
+      const seen: (string | undefined)[][] = [];
+      const render = SectionList.prototype.render;
+      const spy = jest.spyOn(SectionList.prototype, 'render').mockImplementation(function (
+        this: InstanceType<typeof SectionList>,
+      ) {
+        seen.push((this.props.sections as { key?: string }[]).map((s) => s.key));
+        return render.call(this);
+      });
+      try {
+        const store = seededStore();
+        await renderWithProviders(<HomeScreen />, { store });
+        await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+        const day = seen.find((keys) => keys.every((k) => k?.startsWith('day:')));
+        const week = seen[seen.length - 1];
+        expect(day?.length).toBeGreaterThan(0);
+        expect(week.length).toBeGreaterThan(0);
+        for (const keys of [day ?? [], week]) {
+          expect(new Set(keys).size).toBe(keys.length);
+        }
+        expect(week.every((k) => k?.startsWith('week:'))).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('a level-up in a closed group still shows its sheet', async () => {
+      const store = singleHabitStore(
+        { id: 'h', name: 'Read', createdOn: '2026-11-05' },
+        { effectiveFrom: '2026-11-05', finalGoal: 30 },
+        {
+          logs: dailyLogs('2026-11-05', '2026-11-19', 30, 'h'),
+          clock: { now: () => new Date(2026, 10, 20, 9, 0, 0) },
+        },
+      );
+      store.getState().toggleGroup('day', 'build_up');
+      await renderWithProviders(<HomeScreen />, { store });
+      expect(screen.queryByTestId('habit-card-h')).toBeNull();
+      expect(screen.getByText('Level 2: 12 min a day')).toBeTruthy();
+    });
+  });
+
+  describe('hold to count', () => {
+    const on = { x: 20, y: 20 };
+    const countStore = (opts: { habit?: Partial<Habit>; revision?: Partial<Revision> } = {}) =>
+      singleHabitStore(
+        { id: 'pushups', name: 'Push-ups', measure: 'count', ...opts.habit },
+        { finalGoal: 50, startTarget: 10, startPercent: null, ...opts.revision },
+        { clock: { now: () => now } },
+      );
+    /** The pan of the (only) holdable card: the last enabled one with a long-press delay. */
+    const cardPan = () => {
+      const holdable = (p: MockPan) => p.enabled === true && p.activateAfterLongPress;
+      const pan = [...mockPans].reverse().find(holdable);
+      if (!pan) throw new Error('no holdable pan');
+      return pan;
+    };
+    const holdTo = async (count: number) => {
+      await act(async () => cardPan().onStart?.(on));
+      await act(async () => jest.advanceTimersByTime(333 * (count - 1)));
+    };
+    const release = () => act(async () => cardPan().onEnd?.(on, true));
+    const logsOf = (store: StoreApi<AppState>) => store.getState().bundles.pushups?.logs ?? [];
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      now = new Date(2026, 10, 26, 9, 0, 0);
+      mockPans.length = 0;
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('holding a count card logs one entry with the total', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(5);
+      await release();
+      expect(logsOf(store).map((l) => [l.value, l.date])).toEqual([[5, '2026-11-26']]);
+    });
+
+    it('holding a cut-down card logs once and shows its note once', async () => {
+      const store = countStore({
+        habit: { id: 'pushups', name: 'Drinks', kind: 'cut_down', why: 'More energy' },
+        revision: { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+      });
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(2);
+      await release();
+      expect(logsOf(store).map((l) => l.value)).toEqual([2]);
+      expect(
+        screen.getAllByText('Logged. A slip is just information, not a failure. More energy'),
+      ).toHaveLength(1);
+    });
+
+    it('a hold that ends after midnight logs on the new day', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(3);
+      now = new Date(2026, 10, 27, 0, 5, 0);
+      await release();
+      expect(logsOf(store).map((l) => [l.value, l.date])).toEqual([[3, '2026-11-27']]);
+    });
+
+    it('a hold whose habit was deleted logs nothing', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(3);
+      const pan = cardPan();
+      const repo = store.getState();
+      await act(async () => repo.deleteHabit('pushups'));
+      await act(async () => pan.onEnd?.(on, true));
+      expect(store.getState().bundles.pushups).toBeUndefined();
+      expect(logsOf(store)).toEqual([]);
+    });
+
+    it('the Add an amount action opens the amount sheet', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      const button = screen.getByTestId('quick-log-pushups');
+      expect(button.props.accessibilityActions).toEqual([
+        { name: 'addAmount', label: 'Add an amount for Push-ups' },
+      ]);
+      await fireEvent(button, 'accessibilityAction', { nativeEvent: { actionName: 'addAmount' } });
+      expect(screen.getByText('Add an amount')).toBeTruthy();
+    });
+
+    it('offers no hold on a minutes card', async () => {
+      const store = singleHabitStore({ id: 'read', name: 'Read' }, {});
+      await renderWithProviders(<HomeScreen />, { store });
+      expect(screen.getByTestId('quick-log-read').props.accessibilityActions).toBeUndefined();
+      expect(mockPans.filter((p) => p.enabled === true && p.activateAfterLongPress)).toHaveLength(
+        0,
+      );
+    });
+  });
+
   describe('tap and undo on yes/no habits', () => {
     const checkStore = (o: { habit?: Partial<Habit>; logs?: LogEntry[]; clock?: Clock } = {}) =>
       singleHabitStore(
@@ -394,27 +672,74 @@ describe('HomeScreen', () => {
       expect(screen.queryByText('Entry deleted')).toBeNull();
     });
 
-    it('Undo after marking again adds no second log', async () => {
+    it('the Undo notice goes away once the habit is marked again', async () => {
       const store = checkStore();
       await renderWithProviders(<HomeScreen />, { store });
       await tap();
       await tap();
+      expect(screen.getByText('Undo')).toBeTruthy();
       await tap();
-      const again = logsOf(store);
-      expect(again).toHaveLength(1);
-      await fireEvent.press(screen.getByText('Undo'));
-      expect(logsOf(store)).toEqual(again);
+      expect(logsOf(store)).toHaveLength(1);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
     });
 
-    it('Undo after the habit was deleted does nothing', async () => {
+    it('the Undo notice goes away once its habit is deleted', async () => {
       const store = checkStore();
       await renderWithProviders(<HomeScreen />, { store });
       await tap();
       await tap();
       await act(async () => store.getState().deleteHabit('floss'));
-      await fireEvent.press(screen.getByText('Undo'));
       expect(store.getState().bundles).toEqual({});
       expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('a notice that left stays away when the new mark is removed elsewhere', async () => {
+      const store = checkStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await tap();
+      await tap();
+      await tap();
+      const [again] = logsOf(store);
+      await act(async () => {
+        store.getState().deleteLog('floss', again.id);
+      });
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('a plain notice stays when another habit is logged or deleted', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByLabelText(/^Log 1 for Drinks/));
+      const note = /^Logged\. A slip is just information/;
+      expect(screen.getByText(note)).toBeTruthy();
+      await act(async () => {
+        store.getState().logEntry('read', 5);
+      });
+      expect(screen.getByText(note)).toBeTruthy();
+      await act(async () => store.getState().deleteHabit('drinks'));
+      expect(screen.getByText(note)).toBeTruthy();
+      expect(screen.queryByText('Undo')).toBeNull();
+    });
+
+    it('a new undo after a notice left keeps its own 5 seconds', async () => {
+      jest.useFakeTimers();
+      try {
+        const store = checkStore();
+        await renderWithProviders(<HomeScreen />, { store });
+        await tap();
+        await tap();
+        await act(async () => jest.advanceTimersByTime(3000));
+        await tap();
+        expect(screen.queryByTestId('snackbar')).toBeNull();
+        await tap();
+        await act(async () => jest.advanceTimersByTime(4900));
+        expect(screen.getByText('Entry deleted')).toBeTruthy();
+        await act(async () => jest.advanceTimersByTime(100));
+        expect(screen.queryByTestId('snackbar')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

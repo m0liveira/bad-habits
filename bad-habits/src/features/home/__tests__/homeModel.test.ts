@@ -296,11 +296,29 @@ describe('toCardModel', () => {
     expect(model(gym({ unit: null, target: 2, logs: [1] })).progressText).toBe('1 / 2');
   });
 
-  it('caps the final-goal percent at 100', () => {
-    expect(model(read({ logs: [45] })).goalText).toBe('100% of 30 min');
-    expect(model(save({ target: 10000, finalTotal: 20000, total: 30000 })).goalText).toBe(
-      '100% of €200',
+  it('shows the real share of the goal past 100%', () => {
+    expect(model(read({ logs: [60] })).goalText).toBe('200% of 30 min');
+    expect(model(read({ logs: [600] })).goalText).toBe('2000% of 30 min');
+    expect(model(read()).goalText).toMatch(/^0% of/);
+    expect(model(gym({ final: 3, target: 3, logs: [6] })).goalText).toMatch(/^200% of/);
+    expect(model(save({ target: 10000, finalTotal: 20000, total: 30000 })).goalText).toMatch(
+      /^150% of/,
     );
+  });
+
+  it('cut-down progress stays between 0 and 100%', () => {
+    // The state sits at level 4, but the revision's limit is 4.5: (5 - 4) / (5 - 4.5) is 200%
+    // uncapped.
+    const x = drinks({ baseline: 5, limit: 0, currentMax: 4 });
+    const m = model({ ...x, revision: { ...x.revision, limit: 4.5 } });
+    expect(m.goalText).toBe('100% toward 4.5');
+  });
+
+  it("leaves the bar's numbers untouched past the goal", () => {
+    const m = model(read({ logs: [60] }));
+    expect(m.bar.value).toBe(60);
+    expect(m.bar.max).toBe(6);
+    expect(m.bar.pace).toBeUndefined();
   });
 
   it('never shows NaN for a degenerate cut-down', () => {
@@ -318,6 +336,21 @@ describe('toCardModel', () => {
   it('flags a finished habit', () => {
     const m = model(save({ endless: false, finalTotal: 20000, total: 20000 }));
     expect(m.finishBanner).toBe(true);
+  });
+});
+
+describe('canHold', () => {
+  it('only count habits can be held', () => {
+    const fixedRevision = { finalGoal: null, startPercent: null, target: 3, endless: true };
+    const cutRevision = { finalGoal: null, startPercent: null, baseline: 5, limit: 0 };
+    const count = (habit: Partial<Habit>, revision: Partial<Revision>) =>
+      model(stateOf(makeHabit({ createdOn: TODAY, measure: 'count', ...habit }), revision));
+    expect(model(gym()).canHold).toBe(true);
+    expect(count({ kind: 'cut_down' }, cutRevision).canHold).toBe(true);
+    expect(count({ kind: 'fixed' }, fixedRevision).canHold).toBe(true);
+    expect(model(read()).canHold).toBe(false);
+    expect(model(save()).canHold).toBe(false);
+    expect(count({ kind: 'fixed', measure: 'check' }, fixedRevision).canHold).toBe(false);
   });
 });
 

@@ -78,7 +78,7 @@ Mockups: `home-layout.html` (option A), `home-cards.html` (option B).
   - The progress bar with the pace tick on weekly/monthly cards. The bar's amber "behind" colour and the tick show "on track right now"; the words never say "behind".
   - Under the bar: left "done / goal" with the unit (minutes "10 / 6 min", money "€40 / €100", count "12 / 20 reps", cut-down "2 / 4 max drinks", Yes/No "Completed" or "Working on it"); right: what is left in the period ("done today", "8 left today", "1 more this week", "€60 more this week", "2 left today" for cut-down, "1 over" when over the limit).
 - **Final-goal percentage**, live (moves with each log):
-  - Build up: this period's total ÷ final goal ("33% of 30 min", "33% of 3 / wk"); capped at 100%.
+  - Build up: this period's total ÷ final goal ("33% of 30 min", "33% of 3 / wk"); capped at 100%. *Update 2026-12-01: goal percentages are no longer capped (60 of 30 min reads 200%); see `2026-11-30-polish-round-design.md`. Cut-down progress toward its limit still stops at 100%.*
   - Cut down: how far the journey has come, (baseline − current level's max) ÷ (baseline − limit) ("20% toward 0"). It moves when the level changes, not with each log (builder-check call; the baseline comes from the revision in effect, since `HabitState` doesn't carry it).
   - Fixed with a final total: running total ÷ final total ("32% of €2,000"). Endless fixed: the streak instead ("streak 2 wk").
   - Yes/No: the streak ("streak 6 days"). A Yes/No habit with a final total shows "x% of total" instead, since that is its long-term goal (builder-check call).

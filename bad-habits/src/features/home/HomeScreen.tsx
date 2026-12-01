@@ -9,12 +9,14 @@ import { AmountSheet } from '@/features/logging/AmountSheet';
 import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
 import {
   deletedEntries,
+  restorable,
   restoreEntries,
   type DeletedEntry,
 } from '@/features/logging/restoreEntries';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
 import { formatISODate } from '@/lib/format';
 import { useScreenFocused } from '@/lib/useScreenFocused';
+import { groupKey } from '@/state/homeGroups';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -23,13 +25,13 @@ import { EmptyState } from '@/ui/EmptyState';
 import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
 import { ScrollFade } from '@/ui/ScrollFade';
-import { SectionHeader } from '@/ui/SectionHeader';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { SlidingText } from '@/ui/SlidingText';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
 import { HabitCard } from './HabitCard';
+import { GroupHeader } from './GroupHeader';
 import { isDone } from './homeModel';
 import { groupHomeTab, tabCount } from './homeTabs';
 
@@ -51,8 +53,13 @@ const KIND_KEYS = {
 } as const;
 
 interface Section {
+  key: string;
   kind: Kind;
   trailing?: string;
+  closed: boolean;
+  /** The first heading has no gap above it; every later one has `space['2xl']`, open or closed. */
+  first: boolean;
+  /** Empty while the group is closed. */
   data: string[];
 }
 
@@ -67,6 +74,7 @@ export function HomeScreen() {
   const bundles = useAppStore((s) => s.bundles);
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
+  const closedGroups = useAppStore((s) => s.closedGroups);
   const [tab, setTab] = useState<Period>('day');
   // The one snackbar: a plain notice, or deleted entries that Undo can restore.
   const [notice, setNotice] = useState<
@@ -88,6 +96,12 @@ export function HomeScreen() {
     [showNotice, store],
   );
   const deleted = notice && 'deleted' in notice ? notice.deleted : null;
+  // What Undo can no longer put back is let go of for good, so it never returns with a later change.
+  if (notice && deleted) {
+    const left = restorable(bundles, deleted);
+    if (left.length === 0) setNotice(null);
+    else if (left.length < deleted.length) setNotice({ id: notice.id, deleted: left });
+  }
 
   const allIds = useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]);
   const { kinds, met } = useMemo(
@@ -116,16 +130,26 @@ export function HomeScreen() {
   );
   const sections = useMemo<Section[]>(
     () =>
-      groupHomeTab(ids[tab], kinds, met).map(({ kind, ids: data }) => ({
-        kind,
-        data,
-        // Cut-down habits are never met, so their heading has no count.
-        trailing:
+      groupHomeTab(ids[tab], kinds, met).map(({ kind, ids: data }, index) => {
+        const closed = closedGroups.includes(groupKey(tab, kind));
+        // Cut-down habits are never met, so their heading has no count; closed, it says how many.
+        const trailing =
           kind === 'cut_down'
-            ? undefined
-            : t('home.kindDone', { done: data.filter((id) => met[id]).length, total: data.length }),
-      })),
-    [ids, tab, kinds, met, t],
+            ? closed
+              ? t('home.kindCount', { count: data.length })
+              : undefined
+            : t('home.kindDone', { done: data.filter((id) => met[id]).length, total: data.length });
+        // Keyed by tab and kind, so a tab switch never reuses another group's header.
+        return {
+          key: groupKey(tab, kind),
+          kind,
+          trailing,
+          closed,
+          first: index === 0,
+          data: closed ? [] : data,
+        };
+      }),
+    [ids, tab, kinds, met, closedGroups, t],
   );
 
   const levelUpId = usePendingLevelUpId(allIds);
@@ -199,14 +223,21 @@ export function HomeScreen() {
               sections={sections}
               keyExtractor={(id) => id}
               renderSectionHeader={({ section }) => (
-                <SectionHeader title={t(KIND_KEYS[section.kind])} trailing={section.trailing} />
+                <View
+                  testID={`group-${groupKey(tab, section.kind)}`}
+                  style={{ marginTop: section.first ? 0 : space['2xl'] }}
+                >
+                  <GroupHeader
+                    title={t(KIND_KEYS[section.kind])}
+                    trailing={section.trailing}
+                    closed={section.closed}
+                    onToggle={() => store.getState().toggleGroup(tab, section.kind)}
+                  />
+                </View>
               )}
               renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
               ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
               stickySectionHeadersEnabled={false}
-              SectionSeparatorComponent={({ leadingItem, trailingSection }) =>
-                leadingItem && trailingSection ? <View style={{ height: space['2xl'] }} /> : null
-              }
               contentContainerStyle={{
                 paddingTop: space.xl,
                 paddingBottom: bottomSpace,

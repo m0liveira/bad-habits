@@ -198,6 +198,40 @@ describe('DaySheet', () => {
     expect(logsOf(store)).toHaveLength(1);
   });
 
+  it.each([
+    ['daily', 'day', '2026-11-10'],
+    ['weekly, on a past week', 'week', '2026-11-18'],
+  ] as const)('a double tap on Mark done logs once (%s)', async (_name, period, date) => {
+    const store = storeWith({ measure: 'check', kind: 'fixed', period }, [], {
+      finalGoal: null,
+      startPercent: null,
+      target: 1,
+      endless: true,
+    });
+    await openDay(store, date);
+    await doublePress('Mark done');
+    expect(logsOf(store).map((l) => l.date)).toEqual([date]);
+    expect(screen.getByTestId('sheet')).toBeTruthy();
+    expect(screen.getByText('Undo done')).toBeTruthy();
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('Mark done adds nothing when the week was marked on another day meanwhile', async () => {
+    const store = storeWith({ measure: 'check', kind: 'fixed', period: 'week' }, [], {
+      finalGoal: null,
+      startPercent: null,
+      target: 1,
+      endless: true,
+    });
+    await openDay(store, '2026-11-18');
+    const { onClick } = screen.getByRole('button', { name: 'Mark done' }).props;
+    await act(async () => {
+      store.getState().logEntry('read', 1, '2026-11-16');
+      onClick({ stopPropagation: () => {} });
+    });
+    expect(logsOf(store).map((l) => l.date)).toEqual(['2026-11-16']);
+  });
+
   it('shows a kind error when the store refuses the day', async () => {
     const store = storeWith({});
     await openDay(store, '2026-11-10');

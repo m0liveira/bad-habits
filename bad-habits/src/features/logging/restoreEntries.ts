@@ -33,21 +33,31 @@ export function holdDeleted(
 }
 
 /**
- * Puts deleted entries back as they were. Skips one whose habit is gone, one that is already back,
- * and one of a yes/no habit whose period holds a mark made since it was deleted.
+ * The deleted entries Undo would put back now, in order. Leaves out one whose habit is gone, one
+ * that is already back, and one of a yes/no habit whose period holds a mark made since it was
+ * deleted.
  */
-export function restoreEntries(store: StoreApi<AppState>, deleted: readonly DeletedEntry[]): void {
-  // Judged on the logs from before this restore, so entries coming back together never count as
-  // new marks to each other.
-  const before = store.getState().bundles;
-  for (const { entry, keptIds } of deleted) {
-    const bundle = before[entry.habitId];
-    if (!bundle) continue;
+export function restorable(
+  bundles: AppState['bundles'],
+  deleted: readonly DeletedEntry[],
+): DeletedEntry[] {
+  return deleted.filter(({ entry, keptIds }) => {
+    const bundle = bundles[entry.habitId];
+    if (!bundle) return false;
     const { habit, logs } = bundle;
-    if (logs.some((l) => l.id === entry.id)) continue;
+    if (logs.some((l) => l.id === entry.id)) return false;
     const markedAgain =
       habit.measure === 'check' &&
       periodLogs(habit, logs, entry.date).some((l) => !keptIds.has(l.id));
-    if (!markedAgain) store.getState().restoreLog(entry);
+    return !markedAgain;
+  });
+}
+
+/** Puts back, as they were, the deleted entries that are still `restorable`. */
+export function restoreEntries(store: StoreApi<AppState>, deleted: readonly DeletedEntry[]): void {
+  // All judged on the logs from before this restore, so entries coming back together never count
+  // as new marks to each other.
+  for (const { entry } of restorable(store.getState().bundles, deleted)) {
+    store.getState().restoreLog(entry);
   }
 }
