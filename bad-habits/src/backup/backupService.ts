@@ -11,6 +11,7 @@ import {
   type BackupFile,
   type ParseResult,
 } from './backupFile';
+import { dataKind } from './mockIds';
 
 /** The data the last import replaced, kept in the app's private documents folder. */
 export const SAFETY_COPY_NAME = 'previous-data.json';
@@ -47,25 +48,69 @@ export async function pickBackup(): Promise<{ status: 'cancelled' } | ParseResul
   return parseBackup(text);
 }
 
+/** The phone mixes mockup data with the person's, and saving both would overwrite the safety copy. */
+export class ProtectedCopyError extends Error {
+  constructor() {
+    super('The safety copy is kept from being replaced by mockup data');
+    this.name = 'ProtectedCopyError';
+  }
+}
+
+interface ApplyOptions {
+  /** The backup is the safety copy itself, so mixed data may be replaced without a new copy. */
+  restoringPrevious?: boolean;
+}
+
 /**
- * Replaces all of the person's data with a backup. When the phone has habits, they are first saved
- * as the safety copy: written in full beside the old one, then moved over it, so a failed write
- * keeps the older copy. If saving fails this rejects before anything changes. An empty phone writes
- * no safety copy, so it never overwrites an earlier useful one; `savedPrevious` says which happened.
+ * Whether a replacement saves the phone's data first. An empty phone and mockup data never do.
+ * Throws when mixed data would take the place of a copy.
+ */
+function savesCopy(repo: Repository, hasCopy: boolean, opts: ApplyOptions): boolean {
+  const kind = dataKind(repo.loadAll().map((b) => b.habit.id));
+  if (kind === 'empty' || kind === 'mock') return false;
+  if (kind === 'real' || !hasCopy) return true;
+  if (opts.restoringPrevious) return false;
+  throw new ProtectedCopyError();
+}
+
+/** There is one safety copy, so one replacement at a time. */
+let replacing = false;
+
+/**
+ * Replaces all of the person's data with a backup. When the phone has habits of the person's own,
+ * they are first saved as the safety copy: written in full beside the old one, then moved over it,
+ * so a failed write keeps the older copy. If saving fails this rejects before anything changes. An
+ * empty phone and mockup data write no safety copy, so they never overwrite an earlier useful one;
+ * `savedPrevious` says which happened. Mixed data rejects with ProtectedCopyError while a copy can
+ * be read, unless that copy is what is being restored. A call made while another runs is refused:
+ * its copy would replace the one the first has just saved.
  */
 export async function applyBackup(
   repo: Repository,
   file: BackupFile,
   now: Date,
+  opts: ApplyOptions = {},
 ): Promise<{ savedPrevious: boolean }> {
-  const savedPrevious = repo.loadAll().length > 0;
-  if (savedPrevious) {
-    const draft = new File(Paths.document, `${SAFETY_COPY_NAME}.tmp`);
-    await draft.write(JSON.stringify(snapshot(repo, now)));
-    await draft.move(safetyCopy(), { overwrite: true });
+  if (replacing) throw new Error('A replacement is already running');
+  replacing = true;
+  try {
+    const hasCopy = (await previousData()) !== null;
+    let saved: string | null = null;
+    // Data may change while the copy is written; it is saved until the copy holds it as it is now.
+    // Nothing is awaited between the last check and the replace.
+    while (savesCopy(repo, hasCopy, opts)) {
+      const text = JSON.stringify(snapshot(repo, now));
+      if (text === saved) break;
+      const draft = new File(Paths.document, `${SAFETY_COPY_NAME}.tmp`);
+      await draft.write(text);
+      await draft.move(safetyCopy(), { overwrite: true });
+      saved = text;
+    }
+    repo.replaceAll(file.data);
+    return { savedPrevious: saved !== null };
+  } finally {
+    replacing = false;
   }
-  repo.replaceAll(file.data);
-  return { savedPrevious };
 }
 
 /** The safety copy from the last import, or null when there is none or it can't be read. */

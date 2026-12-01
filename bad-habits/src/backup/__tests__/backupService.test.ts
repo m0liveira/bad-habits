@@ -1,16 +1,25 @@
 /** @jest-environment node */
 import * as DocumentPicker from 'expo-document-picker';
+import { sql } from 'drizzle-orm';
+import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { createRepository, type Repository } from '@/data/repository';
 import { initI18n } from '@/i18n';
 import { makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { createTestDb } from '../../../test/testDb';
-import { MAX_BACKUP_BYTES, parseBackup, snapshot, type BackupFile } from '../backupFile';
+import {
+  emptyBackup,
+  MAX_BACKUP_BYTES,
+  parseBackup,
+  snapshot,
+  type BackupFile,
+} from '../backupFile';
 import {
   applyBackup,
   exportBackup,
   pickBackup,
   previousData,
+  ProtectedCopyError,
   SAFETY_COPY_NAME,
 } from '../backupService';
 
@@ -159,4 +168,207 @@ it('has no previous data before the first import', async () => {
 it('has no previous data when the safety copy is damaged', async () => {
   mockFs.files.set(SAFETY_URI, 'not json');
   expect(await previousData()).toBeNull();
+});
+
+const fileOf = (id: string): BackupFile => snapshot(repoWith(id), now);
+const addHabit = (id: string): void =>
+  repo.createHabit(
+    makeHabit({ id, name: id }),
+    makeRevision({ id: `rev-${id}`, habitId: id }),
+    null,
+  );
+const habitIds = (): string[] => repo.loadAll().map((b) => b.habit.id);
+const copyIds = async (): Promise<string[] | undefined> =>
+  (await previousData())?.file.data.habits.map((h) => h.id);
+
+it('the empty backup is a valid file with nothing in it', () => {
+  const file = emptyBackup(now);
+  expect(parseBackup(JSON.stringify(file))).toEqual({
+    ok: true,
+    file,
+    summary: { habits: 0, entries: 0, exportedAt: now.toISOString() },
+  });
+  expect(file.data.settings).toEqual({});
+});
+
+describe('the safety copy and mockup data', () => {
+  /** Real data replaced by mockup data, then a habit of the person's own beside it. */
+  const mixWithCopy = async (): Promise<void> => {
+    await applyBackup(repo, fileOf('mock-a'), now);
+    addHabit('mine');
+  };
+  const state = () => ({ data: snapshot(repo, now), files: [...mockFs.files] });
+
+  it('mockup data never replaces the safety copy', async () => {
+    const saved: boolean[] = [];
+    const steps = [
+      fileOf('mock-a'),
+      emptyBackup(now),
+      fileOf('mock-b'),
+      fileOf('mock-c'),
+      fileOf('imported'),
+    ];
+    for (const file of steps) {
+      saved.push((await applyBackup(repo, file, now)).savedPrevious);
+      expect(await copyIds()).toEqual(['read']);
+    }
+    expect(saved).toEqual([true, false, false, false, false]);
+    expect(habitIds()).toEqual(['imported']);
+  });
+
+  it('real data deleted through the empty backup is in the copy', async () => {
+    expect(await applyBackup(repo, emptyBackup(now), now)).toEqual({ savedPrevious: true });
+    expect(habitIds()).toEqual([]);
+    expect(await copyIds()).toEqual(['read']);
+
+    const copy = await previousData();
+    await applyBackup(repo, copy!.file, now, { restoringPrevious: true });
+    expect(habitIds()).toEqual(['read']);
+    expect(repo.getSetting('settings.currency')).toBe('EUR');
+  });
+
+  it.each([
+    ['an import', () => other],
+    ['a delete', () => emptyBackup(now)],
+    ['a second load', () => fileOf('mock-b')],
+  ])('mixed data with a copy refuses and changes nothing: %s', async (_, file) => {
+    await mixWithCopy();
+    const before = state();
+
+    await expect(applyBackup(repo, file(), now)).rejects.toBeInstanceOf(ProtectedCopyError);
+
+    expect(state()).toEqual(before);
+    expect(await copyIds()).toEqual(['read']);
+  });
+
+  it('mixed data without a copy is saved as usual', async () => {
+    addHabit('mock-a');
+    expect(await applyBackup(repo, other, now)).toEqual({ savedPrevious: true });
+    expect(habitIds()).toEqual(['other']);
+    expect((await copyIds())?.sort()).toEqual(['mock-a', 'read']);
+  });
+
+  it("an unreadable copy doesn't count as one", async () => {
+    await mixWithCopy();
+    mockFs.files.set(SAFETY_URI, 'not json');
+    expect(await applyBackup(repo, other, now)).toEqual({ savedPrevious: true });
+    expect((await copyIds())?.sort()).toEqual(['mine', 'mock-a']);
+  });
+
+  it('restoring previous over mixed data keeps the copy', async () => {
+    await mixWithCopy();
+    const text = mockFs.files.get(SAFETY_URI);
+    const copy = await previousData();
+
+    expect(await applyBackup(repo, copy!.file, now, { restoringPrevious: true })).toEqual({
+      savedPrevious: false,
+    });
+
+    expect(habitIds()).toEqual(['read']);
+    expect(mockFs.files.get(SAFETY_URI)).toBe(text);
+  });
+
+  it('restoring previous over real data still saves it', async () => {
+    await applyBackup(repo, other, now);
+    const copy = await previousData();
+
+    expect(await applyBackup(repo, copy!.file, now, { restoringPrevious: true })).toEqual({
+      savedPrevious: true,
+    });
+
+    expect(habitIds()).toEqual(['read']);
+    expect(await copyIds()).toEqual(['other']);
+  });
+
+  it('deleting mockup data habits one by one makes the phone usable again', async () => {
+    await mixWithCopy();
+    addHabit('mock-b');
+    repo.deleteHabit('mock-a');
+    await expect(applyBackup(repo, other, now)).rejects.toBeInstanceOf(ProtectedCopyError);
+    repo.deleteHabit('mock-b');
+
+    expect(await applyBackup(repo, other, now)).toEqual({ savedPrevious: true });
+
+    expect(habitIds()).toEqual(['other']);
+    expect(await copyIds()).toEqual(['mine']);
+  });
+
+  it('a first habit on an emptied phone is real data, copied over the older copy', async () => {
+    await applyBackup(repo, emptyBackup(now), now);
+    addHabit('first');
+    expect(await applyBackup(repo, other, now)).toEqual({ savedPrevious: true });
+    expect(await copyIds()).toEqual(['first']);
+  });
+
+  it('a habit made while the copy is being read still counts', async () => {
+    await applyBackup(repo, fileOf('mock-a'), now);
+    const running = applyBackup(repo, emptyBackup(now), now);
+    addHabit('mine');
+    await expect(running).rejects.toBeInstanceOf(ProtectedCopyError);
+    expect(habitIds()).toContain('mine');
+    expect(await copyIds()).toEqual(['read']);
+  });
+});
+
+describe.each([
+  ['an import', () => other],
+  ['a delete', () => emptyBackup(now)],
+])('failures and overlaps of %s', (_, file) => {
+  it('a failed copy changes nothing', async () => {
+    await applyBackup(repo, fileOf('third'), now);
+    const copy = mockFs.files.get(SAFETY_URI);
+    const before = snapshot(repo, now);
+    mockFs.failNextWrite();
+
+    await expect(applyBackup(repo, file(), now)).rejects.toThrow('No space left');
+
+    expect(snapshot(repo, now)).toEqual(before);
+    expect(mockFs.files.get(SAFETY_URI)).toBe(copy);
+  });
+
+  it('a failed replace keeps the data', async () => {
+    const db = createTestDb();
+    repo = createRepository(db);
+    addHabit('kept');
+    repo.setSetting('settings.currency', 'GBP');
+    const before = snapshot(repo, now);
+    // Settings are cleared last, so this fails once every habit is already deleted.
+    db.run(
+      sql`CREATE TRIGGER block BEFORE DELETE ON settings BEGIN SELECT RAISE(ABORT, 'disk'); END`,
+    );
+
+    await expect(applyBackup(repo, file(), now)).rejects.toThrow();
+
+    expect(snapshot(repo, now)).toEqual(before);
+    expect(await copyIds()).toEqual(['kept']);
+  });
+
+  it('a second replacement started meanwhile is refused, and the copy holds the first data', async () => {
+    const first = applyBackup(repo, file(), now);
+    await expect(applyBackup(repo, fileOf('third'), now)).rejects.toThrow('already');
+    expect(await first).toEqual({ savedPrevious: true });
+    expect(habitIds()).toEqual(file().data.habits.map((h) => h.id));
+    expect(await copyIds()).toEqual(['read']);
+  });
+
+  it('can be tried again after a failure', async () => {
+    mockFs.failNextWrite();
+    await expect(applyBackup(repo, file(), now)).rejects.toThrow('No space left');
+    expect(await applyBackup(repo, file(), now)).toEqual({ savedPrevious: true });
+  });
+
+  it.each(['write', 'move'] as const)(
+    'an entry logged during the %s of the copy is in it',
+    async (method) => {
+      const original = File.prototype[method] as (...args: unknown[]) => unknown;
+      const spy = jest.spyOn(File.prototype, method) as unknown as jest.SpyInstance;
+      spy.mockImplementationOnce(async function (this: File, ...args: unknown[]) {
+        await original.apply(this, args);
+        repo.addLog({ ...makeLog('2026-11-03', 7, 'read'), id: 'late' });
+      });
+      await applyBackup(repo, file(), now);
+      spy.mockRestore();
+      expect((await previousData())?.file.data.logs.map((l) => l.id)).toContain('late');
+    },
+  );
 });

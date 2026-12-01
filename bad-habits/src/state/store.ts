@@ -24,7 +24,7 @@ import type {
   Weekday,
 } from '@/domain/types';
 import { applyBackup, exportBackup } from '@/backup/backupService';
-import type { BackupFile } from '@/backup/backupFile';
+import { emptyBackup, type BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
@@ -88,9 +88,15 @@ export interface AppState {
   exportBackup(): Promise<void>;
   /**
    * Replaces all data with the backup (safety copy first), then reloads everything. `savedPrevious`
-   * is false when the phone had no habits, so no safety copy was written.
+   * is false when no safety copy was written: the phone had no habits or only mockup ones, or the
+   * copy itself was restored over mixed data.
    */
-  applyBackup(file: BackupFile): Promise<{ savedPrevious: boolean }>;
+  applyBackup(
+    file: BackupFile,
+    opts?: { restoringPrevious?: boolean },
+  ): Promise<{ savedPrevious: boolean }>;
+  /** Deletes habits and history and resets the settings, through `applyBackup`. */
+  deleteAllData(): Promise<{ savedPrevious: boolean }>;
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
@@ -563,11 +569,13 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
 
       exportBackup: () => exportBackup(repo, clock.now()),
 
-      async applyBackup(file) {
-        const result = await applyBackup(repo, file, clock.now());
+      async applyBackup(file, opts) {
+        const result = await applyBackup(repo, file, clock.now(), opts);
         get().init();
         return result;
       },
+
+      deleteAllData: () => get().applyBackup(emptyBackup(clock.now())),
     };
   });
 }
