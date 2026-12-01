@@ -388,6 +388,28 @@ describe('HabitFormScreen', () => {
       expect(mockReplace).toHaveBeenCalledWith('/');
     });
 
+    it('says so kindly when archiving fails, and Archive works again', async () => {
+      const store = seededStore();
+      const real = store.getState().archive;
+      let failures = 1;
+      store.setState({
+        archive: (id: string) => {
+          if (failures-- > 0) throw new Error('disk full');
+          real(id);
+        },
+      });
+      await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      await fireEvent.press(dialog().getByRole('button', { name: 'Archive' }));
+      expect(screen.getByText("Couldn't archive just now. Please try again.")).toBeOnTheScreen();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(store.getState().bundles.read.habit.status).toBe('active');
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      await fireEvent.press(dialog().getByRole('button', { name: 'Archive' }));
+      expect(store.getState().bundles.read.habit.status).toBe('archived');
+      expect(mockReplace).toHaveBeenCalledWith('/');
+    });
+
     it('archives once on a double press of the confirm', async () => {
       const store = seededStore();
       await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });

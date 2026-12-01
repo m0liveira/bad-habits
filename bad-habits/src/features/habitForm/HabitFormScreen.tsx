@@ -78,6 +78,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
+  const [archiveFailed, setArchiveFailed] = useState(false);
 
   const save = () => {
     if (saved.current) return;
@@ -108,7 +109,15 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
     if (!habitId || archived.current) return;
     archived.current = true;
     setConfirmingArchive(false);
-    store.getState().archive(habitId);
+    try {
+      store.getState().archive(habitId);
+    } catch {
+      // Nothing was kept, so Archive can be tried again.
+      archived.current = false;
+      setArchiveFailed(true);
+      AccessibilityInfo.announceForAccessibility(t('form.archiveFailed'));
+      return;
+    }
     leaveToHome();
   };
 
@@ -138,6 +147,11 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
           {saveFailed ? (
             <Text color="error" accessibilityLiveRegion="polite">
               {t('form.saveFailed')}
+            </Text>
+          ) : null}
+          {archiveFailed ? (
+            <Text color="error" accessibilityLiveRegion="polite">
+              {t('form.archiveFailed')}
             </Text>
           ) : null}
           <FormGroup title={t('form.groupAbout')}>

@@ -250,6 +250,7 @@ export const en = {
     archiveTitle: 'Archive this habit?',
     archiveBody:
       'It leaves Today and keeps its history. You can restore it from Completed, under Archived.',
+    archiveFailed: "Couldn't archive just now. Please try again.",
     deleteTitle: 'Delete this habit?',
     deleteBody: 'Its whole history will be removed. This cannot be undone.',
     dayNames: {

@@ -19,8 +19,10 @@ function amountText(value: number, habit: Habit, currency: AppSettings['currency
 /** What a cut-down habit left out: the sum, over its closed and counted periods, of baseline minus total. */
 function avoided(a: { state: HabitState; revisions: Revision[] }): number {
   let sum = 0;
-  for (const period of a.state.periods) {
-    // Open, warm-up and paused (skipped) periods are not judged, so they count for nothing.
+  // The last period holds min(today, completedOn), so it is still open; every earlier one is closed.
+  // (A cut-down total over target reads as a miss even while open, so the result can't tell.)
+  for (const period of a.state.periods.slice(0, -1)) {
+    // Warm-up and paused (skipped) periods are not judged, so they count for nothing.
     if (period.result !== 'good' && period.result !== 'miss') continue;
     const baseline = revisionInEffect(a.revisions, period.range.start).baseline ?? 0;
     sum += Math.max(0, baseline - period.total);
@@ -48,7 +50,7 @@ function avoidedValue(
  * Detail's total card: the whole life of the habit, every journey. Build up and fixed habits show
  * all that was logged, since the first day; cut-down ones show what was avoided against the
  * starting amount. Null when there is nothing to show yet.
- * `today` only decides whether the caption names a year; without it the latest period stands in.
+ * `today` only decides whether the caption names a year (the habit's start year is not this one).
  */
 export function totalModel(a: {
   habit: Habit;
@@ -57,9 +59,9 @@ export function totalModel(a: {
   logs: LogEntry[];
   currency: AppSettings['currency'];
   t: TFunction;
-  today?: ISODate;
+  today: ISODate;
 }): TotalModel | null {
-  const { habit, state, currency, t } = a;
+  const { habit, currency, t } = a;
   if (habit.kind === 'cut_down') {
     const sum = avoided(a);
     if (sum <= 0) return null;
@@ -79,8 +81,7 @@ export function totalModel(a: {
           })()
         : amountText(sum, habit, currency);
 
-  const now = a.today ?? state.periods[state.periods.length - 1]?.range.start ?? habit.createdOn;
-  const sameYear = habit.createdOn.slice(0, 4) === now.slice(0, 4);
+  const sameYear = habit.createdOn.slice(0, 4) === a.today.slice(0, 4);
   const date = formatISODate(
     habit.createdOn,
     sameYear

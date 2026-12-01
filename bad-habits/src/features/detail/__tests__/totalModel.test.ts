@@ -80,6 +80,22 @@ describe('totalModel: build up and fixed', () => {
     expect(result?.caption).toBe('since Dec 30, 2025');
   });
 
+  it('names the year of a week that began last year, and of a habit completed long ago', () => {
+    const week = model({
+      habit: { createdOn: '2025-12-29', period: 'week' },
+      logs: [makeLog('2025-12-30', 10)],
+      today: '2026-01-02',
+    });
+    expect(week?.caption).toBe('since Dec 29, 2025');
+    const old = model({
+      habit: { createdOn: '2025-03-01' },
+      logs: [makeLog('2025-03-02', 10)],
+      decisions: [makeDecision('completed', '2025-04-01')],
+      today: '2026-11-26',
+    });
+    expect(old?.caption).toBe('since Mar 1, 2025');
+  });
+
   it('formats money', () => {
     const result = model({
       habit: { measure: 'money', createdOn: '2026-11-05' },
@@ -235,6 +251,40 @@ describe('totalModel: cut down', () => {
     });
     // Weeks of Nov 2 and Nov 9 are closed: 20 - 12 and 20 - 12. The week of Nov 16 is open.
     expect(result?.value).toBe('16 fewer cigarettes');
+  });
+
+  describe('a period that is still open never counts', () => {
+    // Baseline 20: going over the first target (16) is a miss, but 17 is still under the baseline.
+    const twenty = { baseline: 20, limit: 0 };
+
+    it('an open day over its target gives nothing, and counts once closed', () => {
+      const logs = [makeLog('2026-11-20', 17)];
+      expect(model({ ...cut(cigarettes, twenty), logs, today: '2026-11-20' })).toBeNull();
+      const closed = model({ ...cut(cigarettes, twenty), logs, today: '2026-11-21' });
+      expect(closed?.value).toBe('3 fewer cigarettes');
+    });
+
+    it('an open week over its target gives nothing', () => {
+      const result = model({
+        habit: { ...cigarettes, kind: 'cut_down', period: 'week', createdOn: '2026-11-02' },
+        revisions: [
+          { effectiveFrom: '2026-11-02', finalGoal: null, startPercent: null, ...twenty },
+        ],
+        logs: [makeLog('2026-11-03', 17)],
+        today: '2026-11-04',
+      });
+      expect(result).toBeNull();
+    });
+
+    it('a habit completed on such a day gives nothing', () => {
+      const result = model({
+        ...cut(cigarettes, twenty),
+        logs: [makeLog('2026-11-20', 17)],
+        decisions: [makeDecision('completed', '2026-11-20')],
+        today: '2026-11-25',
+      });
+      expect(result).toBeNull();
+    });
   });
 
   it('over the starting amount every time is null', () => {
