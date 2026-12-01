@@ -27,13 +27,18 @@ export function journeyText(
   });
 }
 
-/** When the habit was last marked completed, if it was. */
-export function completedOnOf(decisions: Decision[]): ISODate | undefined {
+/** The day of the latest decision of a type, if there is one. */
+function lastOf(decisions: Decision[], type: Decision['type']): ISODate | undefined {
   return decisions
-    .filter((d) => d.type === 'completed')
+    .filter((d) => d.type === type)
     .map((d) => d.at)
     .sort()
     .pop();
+}
+
+/** When the habit was last marked completed, if it was. */
+export function completedOnOf(decisions: Decision[]): ISODate | undefined {
+  return lastOf(decisions, 'completed');
 }
 
 /**
@@ -45,14 +50,7 @@ export function shelvedOn(
   decisions: Decision[],
   tab: 'finished' | 'archived',
 ): ISODate {
-  const type = tab === 'finished' ? 'completed' : 'archived';
-  return (
-    decisions
-      .filter((d) => d.type === type)
-      .map((d) => d.at)
-      .sort()
-      .pop() ?? habit.createdOn
-  );
+  return lastOf(decisions, tab === 'finished' ? 'completed' : 'archived') ?? habit.createdOn;
 }
 
 /** Groups shelf habits by year, newest year first and newest day first inside; ties keep the given order. */

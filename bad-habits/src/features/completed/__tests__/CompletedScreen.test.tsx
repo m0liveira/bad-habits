@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
@@ -136,9 +136,12 @@ describe('CompletedScreen', () => {
 
   it('the whole card opens the habit and Restart is a separate button', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
-    const card = screen.getByRole('button', {
-      name: 'Read, 6 → 30 min · Nov 5 – Jan 27 · 84 days, To be someone who reads',
-    });
+    const card = screen.getByTestId('completed-card-read');
+    expect(card).toHaveAccessibleName(
+      'Read, 6 → 30 min · Nov 5 – Jan 27 · 84 days, To be someone who reads',
+    );
+    // VoiceOver hides the children of an accessible element: the button must not be one of them.
+    expect(within(card).queryByRole('button', { name: 'Restart' })).toBeNull();
     await fireEvent.press(card);
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenLastCalledWith('/habit/read');
@@ -149,6 +152,21 @@ describe('CompletedScreen', () => {
       pathname: '/habit/new',
       params: { restartFrom: 'read' },
     });
+  });
+
+  it('the whole archived card opens the habit and Restore is a separate button', async () => {
+    await renderWithProviders(<CompletedScreen />, { store: storeWith({ archived: true }) });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
+    const card = screen.getByTestId('completed-card-gym');
+    expect(card).toHaveAccessibleName('Gym');
+    expect(within(card).queryByRole('button', { name: 'Restore' })).toBeNull();
+    await fireEvent.press(card);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenLastCalledWith('/habit/gym');
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('completed-card-gym')).toBeNull();
   });
 
   describe('years', () => {
