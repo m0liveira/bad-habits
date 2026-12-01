@@ -109,3 +109,35 @@ Use a test count or minutes habit with a few days of logs, not a real one. Make 
   - **How:** at 130% font, tap a field near the bottom of a day with several entries: the keyboard opens and the field stays visible above it, also after you delete an entry above it. **Update** can be reached by scrolling.
 - [ ] TalkBack
   - **How:** with several entries, each field reads like **Edit entry 6 min, 1 of 3** and each bin **Delete entry 6 min, 1 of 3**. A bad value reads its message with the field, not only in red.
+
+## Finish
+
+Use test habits. Seed with **Settings → Developer gallery → Seed level-up and finish habits (writes data)** and delete the seeded habits afterwards.
+
+- [ ] The choices sit at the bottom (build up)
+  - **How:** open **Seed: just finished** from its banner on Today. Title, journey line, why and staircase are at the top; **Next goal**, **Level up** and **Mark as completed** are at the bottom of the screen, clear of the gesture bar. Also with 3-button navigation, in light and in dark.
+- [ ] The choices sit at the bottom (fixed)
+  - **How:** make a fixed count habit, Until **10**, and log 10. Its finish screen has no staircase, and the choices are at the bottom in the same way.
+- [ ] The choices sit at the bottom (cut down)
+  - **How:** a cut-down test habit that has held its limit long enough to finish: **Keep guarding** (with its line above it) and **Mark as completed** are at the bottom, with no goal field. Skip this one if you have no such test habit.
+- [ ] The keyboard over the goal field
+  - **How:** on the build up or fixed one, tap **Next goal**: the field moves above the keyboard. Type a goal that is too low and tap **Level up**: the message under the field can be read. Close the keyboard: the choices go back to the bottom.
+- [ ] A large font scrolls
+  - **How:** at the largest font size (or a small screen), with a why of several lines: the page scrolls, nothing overlaps, and the choices come after the staircase. **Mark as completed** can be scrolled fully into view, also while the keyboard is open.
+- [ ] TalkBack
+  - **How:** swipe through: title, journey, why, staircase, then the choices.
+
+## Notices
+
+Use test habits for these, not your real ones, and delete them afterwards.
+
+- [ ] One notice at a time on Detail
+  - **How:** open a cut-down count test habit. Tap **+**: the gentle note shows. Within 5 seconds delete that entry with its bin: the note is replaced by **Entry deleted** with **Undo**; there is one notice, never two on top of each other. **Undo** brings the entry back.
+- [ ] The newest wins, the other way round
+  - **How:** delete an entry of that habit, then tap **+** within 5 seconds: only the gentle note shows, without **Undo**. It leaves after 5 seconds and the deletion notice does not come back.
+- [ ] Undo works as before
+  - **How:** on Today and on Detail, tap a yes/no test habit twice: **Entry deleted** with **Undo**. Undo it: the mark is back on its day. Again, and tap the habit a third time instead: the notice goes away. On Detail, delete two entries one after the other: **2 entries deleted**, and **Undo** restores both.
+- [ ] Where they sit
+  - **How:** on Today the notice floats above the nav bar; on Detail it sits above the gesture area.
+- [ ] A log that isn't allowed says so
+  - **How:** export a backup outside the app first. Set the phone's date to tomorrow, create a test count habit, and set the date back to automatic. Touch no real habit while the date is changed. On Today, on the test habit: tap **+**, hold **+**, and (with TalkBack's actions) **Add an amount**. Each says **That day cannot be logged.**, nothing is logged and the app does not crash. Delete the test habit.

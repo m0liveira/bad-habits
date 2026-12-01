@@ -434,6 +434,80 @@ describe('DetailScreen', () => {
     expect(store.getState().bundles.read.logs).toEqual(logs);
   });
 
+  describe('one notice', () => {
+    const SLIP = `Logged. A slip is just information, not a failure. ${WHY}`;
+    const cutDownStore = (logs: LogEntry[] = []) =>
+      storeWith(
+        { kind: 'cut_down', measure: 'count' },
+        { finalGoal: null, startPercent: null, baseline: 9, limit: 0 },
+        logs,
+      );
+
+    it('the cut-down note still shows', async () => {
+      await renderWithProviders(<DetailScreen habitId="read" />, { store: cutDownStore() });
+      await fireEvent.press(screen.getByTestId('detail-log'));
+      expect(screen.getByText(SLIP)).toBeTruthy();
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(screen.queryByText('Undo')).toBeNull();
+    });
+
+    it('only one snackbar at a time: a deletion replaces the cut-down note', async () => {
+      const store = cutDownStore();
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      await fireEvent.press(screen.getByTestId('detail-log'));
+      const logged = store.getState().bundles.read.logs;
+      await fireEvent.press(screen.getByLabelText('Delete entry 1'));
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      expect(screen.queryByText(SLIP)).toBeNull();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(store.getState().bundles.read.logs).toEqual(logged);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('only one snackbar at a time: the cut-down note replaces a deletion', async () => {
+      jest.useFakeTimers();
+      try {
+        const store = cutDownStore([makeLog('2026-11-26', 4, 'read')]);
+        await renderWithProviders(<DetailScreen habitId="read" />, { store });
+        await fireEvent.press(screen.getByLabelText('Delete entry 4'));
+        await act(async () => jest.advanceTimersByTime(3000));
+        await fireEvent.press(screen.getByTestId('detail-log'));
+        expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+        expect(screen.getByText(SLIP)).toBeTruthy();
+        expect(screen.queryByText('Undo')).toBeNull();
+        // Its own 5 seconds, and the deletion does not come back after it.
+        await act(async () => jest.advanceTimersByTime(4900));
+        expect(screen.getByText(SLIP)).toBeTruthy();
+        await act(async () => jest.advanceTimersByTime(100));
+        expect(screen.queryByTestId('snackbar')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('a deletion after a note says and restores only its own entry', async () => {
+      const store = cutDownStore([makeLog('2026-11-26', 4, 'read')]);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      await fireEvent.press(screen.getByLabelText('Delete entry 4'));
+      await fireEvent.press(screen.getByTestId('detail-log'));
+      await fireEvent.press(screen.getByLabelText('Delete entry 1'));
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([1]);
+    });
+
+    it("a log that isn't allowed shows a kind message", async () => {
+      const store = storeWith({ createdOn: '2026-11-27' }, {});
+      await renderWithProviders(<DetailScreen habitId="read" openAmount />, { store });
+      await fireEvent.changeText(screen.getByLabelText('Minutes'), '10');
+      await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+      expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(store.getState().bundles.read.logs).toEqual([]);
+    });
+  });
+
   it('lists only the open period’s entries', async () => {
     const store = storeWith({ createdOn: '2026-11-20' }, {}, [
       makeLog('2026-11-25', 7),

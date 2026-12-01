@@ -19,8 +19,9 @@ export interface LogHost {
 }
 
 /**
- * Writes a log. For a cut-down habit it returns a gentle note (the slip copy plus the habit's
- * why); otherwise null.
+ * Writes a log on today. For a cut-down habit it returns a gentle note (the slip copy plus the
+ * habit's why); otherwise null. A habit made on a later day than today (the clock moved back)
+ * writes nothing and returns a kind message; every other error is thrown.
  */
 export function recordLog(
   store: StoreApi<AppState>,
@@ -31,7 +32,14 @@ export function recordLog(
   const { bundles, logEntry } = store.getState();
   const habit = bundles[habitId]?.habit;
   if (!habit) return null;
-  logEntry(habitId, value);
+  try {
+    logEntry(habitId, value);
+  } catch (e) {
+    // The store refuses amounts (over the cap) with a RangeError too; that is not about the day.
+    // logEntry has refreshed `today` by now.
+    if (!(e instanceof RangeError) || store.getState().today >= habit.createdOn) throw e;
+    return t('day.cannotLog');
+  }
   if (habit.kind !== 'cut_down') return null;
   return [t('moments.slip'), habit.why].filter(Boolean).join(' ');
 }
@@ -41,15 +49,16 @@ let noticeSeq = 0;
 /**
  * Logging for one habit: `quickLog` applies the habit's one-tap rule and `openAmount` asks for an
  * amount. With a `host` (a list screen) the sheet and notices live there and `sheet` is null.
- * Without one (e.g. a detail screen) the hook owns them and the caller renders `sheet`; that screen
- * hears about undone entries through `opts.onDeleted`.
+ * Without one (e.g. a detail screen) the hook owns the sheet and the caller renders `sheet`; that
+ * screen hears about undone entries through `opts.onDeleted` and shows the messages it gets through
+ * `opts.onNotice` in its one snackbar. Without `onNotice`, `sheet` brings its own snackbar.
  */
 export function useLogAction(
   habitId: string,
   host?: LogHost,
   opts: {
     amountOpenInitially?: boolean;
-    aboveNavBar?: boolean;
+    onNotice?(message: string): void;
     onDeleted?(entries: LogEntry[]): void;
   } = {},
 ): { quickLog(): void; logCount(value: number): void; openAmount(): void; sheet: ReactNode } {
@@ -60,14 +69,15 @@ export function useLogAction(
   const [amountOpen, setAmountOpen] = useState(opts.amountOpenInitially ?? false);
   const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
 
+  const onNotice = host ? host.onNotice : opts.onNotice;
   const record = useCallback(
     (value: number) => {
       const message = recordLog(store, habitId, value, t);
       if (message === null) return;
-      if (host) host.onNotice(message);
+      if (onNotice) onNotice(message);
       else setNotice({ id: ++noticeSeq, message });
     },
-    [store, habitId, t, host],
+    [store, habitId, t, onNotice],
   );
 
   const openAmount = useCallback(() => {
@@ -115,13 +125,14 @@ export function useLogAction(
         }}
         onClose={() => setAmountOpen(false)}
       />
-      <Snackbar
-        aboveNavBar={opts.aboveNavBar}
-        key={notice?.id}
-        message={notice?.message ?? ''}
-        visible={notice !== null}
-        onHide={() => setNotice(null)}
-      />
+      {onNotice ? null : (
+        <Snackbar
+          key={notice?.id}
+          message={notice?.message ?? ''}
+          visible={notice !== null}
+          onHide={() => setNotice(null)}
+        />
+      )}
     </>
   );
 

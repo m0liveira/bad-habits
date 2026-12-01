@@ -585,6 +585,39 @@ describe('HomeScreen', () => {
       expect(logsOf(store)).toEqual([]);
     });
 
+    // The clock moved back after the habit was made "tomorrow".
+    const tomorrow = { habit: { createdOn: '2026-11-27' } };
+
+    it("a log that isn't allowed shows a kind message (tap)", async () => {
+      const store = countStore(tomorrow);
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByTestId('quick-log-pushups'));
+      expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
+      expect(logsOf(store)).toEqual([]);
+    });
+
+    it("a log that isn't allowed shows a kind message (hold)", async () => {
+      const store = countStore(tomorrow);
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(3);
+      await release();
+      expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
+      expect(logsOf(store)).toEqual([]);
+    });
+
+    it("a log that isn't allowed shows a kind message (amount sheet)", async () => {
+      const store = countStore(tomorrow);
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent(screen.getByTestId('quick-log-pushups'), 'accessibilityAction', {
+        nativeEvent: { actionName: 'addAmount' },
+      });
+      await fireEvent.changeText(screen.getByLabelText('Count'), '10');
+      await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+      expect(screen.getByText('That day cannot be logged.')).toBeTruthy();
+      expect(screen.queryByText('Add an amount')).toBeNull();
+      expect(logsOf(store)).toEqual([]);
+    });
+
     it('the Add an amount action opens the amount sheet', async () => {
       const store = countStore();
       await renderWithProviders(<HomeScreen />, { store });
@@ -720,6 +753,36 @@ describe('HomeScreen', () => {
       await act(async () => store.getState().deleteHabit('drinks'));
       expect(screen.getByText(note)).toBeTruthy();
       expect(screen.queryByText('Undo')).toBeNull();
+    });
+
+    it('an undo of another habit replaces the notice and restores only its own entry', async () => {
+      const repo = createFakeRepository();
+      for (const id of ['floss', 'stretch']) {
+        repo.createHabit(
+          makeHabit({ id, name: id, kind: 'fixed', measure: 'check', createdOn: '2026-11-26' }),
+          makeRevision({
+            id: `rev-${id}`,
+            habitId: id,
+            finalGoal: null,
+            startPercent: null,
+            target: 1,
+            endless: true,
+          }),
+          null,
+        );
+      }
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      await renderWithProviders(<HomeScreen />, { store });
+      for (const id of ['floss', 'stretch']) {
+        await fireEvent.press(screen.getByTestId(`quick-log-${id}`));
+        await fireEvent.press(screen.getByTestId(`quick-log-${id}`));
+      }
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(store.getState().bundles.floss.logs).toEqual([]);
+      expect(store.getState().bundles.stretch.logs).toHaveLength(1);
     });
 
     it('a new undo after a notice left keeps its own 5 seconds', async () => {

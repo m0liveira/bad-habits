@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -7,12 +7,7 @@ import type { Kind, Period } from '@/domain/types';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
 import { AmountSheet } from '@/features/logging/AmountSheet';
 import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
-import {
-  deletedEntries,
-  restorable,
-  restoreEntries,
-  type DeletedEntry,
-} from '@/features/logging/restoreEntries';
+import { useDeletedNotice } from '@/features/logging/useDeletedNotice';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
 import { formatISODate } from '@/lib/format';
 import { useScreenFocused } from '@/lib/useScreenFocused';
@@ -76,32 +71,12 @@ export function HomeScreen() {
   const currency = useAppStore((s) => s.settings.currency);
   const closedGroups = useAppStore((s) => s.closedGroups);
   const [tab, setTab] = useState<Period>('day');
-  // The one snackbar: a plain notice, or deleted entries that Undo can restore.
-  const [notice, setNotice] = useState<
-    { id: number; message: string } | { id: number; deleted: DeletedEntry[] } | null
-  >(null);
+  const { showNotice, onDeleted, noticeId, snackbar } = useDeletedNotice();
   const [amountFor, setAmountFor] = useState<string | null>(null);
-  const noticeSeq = useRef(0);
-
-  const showNotice = useCallback((message: string) => {
-    setNotice({ id: ++noticeSeq.current, message });
-  }, []);
   const host = useMemo<LogHost>(
-    () => ({
-      onNotice: showNotice,
-      openAmount: setAmountFor,
-      onDeleted: (entries) =>
-        setNotice({ id: ++noticeSeq.current, deleted: deletedEntries(store, entries) }),
-    }),
-    [showNotice, store],
+    () => ({ onNotice: showNotice, openAmount: setAmountFor, onDeleted }),
+    [showNotice, onDeleted],
   );
-  const deleted = notice && 'deleted' in notice ? notice.deleted : null;
-  // What Undo can no longer put back is let go of for good, so it never returns with a later change.
-  if (notice && deleted) {
-    const left = restorable(bundles, deleted);
-    if (left.length === 0) setNotice(null);
-    else if (left.length < deleted.length) setNotice({ id: notice.id, deleted: left });
-  }
 
   const allIds = useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]);
   const { kinds, met } = useMemo(
@@ -264,24 +239,7 @@ export function HomeScreen() {
         habitId={amountFor !== null || levelUpShown ? null : levelUpId}
         onAcknowledged={() => setLevelUpShown(true)}
       />
-      <Snackbar
-        aboveNavBar
-        key={notice?.id}
-        message={
-          deleted
-            ? t('day.entriesDeleted', { count: deleted.length })
-            : notice && 'message' in notice
-              ? notice.message
-              : ''
-        }
-        actionLabel={deleted ? t('day.undo') : undefined}
-        onAction={() => {
-          if (deleted) restoreEntries(store, deleted);
-          setNotice(null);
-        }}
-        visible={notice !== null}
-        onHide={() => setNotice(null)}
-      />
+      <Snackbar key={noticeId} {...snackbar} aboveNavBar />
     </Screen>
   );
 }
