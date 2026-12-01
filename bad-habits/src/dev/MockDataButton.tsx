@@ -13,13 +13,26 @@ import { mockBackup } from './mockData';
 const SAVED_FIRST =
   'Your data is saved first. It replaces any earlier copy. Bring it back with Settings, Restore previous data. Anything you log meanwhile is lost then.';
 
-/** As in `applyBackup`: an empty phone and mockup data save no copy, so nothing may promise one. */
+/**
+ * As in `applyBackup`: an empty phone and mockup data save no copy, and mixed data is replaced only
+ * when no copy would be lost. So nothing may promise one then.
+ */
 const BODY: Record<DataKind, string> = {
   real: SAVED_FIRST,
-  mixed: SAVED_FIRST,
+  mixed:
+    'This phone holds mockup habits and your own together. If a copy of your data is already saved, nothing is changed. If there is none, everything here is saved first.',
   mock: 'This phone holds mockup data, so no copy is saved. An earlier copy of your data stays as it is.',
   empty: 'There are no habits on this phone, so no copy is saved.',
 };
+
+const COPY_SAVED = 'Mockup data loaded. Your data is saved: Settings, Restore previous data.';
+const COPY_STAYS =
+  'Mockup data loaded. Your earlier copy is still in Settings, Restore previous data.';
+const NO_COPY = 'Mockup data loaded. There was nothing of yours to save.';
+
+/** Lets what was just set be drawn before work that holds the thread for a while. */
+const nextFrame = () =>
+  new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
 
 /**
  * Dev only (in the gallery): replaces the phone's data with believable mockup data, through the
@@ -42,16 +55,14 @@ export function MockDataButton() {
     running.current = true;
     setBusy(true);
     try {
+      await nextFrame();
       // A resumed app may still hold yesterday; the data is dated back from the real today.
       store.getState().refreshToday();
-      const { today, settings, applyBackup } = store.getState();
+      const { today, settings, applyBackup, previousData } = store.getState();
       const own = Object.entries(settings).map(([key, value]) => [`settings.${key}`, value]);
       const { savedPrevious } = await applyBackup(mockBackup(today, Object.fromEntries(own)));
-      setMessage(
-        savedPrevious
-          ? 'Mockup data loaded. Your data is saved: Settings, Restore previous data.'
-          : 'Mockup data loaded. There was nothing of yours to save.',
-      );
+      if (savedPrevious) setMessage(COPY_SAVED);
+      else setMessage((await previousData()) ? COPY_STAYS : NO_COPY);
     } catch (e) {
       setMessage(t(failureKey(e)));
     } finally {

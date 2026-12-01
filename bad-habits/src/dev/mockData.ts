@@ -42,6 +42,13 @@ const onPace = (p: MockPeriod): number =>
 const behind = (p: MockPeriod): number => down(p.pace * 0.4, p);
 const within = (p: MockPeriod): number => Math.max(p.unit, down(p.pace * 0.5, p));
 
+/** Cut down to a few cups: usually the limit itself, sometimes one less, rarely one too many. */
+const cups = (p: MockPeriod): number => {
+  const luck = p.rand();
+  if (luck < 0.08) return p.target + 1;
+  return luck < 0.32 ? p.target - 1 : p.target;
+};
+
 /** How often a reading day worked out, by month: a good spring, a slow summer. */
 const READING_LUCK = [0.75, 0.7, 0.9, 0.95, 0.9, 0.75, 0.6, 0.55, 0.75, 0.8, 0.7, 0.6];
 
@@ -106,7 +113,8 @@ export function mockBackup(today: ISODate, settings: Record<string, unknown>): B
     entries: (p) => (p.ago < 60 ? 'each' : 1),
   }).live(
     today,
-    (p) => (p.rand() < 0.88 ? kept : over)(p),
+    // Yesterday always has several entries.
+    (p) => (p.ago === 1 ? p.target : cups(p)),
     () => 1,
   );
 

@@ -25,8 +25,8 @@ export function planFromState(s: AppState, now: Date, t: TFunction): PlannedNoti
 /**
  * Keeps scheduled notifications in step with the store: after any change (and once at start)
  * it waits `delayMs` for things to settle, re-plans, and acts only when the plan differs from the
- * last one that was applied. Leaving the app skips the wait (Android stops timers while it is
- * paused). Runs are one at a time. Returns a stop function.
+ * last one that was applied. Leaving the app skips the wait, and so does a change in the background
+ * (Android stops timers while it is paused). Runs are one at a time. Returns a stop function.
  *
  * `sync` replaces everything: on the first run (a force-stop drops Android's alarms but keeps its
  * list) and when the person changed the plan. `repair` fixes only what differs, so a due reminder
@@ -89,7 +89,10 @@ export function startNotificationSync(
   };
 
   schedule();
-  const unsubscribe = store.subscribe(schedule);
+  const unsubscribe = store.subscribe(() => {
+    if (RNAppState.currentState === 'background') runNow();
+    else schedule();
+  });
   const appState = RNAppState.addEventListener('change', (status) => {
     if (status === 'active') {
       returned = true;

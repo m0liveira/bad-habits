@@ -28,7 +28,7 @@ const DAYS: ISODate[] = [
   '2027-01-01',
   '2027-01-14',
   '2028-02-29',
-  '2026-12-28',
+  ...Array.from({ length: 6 }, (_, i) => addDays('2026-12-26', i)),
   ...Array.from({ length: 7 }, (_, i) => addDays('2026-06-01', i)),
   // A Sunday that also ends its month.
   '2026-05-31',
@@ -79,6 +79,28 @@ function mockOf(today: ISODate, weekStart: Weekday) {
   cache.set(key, found);
   return found;
 }
+
+// The week's first day changes neither of the next two.
+it.each(DAYS)('the same day gives the same data: %s', (today) => {
+  expect(mockBackup(today, phoneSettings(1))).toEqual(mockOf(today, 1).file);
+});
+
+describe.each(['2026-12-01', '2027-01-01', '2028-02-29'])('stored on %s', (today) => {
+  it('loads through replaceAll', () => {
+    const { file, data } = mockOf(today, 1);
+    const repo = createRepository(createTestDb());
+    repo.replaceAll(data);
+    const stored = snapshot(repo, new Date(file.exportedAt)).data;
+    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+    for (const rows of ['habits', 'revisions', 'logs', 'decisions'] as const) {
+      expect([...stored[rows]].sort(byId)).toEqual([...data[rows]].sort(byId));
+    }
+    expect(stored.settings).toEqual(data.settings);
+    const byHabit = (a: { habitId: string }, b: { habitId: string }) =>
+      a.habitId.localeCompare(b.habitId);
+    expect([...stored.reminders].sort(byHabit)).toEqual([...data.reminders].sort(byHabit));
+  });
+});
 
 describe.each(CASES)('mockup data on $today, weeks from day $weekStart', (c) => {
   const { today } = c;
@@ -189,8 +211,19 @@ describe.each(CASES)('mockup data on $today, weeks from day $weekStart', (c) => 
     }
   });
 
-  it('the same day gives the same data', () => {
-    expect(mockBackup(today, phoneSettings(c.weekStart))).toEqual(mock().file);
+  it('Coffee is mostly two cups a day, sometimes one, rarely three, and two yesterday', () => {
+    const coffee = mock().active.find((h) => h.habit.name === 'Coffee')!;
+    const on = (date: ISODate) => coffee.logs.filter((l) => l.date === date).map((l) => l.value);
+    expect(on(addDays(today, -1))).toEqual([1, 1]);
+
+    const days = coffee.state.periods.filter((p) => p.range.end < today && p.target === 2);
+    expect(days.length).toBeGreaterThan(300);
+    const share = (cups: number) => days.filter((p) => p.total === cups).length / days.length;
+    expect(share(2)).toBeGreaterThan(0.55);
+    expect(share(1)).toBeGreaterThan(0.1);
+    expect(share(3)).toBeGreaterThan(0.01);
+    expect(share(3)).toBeLessThan(0.15);
+    expect(share(1) + share(2) + share(3)).toBeCloseTo(1);
   });
 
   it('stays under 6,000 logs', () => {
@@ -218,22 +251,6 @@ describe.each(CASES)('mockup data on $today, weeks from day $weekStart', (c) => 
     for (const key of Object.keys(data.settings)) {
       expect(key.startsWith('settings.') || ids.has(key.slice('ack.'.length))).toBe(true);
     }
-  });
-
-  // Once a day is enough: how the rows are stored has nothing to do with the week's first day.
-  const itOnce = c.weekStart === 1 ? it : undefined;
-  itOnce?.('loads through replaceAll', () => {
-    const repo = createRepository(createTestDb());
-    repo.replaceAll(mock().data);
-    const stored = snapshot(repo, new Date(mock().file.exportedAt)).data;
-    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
-    for (const rows of ['habits', 'revisions', 'logs', 'decisions'] as const) {
-      expect([...stored[rows]].sort(byId)).toEqual([...mock().data[rows]].sort(byId));
-    }
-    expect(stored.settings).toEqual(mock().data.settings);
-    const byHabit = (a: { habitId: string }, b: { habitId: string }) =>
-      a.habitId.localeCompare(b.habitId);
-    expect([...stored.reminders].sort(byHabit)).toEqual([...mock().data.reminders].sort(byHabit));
   });
 
   describe('covers every state', () => {

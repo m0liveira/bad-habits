@@ -318,6 +318,14 @@ describe('Restore previous data', () => {
     expect(await screen.findByText('Saved Nov 28')).toBeTruthy();
   });
 
+  it('is read again when a replacement made elsewhere ends while Settings is shown', async () => {
+    const store = await setup();
+    expect(screen.queryByRole('button', { name: 'Restore previous data' })).toBeNull();
+    mocked.previousData.mockResolvedValue(copyOf(28));
+    await act(async () => void (await store.getState().applyBackup(copyOf(1).file)));
+    expect(await screen.findByText('Saved Nov 28')).toBeTruthy();
+  });
+
   it('is read again after a failed replacement', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     mocked.previousData.mockResolvedValue(copyOf(20));

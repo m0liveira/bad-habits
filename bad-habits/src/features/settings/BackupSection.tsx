@@ -52,6 +52,7 @@ export function BackupSection() {
   const deleteAllData = useAppStore((s) => s.deleteAllData);
   const previousData = useAppStore((s) => s.previousData);
   const kind = useAppStore((s) => dataKind(Object.keys(s.bundles)));
+  const replacements = useAppStore((s) => s.replacements);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [previous, setPrevious] = useState<Previous | null>(null);
@@ -75,10 +76,11 @@ export function BackupSection() {
     if (pathname === '/settings') setMessage('');
   }
 
-  // Tab screens stay mounted, and another screen may have replaced the data meanwhile.
+  // Tab screens stay mounted, and another screen may have replaced the data meanwhile, or may end
+  // a replacement only after this one is shown again.
   useEffect(() => {
     if (pathname === '/settings') void readPrevious();
-  }, [pathname, readPrevious]);
+  }, [pathname, replacements, readPrevious]);
 
   /** Runs one action at a time; the buttons are off until it ends. */
   const guarded = async (action: () => Promise<void>) => {

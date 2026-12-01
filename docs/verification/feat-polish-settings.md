@@ -105,6 +105,8 @@ First export a backup and keep it outside the app. Open the review from the Deve
   - **How:** hard to cause on a phone; covered by tests (a kind message, the error in the development log, and the story goes on).
 - [ ] The review opens when you come back to a tab
   - **How:** this depends on the date, so it is covered by tests unless the phone's date is between **Dec 26 and Jan 31**. If it is, and this year's review has not opened by itself yet: set a reminder on a habit with an amount, swipe the app away and tap the reminder. The habit opens with no review over it. Go back to Today: the review opens once. Close it and switch tabs, open a habit and come back: it does not open again. The same holds after starting the app from a shared-habit link (close the form to reach Today).
+- [ ] A level-up waiting when the review opens by itself
+  - **How:** only between **Dec 26 and Jan 31**, before this year's review has opened by itself, with a level-up waiting on Today. Open the app: the review and the level-up sheet can both be closed, in whichever order they show, and the sheet isn't stuck: Today answers taps afterwards.
 
 ## Mockup data
 
@@ -115,11 +117,11 @@ First export a backup and keep it outside the app. Open the review from the Deve
 - [ ] Load
   - **How:** set Currency, Theme and Week starts on to something unusual. Tap the button, then **Load** twice quickly. The button is off while it loads, then says **Mockup data loaded. Your data is saved: Settings, Restore previous data.** The settings you set are as you left them.
 - [ ] Today
-  - **How:** go to Today: exactly one level-up sheet shows (**Practice guitar**) and it doesn't come back after **Keep going**. All three tabs have habits: behind (Gym), on pace (Run, Side project), done (Read, Floss), over the limit (Takeaway), within it (Coffee), in progress with several entries (Drink water). Three cards wait for a finish choice: **Push-ups**, **Phone in bed** and **Finish twelve books**; open each finish screen. No name says Seed.
+  - **How:** go to Today: exactly one level-up sheet shows (**Practice guitar**) and it doesn't come back after **Keep going**. All three tabs have habits: behind (Gym), on pace (Run, unless today ends the week; Side project, unless today ends the month), done (Read, Floss), over the limit (Takeaway), within it (Coffee), in progress with several entries (Drink water). Three cards wait for a finish choice: **Push-ups**, **Phone in bed** and **Finish twelve books**; open each finish screen. No name says Seed.
 - [ ] Detail
   - **How:** open **Meditate** (a paused gap in the calendar, back today), **Spanish** (restarted), **Lights out by 11 pm** (missed yesterday), **Coffee** (what was avoided, several entries on yesterday), **Holiday fund** (a total), **Stretch** (the "?" icon) and **Call my parents and ask about their week** (the long name). Look through History, the journey, the total and the reminder text of **Read**.
 - [ ] Weeks
-  - **How:** load once with weeks starting on Monday and once on Sunday (the second load says nothing of yours had to be saved). The weekly habits follow the setting each time.
+  - **How:** load once with weeks starting on Monday and once on Sunday (the second load says your earlier copy is still in Settings, Restore previous data). The weekly habits follow the setting each time.
 - [ ] Completed and Archived
   - **How:** each tab has two years.
 - [ ] Year in review
