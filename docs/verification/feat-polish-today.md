@@ -22,3 +22,28 @@ Use test habits for these, not your real ones.
   - **How:** on a cut-down habit that has reached its limit, the line reads **100% toward** the limit, never more.
 - [ ] Big percentages are readable at 1.3x font
   - **How:** set the font size to 130% (see README), log 600 min on the 30 min habit: **2000% of 30 min** fits on the card without clipping.
+
+## Hold to count
+
+Use a test count habit (e.g. Push-ups, daily, final goal 50), not a real one, and delete it afterwards.
+
+- [ ] Hold and release
+  - **How:** on Home hold the **+** of a count card. After a moment a bubble left of the button counts **+1, +2, +3...** with a tick for each. Release at 5: one entry of 5 appears and the card text updates.
+- [ ] Sliding off cancels
+  - **How:** hold until the bubble shows a number, then slide your finger well away from the button before releasing. The bubble disappears and nothing is logged.
+- [ ] Scrolling the list from the button
+  - **How:** start a drag on the **+** right away and scroll the list. The list scrolls, no bubble, nothing logged.
+- [ ] A call or the Home button mid-hold
+  - **How:** hold the **+** (bubble showing), then press the Home button or take a call. Back in the app nothing was logged and no bubble is left.
+- [ ] The bubble is readable
+  - **How:** check the bubble for the first card under the tabs (not hidden by them), at 130% and the largest font size, and in dark mode. On a card that is already met (72% faded) the bubble inherits the fade: check it is still easy to read.
+- [ ] Fast past 10
+  - **How:** keep holding past 10: the count speeds up. Release at 25: one entry of 25.
+- [ ] One entry on Detail
+  - **How:** open the habit. The **Today** box button works the same: hold and release logs one entry, listed once under Today. A tap still logs 1.
+- [ ] Cut-down note
+  - **How:** hold on a cut-down count habit and release. The kind note shows once, not twice.
+- [ ] Other measures are unchanged
+  - **How:** yes/no (tap marks, tap again undoes), minutes and money (tap opens the amount sheet) behave as before; holding them does nothing special.
+- [ ] TalkBack
+  - **How:** turn TalkBack on, focus a count card's **+** and open its actions: **Add an amount for Push-ups** opens the amount sheet. Double-tap still logs 1.

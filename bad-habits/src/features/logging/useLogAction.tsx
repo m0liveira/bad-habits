@@ -52,7 +52,7 @@ export function useLogAction(
     aboveNavBar?: boolean;
     onDeleted?(entries: LogEntry[]): void;
   } = {},
-): { quickLog(): void; openAmount(): void; sheet: ReactNode } {
+): { quickLog(): void; logCount(value: number): void; openAmount(): void; sheet: ReactNode } {
   const { t } = useTranslation();
   const store = useStoreApi();
   const currency = useAppStore((s) => s.settings.currency);
@@ -93,6 +93,16 @@ export function useLogAction(
     }
   }, [store, habitId, record, openAmount, onDeleted]);
 
+  /** A held count: one log for the total, on the day it ends (a deleted habit logs nothing). */
+  const logCount = useCallback(
+    (value: number) => {
+      store.getState().refreshToday();
+      if (!store.getState().bundles[habitId]) return;
+      record(value);
+    },
+    [store, habitId, record],
+  );
+
   const sheet = host ? null : (
     <>
       <AmountSheet
@@ -115,5 +125,5 @@ export function useLogAction(
     </>
   );
 
-  return { quickLog, openAmount, sheet };
+  return { quickLog, logCount, openAmount, sheet };
 }

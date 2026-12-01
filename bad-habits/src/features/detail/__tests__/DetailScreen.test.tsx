@@ -14,6 +14,39 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => true,
 }));
 
+/** Every pan built so far, with the callbacks and settings it was given. */
+type MockPan = {
+  onStart?: (e: { x: number; y: number }) => void;
+  onEnd?: (e: { x: number; y: number }, ok: boolean) => void;
+  enabled?: boolean;
+  activateAfterLongPress?: number;
+};
+const mockPans: MockPan[] = [];
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const newPan = (): object => {
+    const pan: Record<string, unknown> = {};
+    mockPans.push(pan);
+    const chain: object = new Proxy(
+      {},
+      {
+        get: (_t, key: string) => (value?: unknown) => {
+          pan[key] = value;
+          return chain;
+        },
+      },
+    );
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: { Pan: newPan },
+  };
+});
+
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) };
 const WHY = 'So I finally finish the books I buy';
 
@@ -394,6 +427,40 @@ describe('DetailScreen', () => {
     expect(screen.queryByTestId('detail-log')).toBeNull();
     expect(screen.queryByLabelText(/^(Edit|Delete) entry/)).toBeNull();
     expect(screen.getByText(WHY)).toBeTruthy();
+  });
+
+  describe('hold to count', () => {
+    const on = { x: 20, y: 20 };
+    const holdable = (p: MockPan) => p.enabled === true && p.activateAfterLongPress;
+    const countStore = () =>
+      storeWith(
+        { measure: 'count', name: 'Push-ups' },
+        { finalGoal: 50, startTarget: 10, startPercent: null },
+      );
+    beforeEach(() => {
+      jest.useFakeTimers();
+      mockPans.length = 0;
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('the Today box logs a held count once', async () => {
+      const store = countStore();
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      const pan = [...mockPans].reverse().find(holdable);
+      expect(pan).toBeDefined();
+      await act(async () => pan?.onStart?.(on));
+      await act(async () => jest.advanceTimersByTime(333 * 3));
+      await act(async () => pan?.onEnd?.(on, true));
+      expect(store.getState().bundles.read.logs.map((l) => [l.value, l.date])).toEqual([
+        [4, '2026-11-26'],
+      ]);
+    });
+
+    it('the read-only Detail has no hold', async () => {
+      const store = countStore();
+      await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store });
+      expect(mockPans.some(holdable)).toBe(false);
+    });
   });
 
   it('descends for a cut-down habit', async () => {

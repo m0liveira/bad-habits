@@ -23,6 +23,8 @@ export interface CardModel {
   /** Under the name: the live final-goal percentage, or the streak for endless habits. */
   goalText: string;
   a11yLogLabel: string;
+  /** Count habits of any kind: their button can be held to log many at once. */
+  canHold: boolean;
   finishBanner: boolean;
 }
 
@@ -209,6 +211,7 @@ export function toCardModel(
     leftText: leftText(s, t, currency),
     goalText: goalText(s, revision, t, currency, h),
     a11yLogLabel: a11yLabel(h, s, logActionFor(h), t, currency),
+    canHold: h.measure === 'count',
     finishBanner: s.awaitingFinishChoice,
   };
 }

@@ -16,6 +16,42 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => true,
 }));
 
+type Point = { x: number; y: number };
+/** Every pan built so far, with the callbacks and settings it was given. */
+type MockPan = {
+  onStart?: (e: Point) => void;
+  onEnd?: (e: Point, ok: boolean) => void;
+  enabled?: boolean;
+  activateAfterLongPress?: number;
+};
+const mockPans: MockPan[] = [];
+jest.mock('react-native-gesture-handler', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const newPan = (): object => {
+    const pan: Record<string, unknown> = {};
+    mockPans.push(pan);
+    const chain: object = new Proxy(
+      {},
+      {
+        get: (_t, key: string) => (value?: unknown) => {
+          pan[key] = value;
+          return chain;
+        },
+      },
+    );
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Gesture: { Pan: newPan },
+  };
+});
+
+let now = new Date(2026, 10, 26, 9, 0, 0);
+
 const clock = { now: () => new Date(2026, 10, 26, 9, 0, 0) }; // Thursday
 
 /** Read (daily, met), Gym (weekly), Save (weekly fixed money) and Drinks (daily cut-down). */
@@ -326,6 +362,99 @@ describe('HomeScreen', () => {
     expect(screen.queryByText('Drinks')).toBeNull();
     expect(screen.queryByText('Cut down')).toBeNull();
     expect(screen.getByText('Read')).toBeTruthy();
+  });
+
+  describe('hold to count', () => {
+    const on = { x: 20, y: 20 };
+    const countStore = (opts: { habit?: Partial<Habit>; revision?: Partial<Revision> } = {}) =>
+      singleHabitStore(
+        { id: 'pushups', name: 'Push-ups', measure: 'count', ...opts.habit },
+        { finalGoal: 50, startTarget: 10, startPercent: null, ...opts.revision },
+        { clock: { now: () => now } },
+      );
+    /** The pan of the (only) holdable card: the last enabled one with a long-press delay. */
+    const cardPan = () => {
+      const holdable = (p: MockPan) => p.enabled === true && p.activateAfterLongPress;
+      const pan = [...mockPans].reverse().find(holdable);
+      if (!pan) throw new Error('no holdable pan');
+      return pan;
+    };
+    const holdTo = async (count: number) => {
+      await act(async () => cardPan().onStart?.(on));
+      await act(async () => jest.advanceTimersByTime(333 * (count - 1)));
+    };
+    const release = () => act(async () => cardPan().onEnd?.(on, true));
+    const logsOf = (store: StoreApi<AppState>) => store.getState().bundles.pushups?.logs ?? [];
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      now = new Date(2026, 10, 26, 9, 0, 0);
+      mockPans.length = 0;
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('holding a count card logs one entry with the total', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(5);
+      await release();
+      expect(logsOf(store).map((l) => [l.value, l.date])).toEqual([[5, '2026-11-26']]);
+    });
+
+    it('holding a cut-down card logs once and shows its note once', async () => {
+      const store = countStore({
+        habit: { id: 'pushups', name: 'Drinks', kind: 'cut_down', why: 'More energy' },
+        revision: { finalGoal: null, startPercent: null, baseline: 5, limit: 0 },
+      });
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(2);
+      await release();
+      expect(logsOf(store).map((l) => l.value)).toEqual([2]);
+      expect(
+        screen.getAllByText('Logged. A slip is just information, not a failure. More energy'),
+      ).toHaveLength(1);
+    });
+
+    it('a hold that ends after midnight logs on the new day', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(3);
+      now = new Date(2026, 10, 27, 0, 5, 0);
+      await release();
+      expect(logsOf(store).map((l) => [l.value, l.date])).toEqual([[3, '2026-11-27']]);
+    });
+
+    it('a hold whose habit was deleted logs nothing', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await holdTo(3);
+      const pan = cardPan();
+      const repo = store.getState();
+      await act(async () => repo.deleteHabit('pushups'));
+      await act(async () => pan.onEnd?.(on, true));
+      expect(store.getState().bundles.pushups).toBeUndefined();
+      expect(logsOf(store)).toEqual([]);
+    });
+
+    it('the Add an amount action opens the amount sheet', async () => {
+      const store = countStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      const button = screen.getByTestId('quick-log-pushups');
+      expect(button.props.accessibilityActions).toEqual([
+        { name: 'addAmount', label: 'Add an amount for Push-ups' },
+      ]);
+      await fireEvent(button, 'accessibilityAction', { nativeEvent: { actionName: 'addAmount' } });
+      expect(screen.getByText('Add an amount')).toBeTruthy();
+    });
+
+    it('offers no hold on a minutes card', async () => {
+      const store = singleHabitStore({ id: 'read', name: 'Read' }, {});
+      await renderWithProviders(<HomeScreen />, { store });
+      expect(screen.getByTestId('quick-log-read').props.accessibilityActions).toBeUndefined();
+      expect(mockPans.filter((p) => p.enabled === true && p.activateAfterLongPress)).toHaveLength(
+        0,
+      );
+    });
   });
 
   describe('tap and undo on yes/no habits', () => {

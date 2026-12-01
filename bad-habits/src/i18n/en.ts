@@ -57,6 +57,7 @@ export const en = {
     logDone: 'Mark {{name}} done {{when}}.',
     undoDone: 'Undo {{name}} for {{when}}.',
     logAmount: 'Log an amount for {{name}}. {{total}} of {{target}} {{when}}.',
+    addAmountAction: 'Add an amount for {{name}}',
   },
   amount: {
     title: 'Add an amount',

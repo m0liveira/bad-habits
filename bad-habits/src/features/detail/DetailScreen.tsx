@@ -5,6 +5,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import { MAX_LOG_VALUE } from '@/domain/constants';
 import { revisionInEffect } from '@/domain/engine';
 import type { ISODate, LogEntry } from '@/domain/types';
 import {
@@ -67,7 +68,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
       entries: holdDeleted(d?.entries ?? [], next, habit?.measure),
     }));
   };
-  const { quickLog, sheet } = useLogAction(p.habitId, undefined, {
+  const { quickLog, logCount, openAmount, sheet } = useLogAction(p.habitId, undefined, {
     amountOpenInitially: p.openAmount === true && !p.readOnly,
     onDeleted,
   });
@@ -178,6 +179,16 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
               model={model}
               period={state.period}
               onLog={p.readOnly ? undefined : quickLog}
+              hold={
+                !p.readOnly && model.canHold
+                  ? {
+                      max: MAX_LOG_VALUE.count,
+                      onCommit: logCount,
+                      onAddAmount: openAmount,
+                      addAmountLabel: t('home.addAmountAction', { name: habit.name }),
+                    }
+                  : undefined
+              }
             >
               {showEntries
                 ? periodEntries.map((entry) => (

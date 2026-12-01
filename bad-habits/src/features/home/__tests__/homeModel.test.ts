@@ -336,6 +336,21 @@ describe('toCardModel', () => {
   });
 });
 
+describe('canHold', () => {
+  it('only count habits can be held', () => {
+    const fixedRevision = { finalGoal: null, startPercent: null, target: 3, endless: true };
+    const cutRevision = { finalGoal: null, startPercent: null, baseline: 5, limit: 0 };
+    const count = (habit: Partial<Habit>, revision: Partial<Revision>) =>
+      model(stateOf(makeHabit({ createdOn: TODAY, measure: 'count', ...habit }), revision));
+    expect(model(gym()).canHold).toBe(true);
+    expect(count({ kind: 'cut_down' }, cutRevision).canHold).toBe(true);
+    expect(count({ kind: 'fixed' }, fixedRevision).canHold).toBe(true);
+    expect(model(read()).canHold).toBe(false);
+    expect(model(save()).canHold).toBe(false);
+    expect(count({ kind: 'fixed', measure: 'check' }, fixedRevision).canHold).toBe(false);
+  });
+});
+
 describe('quickLogPlan', () => {
   it('logs 1 for count and asks for an amount for minutes and money', () => {
     const g = gym({ logs: [1] });

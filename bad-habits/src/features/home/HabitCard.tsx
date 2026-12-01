@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { MAX_LOG_VALUE } from '@/domain/constants';
 import { revisionInEffect } from '@/domain/engine';
 import { useLogAction, type LogHost } from '@/features/logging/useLogAction';
 import { selectHabitState } from '@/state/selectors';
@@ -36,7 +37,7 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
-  const { quickLog } = useLogAction(p.habitId, p.host);
+  const { quickLog, logCount, openAmount } = useLogAction(p.habitId, p.host);
   const m = useMemo(
     () =>
       habit && state && revisions
@@ -111,6 +112,16 @@ export const HabitCard = memo(function HabitCard(p: { habitId: string; host: Log
           glyph={m.glyph}
           done={m.done}
           onPress={quickLog}
+          hold={
+            m.canHold
+              ? {
+                  max: MAX_LOG_VALUE.count,
+                  onCommit: logCount,
+                  onAddAmount: openAmount,
+                  addAmountLabel: t('home.addAmountAction', { name: m.title }),
+                }
+              : undefined
+          }
           accessibilityLabel={m.a11yLogLabel}
           testID={`quick-log-${m.id}`}
         />
