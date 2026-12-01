@@ -125,6 +125,36 @@ describe('recapCards', () => {
     expect(growth?.line).toMatch(/\b3 glasses\b/);
   });
 
+  it('the growth line says the period', () => {
+    const growthLine = (period: 'day' | 'week' | 'month', levels: number, to: number) =>
+      cards(
+        recap({
+          growth: {
+            habitId: 'g',
+            name: 'Read',
+            kind: 'build_up',
+            measure: 'minutes',
+            unit: null,
+            unitOne: null,
+            period,
+            levels,
+            from: 6,
+            to,
+          },
+        }),
+      ).find((c) => c.kind === 'growth')?.line;
+    expect(growthLine('day', 4, 30)).toBe('level ups on Read, from 6 min to 30 min a day.');
+    expect(growthLine('week', 4, 30)).toBe('level ups on Read, from 6 min to 30 min a week.');
+    expect(growthLine('month', 4, 30)).toBe('level ups on Read, from 6 min to 30 min a month.');
+    expect(growthLine('day', 1, 12)).toBe('level up on Read, from 6 min to 12 min a day.');
+    expect(growthLine('week', 1, 12)).toBe('level up on Read, from 6 min to 12 min a week.');
+  });
+
+  it('groups counts through the shared formatter', () => {
+    const r = recap({ top: [top({ total: 1234 })] });
+    expect(cards(r).find((c) => c.kind === 'top')?.line).toContain('1,234 pages');
+  });
+
   it('formats each measure on top cards', () => {
     const r = recap({
       top: [

@@ -69,3 +69,22 @@ Use test habits for these.
   - **How:** with TalkBack on, focus **Restart** (Completed tab) and **Restore** (Archived tab): they read **Restart <habit name>** and **Restore <habit name>**. The visible text still says only **Restart** and **Restore**.
 - [ ] The buttons still stand apart
   - **How:** **Restart** opens the restart form and **Restore** returns the habit to Today. Neither opens the habit's detail, and the card still opens it when tapped elsewhere.
+
+## Year review: last card
+
+First export a backup and keep it outside the app. Open the review from the Developer gallery's preview (or a year with a review). JS reload only.
+
+- [ ] The corner replays on the last card
+  - **How:** let the review play, or tap through, to the last card (**Bad Habits · <year>**). The **×** in the top right is now a circular arrow. Tap it: the review starts again from the first card, and the **×** is back there. On every other card the **×** closes the review.
+- [ ] Done and Share fill the width
+  - **How:** on the last card **Done** sits above **Share**, both as wide as the screen's margins, and there is no **Watch again** button. **Share** sends the last card as before. **Done** leaves the review.
+- [ ] Leaving with Done and Back
+  - **How:** on the last card the left third of the screen goes to the previous card, the right two-thirds does nothing, and Android's Back button closes the review.
+- [ ] Large font
+  - **How:** at the largest font size, on the last card, the summary text is not covered by the buttons and nothing overlaps. Do the same on a small phone if you have one.
+- [ ] Reduced motion
+  - **How:** with animations off, the last card shows **Done**, **Share** and **Back** stacked, all reachable, and the card text stays clear of them. **Back** returns to the previous card.
+- [ ] TalkBack
+  - **How:** the corner button reads **Watch again, button**. Activate it: the first card is read out like any other card change. **Done**, **Share** and **Back** are all reachable by swiping.
+- [ ] The growth line says the period
+  - **How:** on a card about a habit that levelled up, the line ends with the period: **... from 6 min to 30 min a day** (or **a week**, **a month**). With one level up it reads **level up**, not **level ups**.

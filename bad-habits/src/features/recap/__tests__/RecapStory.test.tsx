@@ -57,6 +57,17 @@ async function renderStory(opts: { year?: number; walk?: boolean } = {}) {
   return { onClose, store };
 }
 
+/** Presses forward until the card whose spoken text matches is on screen. */
+async function goToCard(text: RegExp, next = 'Next card') {
+  for (let i = 0; i < 20 && !screen.queryByLabelText(text); i++) {
+    await fireEvent.press(screen.getByLabelText(next));
+  }
+  expect(screen.getByLabelText(text)).toBeOnTheScreen();
+}
+
+const goToLast = () => goToCard(/Bad Habits · 2026/);
+const goToLastWithButtons = () => goToCard(/Bad Habits · 2026/, 'Next');
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -99,7 +110,7 @@ describe('RecapStory', () => {
 
   it('counts the big number up to its final value', async () => {
     await renderStory();
-    await fireEvent.press(screen.getByLabelText('Next card'));
+    await goToCard(DAYS);
     await advance(2000);
     expect(screen.getByText('40')).toBeOnTheScreen();
   });
@@ -188,9 +199,7 @@ describe('RecapStory', () => {
 
   it('stays on a card when the card list gets shorter', async () => {
     const { store } = await renderStory({ walk: true });
-    for (let i = 0; i < 20 && !screen.queryByLabelText('Watch again'); i++) {
-      await fireEvent.press(screen.getByLabelText('Next card'));
-    }
+    await goToLast();
     const before = screen.getByLabelText(/^Card \d+ of \d+$/).props.accessibilityLabel as string;
     await act(async () => store.getState().deleteHabit('walk'));
     const total = Number(before.split(' ').pop()) - 1;
@@ -204,29 +213,115 @@ describe('RecapStory', () => {
     await advance(3 * ADVANCE_MS);
     expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
     expect(screen.getByLabelText('Next')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByLabelText('Next'));
+    await goToCard(DAYS, 'Next');
     // The number shows its final value straight away.
     expect(screen.getByText('40')).toBeOnTheScreen();
   });
 
-  it('offers watch again and done on the last card', async () => {
-    const { onClose } = await renderStory();
-    expect(screen.queryByLabelText('Watch again')).toBeNull();
-    for (let i = 0; i < 20 && !screen.queryByLabelText('Watch again'); i++) {
-      await fireEvent.press(screen.getByLabelText('Next card'));
-    }
-    expect(screen.getByText('Bad Habits · 2026')).toBeOnTheScreen();
+  it('the last card replays from the corner', async () => {
+    await renderStory();
+    expect(screen.getByLabelText('Close')).toBeOnTheScreen();
+    await goToLast();
     // The last card waits instead of moving on.
     await advance(2 * ADVANCE_MS);
-    expect(screen.getByLabelText('Watch again')).toBeOnTheScreen();
-
+    expect(screen.getByLabelText(/Bad Habits · 2026/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Close')).toBeNull();
     await fireEvent.press(screen.getByLabelText('Watch again'));
     expect(screen.getByLabelText(INTRO)).toBeOnTheScreen();
-    for (let i = 0; i < 20 && !screen.queryByLabelText('Done'); i++) {
-      await fireEvent.press(screen.getByLabelText('Next card'));
+    expect(screen.getByLabelText('Close')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Watch again')).toBeNull();
+  });
+
+  it('the Watch again button is gone', async () => {
+    await renderStory();
+    await goToLast();
+    expect(screen.getAllByLabelText('Watch again')).toHaveLength(1);
+  });
+
+  it('Done and Share are stacked full width on the last card', async () => {
+    const { onClose } = await renderStory();
+    await goToLast();
+    const stack = screen.getByTestId('recap-last-actions');
+    expect(StyleSheet.flatten(stack.props.style).flexDirection).not.toBe('row');
+    const labels = within(stack)
+      .getAllByRole('button')
+      .map((b) => b.props.accessibilityLabel);
+    expect(labels).toEqual(['Done', 'Share']);
+    for (const label of ['Done', 'Share']) {
+      expect(StyleSheet.flatten(screen.getByLabelText(label).props.style).alignSelf).toBe(
+        'stretch',
+      );
     }
     await fireEvent.press(screen.getByLabelText('Done'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('other cards keep their close and share', async () => {
+    await renderStory();
+    await goToCard(DAYS);
+    expect(screen.getByLabelText('Close')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Share')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Done')).toBeNull();
+    expect(screen.queryByLabelText('Watch again')).toBeNull();
+    expect(screen.queryByTestId('recap-last-actions')).toBeNull();
+  });
+
+  it.each([
+    ['a screen reader', () => (screenReader = true)],
+    ['reduced motion', () => mockReduced.mockReturnValue(true)],
+  ])('keeps Back reachable on the last card with %s', async (_name, setup) => {
+    setup();
+    await renderStory();
+    await goToLastWithButtons();
+    expect(screen.getByLabelText('Done')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Share')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(screen.queryByLabelText(/Bad Habits · 2026/)).toBeNull();
+    expect(screen.getByLabelText('Next')).toBeOnTheScreen();
+  });
+
+  it('announces the first card after Watch again with a screen reader', async () => {
+    screenReader = true;
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    await renderStory();
+    await goToLastWithButtons();
+    await fireEvent.press(screen.getByLabelText('Watch again'));
+    expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(INTRO));
+  });
+
+  it('Share still sends the last card', async () => {
+    await renderStory();
+    await goToLast();
+    await fireEvent.press(screen.getByLabelText('Share'));
+    const frame = screen.getByTestId('recap-share-frame', { includeHiddenElements: true });
+    expect(
+      within(frame).getByText('Bad Habits · 2026', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    await fireEvent(frame, 'layout', layout);
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      'file:///cache/recap.png',
+      expect.objectContaining({ mimeType: 'image/png' }),
+    );
+  });
+
+  it('replaying clears a share error and a hold', async () => {
+    jest.mocked(captureRef).mockRejectedValueOnce(new Error('capture failed'));
+    await renderStory();
+    await goToLast();
+    await fireEvent.press(screen.getByLabelText('Share'));
+    await fireEvent(
+      screen.getByTestId('recap-share-frame', { includeHiddenElements: true }),
+      'layout',
+      layout,
+    );
+    expect(screen.getByText(t('recap.shareFailed'))).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Next card'), 'pressIn');
+    await fireEvent.press(screen.getByLabelText('Watch again'));
+    expect(screen.queryByText(t('recap.shareFailed'))).toBeNull();
+    // Not held any more: the first card moves on by itself.
+    await advance(ADVANCE_MS);
+    expect(screen.getByLabelText(DAYS)).toBeOnTheScreen();
   });
 
   it('closes with the close button', async () => {

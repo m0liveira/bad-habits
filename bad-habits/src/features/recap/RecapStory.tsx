@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { X } from 'lucide-react-native';
+import { RotateCcw, X } from 'lucide-react-native';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { recapColors } from '@/theme/tokens';
@@ -56,7 +56,14 @@ export function RecapUnavailable(p: { onDone(): void }) {
 }
 
 /** A text button in the card's light ink, for the controls drawn over a recap card. */
-function InkButton(p: { label: string; onPress(): void; filled?: boolean; color: string }) {
+function InkButton(p: {
+  label: string;
+  onPress(): void;
+  filled?: boolean;
+  color: string;
+  /** Stretches across the width of its column. */
+  block?: boolean;
+}) {
   const { radius, space } = useTheme();
   return (
     <Touchable
@@ -68,6 +75,7 @@ function InkButton(p: { label: string; onPress(): void; filled?: boolean; color:
       style={{
         alignItems: 'center',
         justifyContent: 'center',
+        alignSelf: p.block ? 'stretch' : undefined,
         paddingHorizontal: space.xl,
         borderRadius: radius.sm,
         borderWidth: 1,
@@ -185,6 +193,15 @@ function Story(p: {
   const remaining = useRef(ADVANCE_MS);
   const shownIndex = useRef(index);
 
+  // Watch again starts clean: no hold and no old share error carry over.
+  const replay = () => {
+    setHeld(false);
+    setShareFailed(false);
+    setIndex(0);
+  };
+  // The height of the buttons over the card, so its text stays clear of them at any font size.
+  const [controlsHeight, setControlsHeight] = useState(0);
+
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, p.cards.length - 1)), [p.cards]);
   const back = useCallback(
     () => setIndex((i) => Math.max(Math.min(i, p.cards.length - 1) - 1, 0)),
@@ -227,7 +244,12 @@ function Story(p: {
   return (
     <View style={{ flex: 1, backgroundColor: card.color }}>
       <StatusBar style="light" />
-      <RecapCardView key={card.key} card={card} currency={p.currency} />
+      <RecapCardView
+        key={card.key}
+        card={card}
+        currency={p.currency}
+        bottomReserve={controlsHeight + insets.bottom + space.xl}
+      />
 
       {screenReader ? null : (
         <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
@@ -266,17 +288,22 @@ function Story(p: {
         <ProgressBars count={p.cards.length} index={index} fill={fill} />
         <Touchable
           accessibilityRole="button"
-          accessibilityLabel={t('recap.close')}
-          onPress={p.onClose}
+          accessibilityLabel={last ? t('recap.watchAgain') : t('recap.close')}
+          onPress={last ? replay : p.onClose}
           rippleColor={recapColors.shape}
           style={{ alignItems: 'center', justifyContent: 'center' }}
         >
-          <X size={size.icon} color={recapColors.ink} strokeWidth={1.75} />
+          {last ? (
+            <RotateCcw size={size.icon} color={recapColors.ink} strokeWidth={1.75} />
+          ) : (
+            <X size={size.icon} color={recapColors.ink} strokeWidth={1.75} />
+          )}
         </Touchable>
       </View>
 
       <View
         pointerEvents="box-none"
+        onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}
         style={{
           position: 'absolute',
           bottom: insets.bottom + space.xl,
@@ -286,28 +313,34 @@ function Story(p: {
         }}
       >
         {last ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.md }}>
+          <View testID="recap-last-actions" style={{ gap: space.md }}>
             <InkButton
-              label={t('recap.watchAgain')}
-              onPress={() => setIndex(0)}
+              label={t('recap.done')}
+              onPress={p.onClose}
+              filled
+              block
               color={card.color}
             />
-            <InkButton label={t('recap.done')} onPress={p.onClose} filled color={card.color} />
+            <InkButton label={t('recap.share')} onPress={startShare} block color={card.color} />
+            {!auto && index > 0 ? (
+              <InkButton label={t('recap.back')} onPress={back} block color={card.color} />
+            ) : null}
           </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-          {!auto && index > 0 ? (
-            <InkButton label={t('recap.back')} onPress={back} color={card.color} />
-          ) : (
-            <View />
-          )}
-          <InkButton label={t('recap.share')} onPress={startShare} color={card.color} />
-          {!auto && !last ? (
-            <InkButton label={t('recap.next')} onPress={next} filled color={card.color} />
-          ) : (
-            <View />
-          )}
-        </View>
+        ) : (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+            {!auto && index > 0 ? (
+              <InkButton label={t('recap.back')} onPress={back} color={card.color} />
+            ) : (
+              <View />
+            )}
+            <InkButton label={t('recap.share')} onPress={startShare} color={card.color} />
+            {!auto ? (
+              <InkButton label={t('recap.next')} onPress={next} filled color={card.color} />
+            ) : (
+              <View />
+            )}
+          </View>
+        )}
       </View>
 
       {sharing ? (

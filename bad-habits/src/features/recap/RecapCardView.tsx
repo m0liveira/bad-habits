@@ -124,6 +124,8 @@ export function RecapCardView(p: {
   variant?: 'story' | 'share';
   frame?: { width: number; height: number };
   footer?: string;
+  /** Space kept clear along the bottom for controls drawn over the card. */
+  bottomReserve?: number;
 }) {
   const { card } = p;
   const motion = useMotion();
@@ -164,6 +166,7 @@ export function RecapCardView(p: {
           flex: 1,
           justifyContent: 'center',
           paddingHorizontal: space['2xl'],
+          paddingBottom: p.bottomReserve,
           gap: space.lg,
         }}
       >
