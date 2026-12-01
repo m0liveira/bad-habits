@@ -88,6 +88,14 @@ export function NotificationDiagnostics() {
         return 'sent';
       }),
     );
+    // Before the 60 s test: it cancels everything that is not in the plan.
+    out.push(
+      await step('Apply the app schedule', async () => {
+        const plan = planFromState(store.getState(), new Date(), t);
+        await syncNotifications(plan);
+        return `${plan.length} planned`;
+      }),
+    );
     out.push(
       await step('Schedule one in 60 s', async () => {
         await ensureNotificationPermission();
@@ -100,13 +108,6 @@ export function NotificationDiagnostics() {
           },
         });
         return 'scheduled';
-      }),
-    );
-    out.push(
-      await step('Apply the app schedule', async () => {
-        const plan = planFromState(store.getState(), new Date(), t);
-        await syncNotifications(plan);
-        return `${plan.length} planned`;
       }),
     );
     out.push(

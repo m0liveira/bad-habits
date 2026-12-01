@@ -3,9 +3,8 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Redirect, useRouter } from 'expo-router';
+import { MockDataButton } from '@/dev/MockDataButton';
 import { NotificationDiagnostics } from '@/dev/NotificationDiagnostics';
-import { seedMoments } from '@/dev/seedMoments';
-import { seedRecap } from '@/dev/seedRecap';
 import { initI18n } from '@/i18n';
 import { useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
@@ -34,7 +33,7 @@ const periods: { value: Period; label: string }[] = [
   { value: 'month', label: 'Month' },
 ];
 
-/** Dev-only catalogue of every primitive in its states. Local state only, apart from the seed buttons. */
+/** Dev-only catalogue of every primitive in its states. Local state only, apart from the mockup data button. */
 function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
   const { space } = useTheme();
   const store = useStoreApi();
@@ -56,17 +55,7 @@ function Gallery(p: { scheme: 'light' | 'dark'; onToggle(): void }) {
           onPress={p.onToggle}
         />
 
-        <Button
-          label="Seed level-up and finish habits (writes data)"
-          tone="secondary"
-          onPress={() => seedMoments(store)}
-        />
-
-        <Button
-          label="Seed a past year (writes data)"
-          tone="secondary"
-          onPress={() => seedRecap(store)}
-        />
+        <MockDataButton />
 
         <Button
           label="Preview this year's recap (your data, no writes)"

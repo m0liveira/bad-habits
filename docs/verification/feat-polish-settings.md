@@ -105,3 +105,32 @@ First export a backup and keep it outside the app. Open the review from the Deve
   - **How:** hard to cause on a phone; covered by tests (a kind message, the error in the development log, and the story goes on).
 - [ ] The review opens when you come back to a tab
   - **How:** this depends on the date, so it is covered by tests unless the phone's date is between **Dec 26 and Jan 31**. If it is, and this year's review has not opened by itself yet: set a reminder on a habit with an amount, swipe the app away and tap the reminder. The habit opens with no review over it. Go back to Today: the review opens once. Close it and switch tabs, open a habit and come back: it does not open again. The same holds after starting the app from a shared-habit link (close the form to reach Today).
+
+## Mockup data
+
+**Before you start:** export a backup and keep it **outside the app** (Files or Drive). Check that the file is there. The button replaces what is on the phone; mockup reminders can ring while it is loaded. JS reload only, development build only.
+
+- [ ] The button and Cancel
+  - **How:** **Settings → Developer gallery**. The two seed buttons are gone; **Load mockup data (replaces your data)** is there instead. Tap it: the dialog says your data is saved first, that it replaces any earlier copy, where to bring it back, and that anything you log meanwhile is lost then. **Cancel** (and Back, and a tap outside) changes nothing.
+- [ ] Load
+  - **How:** set Currency, Theme and Week starts on to something unusual. Tap the button, then **Load** twice quickly. The button is off while it loads, then says **Mockup data loaded. Your data is saved: Settings, Restore previous data.** The settings you set are as you left them.
+- [ ] Today
+  - **How:** go to Today: exactly one level-up sheet shows (**Practice guitar**) and it doesn't come back after **Keep going**. All three tabs have habits: behind (Gym), on pace (Run, Side project), done (Read, Floss), over the limit (Takeaway), within it (Coffee), in progress with several entries (Drink water). Three cards wait for a finish choice: **Push-ups**, **Phone in bed** and **Finish twelve books**; open each finish screen. No name says Seed.
+- [ ] Detail
+  - **How:** open **Meditate** (a paused gap in the calendar, back today), **Spanish** (restarted), **Lights out by 11 pm** (missed yesterday), **Coffee** (what was avoided, several entries on yesterday), **Holiday fund** (a total), **Stretch** (the "?" icon) and **Call my parents and ask about their week** (the long name). Look through History, the journey, the total and the reminder text of **Read**.
+- [ ] Weeks
+  - **How:** load once with weeks starting on Monday and once on Sunday (the second load says nothing of yours had to be saved). The weekly habits follow the setting each time.
+- [ ] Completed and Archived
+  - **How:** each tab has two years.
+- [ ] Year in review
+  - **How:** Settings shows the latest year and **Earlier years** with more. Open last year's: every card is there, the comparison with the year before too.
+- [ ] Look through every screen
+  - **How:** both themes, the largest font, and TalkBack where it changed in this branch.
+- [ ] Delete all with it on
+  - **How:** **Delete all data** says this is mockup data and no copy is saved. Delete: the phone is empty, and **Restore previous data** still offers your real data's copy.
+- [ ] Load again, then a habit of your own
+  - **How:** load (the dialog says no copy is saved, as there are no habits). Add a habit, then try **Delete all data** and **Load mockup data**: both refuse, say your data is in Restore previous data, and nothing changed. Delete that habit: Delete all works again (Cancel it).
+- [ ] Restore
+  - **How:** **Restore previous data**, type **replace**. Compare with your real habits: the same habits, streaks, history and settings. Without reopening the app, no mockup reminder arrives.
+- [ ] Notification check
+  - **How:** in the gallery tap **Run notification check**: **Schedule one in 60 s** is listed after **Apply the app schedule**. Leave the app right away and don't come back for a minute: **Test: 60 s** arrives.

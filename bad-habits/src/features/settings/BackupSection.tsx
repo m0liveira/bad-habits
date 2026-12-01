@@ -31,7 +31,7 @@ const dateOf = (iso: string) =>
   formatISODate(todayISO(new Date(iso)), { month: 'short', day: 'numeric' });
 
 /** What to tell the person about an action that failed. */
-function failureKey(e: unknown) {
+export function failureKey(e: unknown) {
   if (e instanceof ProtectedCopyError) return 'backup.protected';
   if (e instanceof ReplacementRunningError) return 'backup.running';
   console.warn('Could not finish the action on your data.', e);

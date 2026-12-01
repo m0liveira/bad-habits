@@ -80,7 +80,7 @@ export function SettingsScreen() {
           >
             {t('settings.version')} {version}
           </Text>
-          {/* Development builds only: the gallery holds the UI samples and the moment seed. */}
+          {/* Development builds only: the gallery holds the UI samples and the mockup data. */}
           {__DEV__ ? (
             <Button
               label="Developer gallery"
