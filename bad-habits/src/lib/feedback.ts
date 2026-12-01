@@ -9,6 +9,15 @@ export function hapticLight(): void {
   }
 }
 
+/** Lightest tick, for each count of a hold. Failures are ignored. */
+export function hapticTick(): void {
+  try {
+    void Promise.resolve(Haptics.selectionAsync()).catch(() => {});
+  } catch {
+    // haptics are a nicety, never an error
+  }
+}
+
 /** Success pulse for level-up and finish moments. Failures are ignored. */
 export function hapticSuccess(): void {
   try {
