@@ -91,9 +91,9 @@ export function QuickLogButton(p: {
       })
       // eslint-disable-next-line react-hooks/refs
       .onFinalize(stop);
-    // Before the long press, Android fails the pan past the touch slop (8dp) but activates it at
-    // exactly that distance; a longer one keeps a drag a scroll. Not on iOS, where a distance makes
-    // the recognizer wait for more fingers until it is met, which the long press never resets.
+    // Android only: before the long press, Android fails the pan past the touch slop (8dp) but
+    // activates it at exactly that distance; a longer one keeps a drag a scroll. iOS is left as it
+    // is, and not verified on a device.
     if (Platform.OS === 'android') gesture.minDistance(HOLD_CANCEL_SLOP);
     return gesture;
   }, [canHold, size.quickLog, slop, stop]);

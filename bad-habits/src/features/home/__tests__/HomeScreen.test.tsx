@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { SectionList, StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { radius, space } from '@/theme/tokens';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
@@ -469,6 +469,32 @@ describe('HomeScreen', () => {
       expect(gap('day:cut_down')).toBe(space['2xl']);
       await fireEvent.press(heading('Cut down'));
       expect(gap('day:cut_down')).toBe(space['2xl']);
+    });
+
+    it('keys each section by tab and kind, so a tab switch never reuses another group', async () => {
+      const seen: (string | undefined)[][] = [];
+      const render = SectionList.prototype.render;
+      const spy = jest.spyOn(SectionList.prototype, 'render').mockImplementation(function (
+        this: InstanceType<typeof SectionList>,
+      ) {
+        seen.push((this.props.sections as { key?: string }[]).map((s) => s.key));
+        return render.call(this);
+      });
+      try {
+        const store = seededStore();
+        await renderWithProviders(<HomeScreen />, { store });
+        await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+        const day = seen.find((keys) => keys.every((k) => k?.startsWith('day:')));
+        const week = seen[seen.length - 1];
+        expect(day?.length).toBeGreaterThan(0);
+        expect(week.length).toBeGreaterThan(0);
+        for (const keys of [day ?? [], week]) {
+          expect(new Set(keys).size).toBe(keys.length);
+        }
+        expect(week.every((k) => k?.startsWith('week:'))).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('a level-up in a closed group still shows its sheet', async () => {

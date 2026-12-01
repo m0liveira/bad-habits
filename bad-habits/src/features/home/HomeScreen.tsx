@@ -53,6 +53,7 @@ const KIND_KEYS = {
 } as const;
 
 interface Section {
+  key: string;
   kind: Kind;
   trailing?: string;
   closed: boolean;
@@ -138,7 +139,15 @@ export function HomeScreen() {
               ? t('home.kindCount', { count: data.length })
               : undefined
             : t('home.kindDone', { done: data.filter((id) => met[id]).length, total: data.length });
-        return { kind, trailing, closed, first: index === 0, data: closed ? [] : data };
+        // Keyed by tab and kind, so a tab switch never reuses another group's header.
+        return {
+          key: groupKey(tab, kind),
+          kind,
+          trailing,
+          closed,
+          first: index === 0,
+          data: closed ? [] : data,
+        };
       }),
     [ids, tab, kinds, met, closedGroups, t],
   );

@@ -307,8 +307,11 @@ describe('toCardModel', () => {
   });
 
   it('cut-down progress stays between 0 and 100%', () => {
-    const m = model(drinks({ baseline: 5, limit: 0, currentMax: 4 }));
-    expect(m.goalText).toMatch(/^(\d|[1-9]\d|100)% /);
+    // The state sits at level 4, but the revision's limit is 4.5: (5 - 4) / (5 - 4.5) is 200%
+    // uncapped.
+    const x = drinks({ baseline: 5, limit: 0, currentMax: 4 });
+    const m = model({ ...x, revision: { ...x.revision, limit: 4.5 } });
+    expect(m.goalText).toBe('100% toward 4.5');
   });
 
   it("leaves the bar's numbers untouched past the goal", () => {
