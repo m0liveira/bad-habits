@@ -116,6 +116,23 @@ describe('useKeepInView', () => {
     expect(scroller.scrollTo).not.toHaveBeenCalled();
   });
 
+  it('forgets a row that unmounts', async () => {
+    const { scroller, keep, measure } = await setup();
+    await measure(200, 600);
+    await act(async () => keep().rowLayout('a')(layout(300, 60)));
+    await act(async () => keep().rowLayout('b')(layout(400, 60)));
+    await act(async () => keep().focusRow('a'));
+    scroller.scrollTo.mockClear();
+    await act(async () => keep().forgetRow('a'));
+    // Its focus is gone with it, and a later focus on the same key has nothing to follow.
+    await measure(150, 600);
+    await act(async () => keep().focusRow('a'));
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    // Other rows are kept.
+    await act(async () => keep().focusRow('b'));
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ y: 310, animated: true });
+  });
+
   it('scrolls without animation under reduced motion', async () => {
     mockReduced = true;
     const { scroller, keep, measure } = await setup();

@@ -64,6 +64,8 @@ export interface AppState {
   /** logEntry, editLog and restoreLog throw a RangeError unless the value is a positive integer within MAX_LOG_VALUE. */
   logEntry(habitId: string, value: number, date?: ISODate): LogEntry;
   editLog(habitId: string, logId: string, value: number): void;
+  /** Changes several entries or none: every value is checked first and the writes share one transaction. */
+  editLogs(habitId: string, edits: readonly { logId: string; value: number }[]): void;
   deleteLog(habitId: string, logId: string): LogEntry;
   restoreLog(entry: LogEntry): void;
   chooseLevelUp(habitId: string, newFinalGoalOrTotal: number): void;
@@ -368,6 +370,23 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         putBundle({
           ...bundle,
           logs: bundle.logs.map((l) => (l.id === logId ? { ...l, value } : l)),
+        });
+      },
+
+      editLogs(habitId, edits) {
+        const bundle = bundleOf(habitId);
+        // Check every edit before the first write; the writes then share one transaction.
+        for (const { logId, value } of edits) {
+          assertLogValue(value, bundle.habit.measure);
+          if (!bundle.logs.some((l) => l.id === logId)) throw new Error(`Unknown log: ${logId}`);
+        }
+        repo.transaction(() => {
+          for (const { logId, value } of edits) repo.updateLog(logId, value);
+        });
+        const values = new Map(edits.map((e) => [e.logId, e.value]));
+        putBundle({
+          ...bundle,
+          logs: bundle.logs.map((l) => (values.has(l.id) ? { ...l, value: values.get(l.id)! } : l)),
         });
       },
 

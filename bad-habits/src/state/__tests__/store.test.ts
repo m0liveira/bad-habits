@@ -714,6 +714,49 @@ describe('app store', () => {
     },
   );
 
+  describe('editLogs', () => {
+    function twoLogs() {
+      const { store, repo } = setup();
+      const id = store.getState().createHabit(read30);
+      const a = store.getState().logEntry(id, 6);
+      const b = store.getState().logEntry(id, 9);
+      return { store, repo, id, a, b };
+    }
+    const stored = (repo: ReturnType<typeof setup>['repo']) =>
+      repo
+        .loadAll()[0]
+        .logs.map((l) => l.value)
+        .sort();
+
+    it('changes several entries at once', () => {
+      const { store, repo, id, a, b } = twoLogs();
+      store.getState().editLogs(id, [
+        { logId: a.id, value: 12 },
+        { logId: b.id, value: 15 },
+      ]);
+      expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([12, 15]);
+      expect(stored(repo)).toEqual([12, 15]);
+    });
+
+    it('writes nothing when any value or entry is refused', () => {
+      const { store, repo, id, a, b } = twoLogs();
+      expect(() =>
+        store.getState().editLogs(id, [
+          { logId: a.id, value: 12 },
+          { logId: b.id, value: 1441 },
+        ]),
+      ).toThrow(RangeError);
+      expect(() =>
+        store.getState().editLogs(id, [
+          { logId: a.id, value: 12 },
+          { logId: 'nope', value: 3 },
+        ]),
+      ).toThrow();
+      expect(store.getState().bundles[id].logs.map((l) => l.value)).toEqual([6, 9]);
+      expect(stored(repo)).toEqual([6, 9]);
+    });
+  });
+
   it('rejects a log value above the cap for its measure', () => {
     const { store } = setup();
     const id = store.getState().createHabit(read30);

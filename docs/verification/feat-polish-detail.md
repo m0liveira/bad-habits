@@ -86,3 +86,26 @@ Use test habits for these, not your real ones, and delete them afterwards.
   - **How:** a test habit, **Edit**, **Archive**. A dialog asks **Archive this habit?** with the line about restoring it from Completed, under Archived. **Cancel** keeps the habit on Today. **Archive** (green, not red) archives it and returns to Today.
 - [ ] A fast double tap archives once
   - **How:** tap the dialog's **Archive** twice quickly: the habit is archived once and you land on Today. It appears once under Completed, Archived.
+
+## Day sheet
+
+Use a test count or minutes habit with a few days of logs, not a real one. Make a backup outside the app first if you try it on a real habit.
+
+- [ ] One entry, one Update
+  - **How:** tap a day with one entry. It shows the entry with its field and a bin, and an **Update** button; there is no **Add entry** field. Change the number and tap **Update**: the sheet closes and the day shows the new number. Leaving the field (tap elsewhere) saves nothing.
+- [ ] Several entries save together
+  - **How:** tap a day with two or more entries. Change two of them, tap **Update**: both change and the sheet closes. Change one and leave the others: only that one changes.
+- [ ] An unchanged Update changes nothing
+  - **How:** open a day, change nothing (or type the same number again, for money **12.5** where **12.50** is stored), tap **Update**: the sheet closes and nothing is rewritten.
+- [ ] An invalid value saves nothing
+  - **How:** with two entries, change one to a good number and the other to **0** or letters. Tap **Update**: a kind message sits under the bad field, the good number is still typed, and nothing changed. Fix it and tap **Update**: both save. A number over the limit (for example **1441** minutes) says it is too large.
+- [ ] Closing discards the typing
+  - **How:** type a new number, then drag the sheet down. Open the same day again: the old number is back. Open another day: nothing typed before shows there.
+- [ ] The bin and Undo
+  - **How:** type in the second entry, then tap the bin of the first. The first entry goes at once, **Entry deleted** with **Undo** shows, and what you typed in the second is still there. **Undo** brings the entry back. Deleting the last entry of a day shows the add field.
+- [ ] A day without entries
+  - **How:** tap an empty past day: the add field and **Add entry** work as before, and there is no **Update** until the day has an entry.
+- [ ] Keyboard and large font
+  - **How:** at 130% font, tap a field near the bottom of a day with several entries: the keyboard opens and the field stays visible above it, also after you delete an entry above it. **Update** can be reached by scrolling.
+- [ ] TalkBack
+  - **How:** with several entries, each field reads like **Edit entry 6 min, 1 of 3** and each bin **Delete entry 6 min, 1 of 3**. A bad value reads its message with the field, not only in red.

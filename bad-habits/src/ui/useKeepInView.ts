@@ -65,6 +65,11 @@ export function useKeepInView() {
     metrics.current.offset = 0;
   }, []);
 
+  const forgetRow = useCallback((key: string) => {
+    rows.current.delete(key);
+    if (focused.current?.key === key) focused.current = null;
+  }, []);
+
   const rowTarget = (key: string): InViewTarget | null => {
     const r = rows.current.get(key);
     return r ? { kind: 'row', ...r } : null;
@@ -109,6 +114,8 @@ export function useKeepInView() {
     blur(key: string) {
       if (focused.current?.key === key) focused.current = null;
     },
+    /** A row left the sheet: drop its position, and its focus if it had it. */
+    forgetRow,
     /** onLayout for a direct child of the scroll content, so `y` is relative to the content. */
     rowLayout: (key: string) => (e: LayoutChangeEvent) => {
       const { y, height } = e.nativeEvent.layout;

@@ -77,6 +77,11 @@ export const en = {
     undo: 'Undo',
     deleteEntry: 'Delete entry {{value}}',
     editEntry: 'Edit entry {{value}}',
+    // When a day has several entries, which one: the same value can be logged twice.
+    deleteEntryOf: 'Delete entry {{value}}, {{n}} of {{total}}',
+    editEntryOf: 'Edit entry {{value}}, {{n}} of {{total}}',
+    update: 'Update',
+    cannotSave: 'We couldn’t save that. Your changes are still here, so you can try again.',
     doneEntry: 'done',
     doneOn: 'Done on {{date}}',
     empty: 'Nothing logged on this day yet.',

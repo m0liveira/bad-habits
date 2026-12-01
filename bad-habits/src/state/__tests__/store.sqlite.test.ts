@@ -43,6 +43,32 @@ describe('app store on expo-like transactions', () => {
     expect(bundle.revisions.map((r) => r.finalGoal)).toEqual([30, 40]);
   });
 
+  it('editLogs writes every entry in one transaction, and a failure part-way writes none', () => {
+    const { store, repo, calls } = setup('2026-11-26T09:00:00');
+    const id = store.getState().createHabit(read30);
+    const a = store.getState().logEntry(id, 6);
+    const b = store.getState().logEntry(id, 9);
+    const edits = [
+      { logId: a.id, value: 12 },
+      { logId: b.id, value: 15 },
+    ];
+    const real = repo.updateLog.bind(repo);
+    let n = 0;
+    repo.updateLog = (logId, value) => {
+      if (++n === 2) throw new Error('disk full');
+      real(logId, value);
+    };
+    expect(() => store.getState().editLogs(id, edits)).toThrow('disk full');
+    const values = (list: { value: number }[]) => list.map((l) => l.value).sort();
+    expect(values(repo.loadAll()[0].logs)).toEqual([6, 9]);
+    expect(values(store.getState().bundles[id].logs)).toEqual([6, 9]);
+    repo.updateLog = real;
+    const before = calls();
+    store.getState().editLogs(id, edits);
+    expect(calls() - before).toBe(1);
+    expect(values(repo.loadAll()[0].logs)).toEqual([12, 15]);
+  });
+
   it('chooseLevelUp writes the decision and revision in one transaction', () => {
     const { store, clock, repo, calls } = setup('2026-10-01T09:00:00');
     const id = store.getState().createHabit(read30);

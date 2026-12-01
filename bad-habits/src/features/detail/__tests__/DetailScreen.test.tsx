@@ -217,7 +217,7 @@ describe('DetailScreen', () => {
     await fireEvent.press(screen.getByTestId('day-2026-11-26'));
     const [inline, inSheet] = screen.getAllByLabelText('Edit entry 6 min');
     await fireEvent.changeText(inSheet, '9');
-    await fireEvent(inSheet, 'blur');
+    await fireEvent.press(screen.getByText('Update'));
     expect(store.getState().bundles.read.logs.map((l) => l.value)).toEqual([9]);
     const synced = screen.getAllByLabelText('Edit entry 9 min')[0];
     expect(synced).toBe(inline);

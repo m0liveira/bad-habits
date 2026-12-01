@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
@@ -6,18 +6,42 @@ import { compareISO } from '@/domain/engine';
 import type { ISODate, LogEntry } from '@/domain/types';
 import { periodLogs } from '@/domain/yesNo';
 import { readLogAmount } from '@/features/logging/readAmount';
-import { amountLabel, formatISODate } from '@/lib/format';
+import { amountLabel, amountToEditText, formatISODate } from '@/lib/format';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { Button } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { useKeepInView } from '@/ui/useKeepInView';
-import { DayEntryRow } from './DayEntryRow';
+import { DayEntryField } from './DayEntryField';
+
+/** What the person has typed in this sheet; it belongs to one habit and day and is never saved by itself. */
+type Draft = {
+  key: string;
+  /** Typed text by entry id; an entry without one shows its stored value. */
+  texts: Record<string, string>;
+  errors: Record<string, string>;
+  /** The add field of a day without entries. */
+  add: string;
+  addError?: string;
+  saveError?: string;
+};
+
+const blank = (key: string): Draft => ({ key, texts: {}, errors: {}, add: '' });
+
+/** A direct child of the scroll content: reports its place to `useKeepInView` and forgets it on unmount. */
+function Slot(p: { id: string; keep: ReturnType<typeof useKeepInView>; children: ReactNode }) {
+  const { id } = p;
+  const { forgetRow } = p.keep;
+  useEffect(() => () => forgetRow(id), [forgetRow, id]);
+  return <View onLayout={p.keep.rowLayout(id)}>{p.children}</View>;
+}
 
 /**
- * One calendar day: its entries (edit or delete) and a way to add one for a past day. Deletes
- * are reported through `onDeleted` so the host can offer Undo after the sheet has closed.
+ * One calendar day. A day with entries shows each in a field and saves every change together
+ * with Update (nothing is written before all of them are valid); a day without entries has an
+ * add field. Deletes act at once and are reported through `onDeleted` so the host can offer Undo
+ * after the sheet has closed.
  */
 export function DaySheet(p: {
   habitId: string;
@@ -32,17 +56,24 @@ export function DaySheet(p: {
   const currency = useAppStore((s) => s.settings.currency);
   const keep = useKeepInView();
   const { reset } = keep;
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string | undefined>();
-  const entries = useMemo(() => (logs ?? []).filter((l) => l.date === p.date), [logs, p.date]);
   const { date } = p;
+  const key = date ? `${p.habitId}|${date}` : '';
+  const [stored, setDraft] = useState<Draft>(() => blank(key));
+  // Typing never outlives its habit and day: another key reads as an empty draft.
+  const draft = stored.key === key ? stored : blank(key);
+  const patch = (next: Partial<Draft>) =>
+    setDraft((prev) => ({ ...(prev.key === key ? prev : blank(key)), ...next }));
+  // True from the first Update press until the sheet closes; a validation error or a failed save lets go.
+  const saving = useRef(false);
+  const entries = useMemo(() => (logs ?? []).filter((l) => l.date === date), [logs, date]);
   // Keep the title while the sheet animates closed.
   const [shownDate, setShownDate] = useState(date);
   if (date && date !== shownDate) setShownDate(date);
-  // A closed sheet keeps no focus or scroll position for the next day it opens.
+  // A closed sheet keeps no focus, scroll position or press for the next day it opens.
   useEffect(() => {
+    saving.current = false;
     if (date === null) reset();
-  }, [date, reset]);
+  }, [key, date, reset]);
   if (!habit) return null;
   const measure = habit.measure;
   // A yes/no habit is done once per period: the sheet of any day in it shows and undoes that.
@@ -53,13 +84,18 @@ export function DaySheet(p: {
       : null;
 
   const close = () => {
-    setText('');
-    setError(undefined);
+    setDraft(blank(key));
     p.onClose();
   };
   const remove = (list: LogEntry[]) => {
     const removed = list.map((l) => store.getState().deleteLog(p.habitId, l.id));
     p.onDeleted(removed);
+  };
+  const removeEntry = (entry: LogEntry) => {
+    const { [entry.id]: _text, ...texts } = draft.texts;
+    const { [entry.id]: _error, ...errors } = draft.errors;
+    remove([entry]);
+    patch({ texts, errors });
   };
   // Closing puts the host's Undo in view, and keeps a double tap from marking the open day. The
   // second tap can still hold this render's `done`, whose logs are gone by then.
@@ -74,11 +110,10 @@ export function DaySheet(p: {
     if (!date) return;
     try {
       store.getState().logEntry(p.habitId, value, date);
-      setText('');
-      setError(undefined);
+      patch({ add: '', addError: undefined });
     } catch (e) {
       if (!(e instanceof RangeError)) throw e;
-      setError(t('day.cannotLog'));
+      patch({ addError: t('day.cannotLog') });
     }
   };
   // The second tap of a double tap can still hold the render from before the first one's mark.
@@ -87,10 +122,41 @@ export function DaySheet(p: {
     if (date && live && periodLogs(live.habit, live.logs, date).length > 0) return;
     add(1);
   };
-  const submit = () => {
-    const { value, error: message } = readLogAmount(text, measure, t);
-    if (value === undefined) setError(message);
+  const submitAdd = () => {
+    const { value, error: message } = readLogAmount(draft.add, measure, t);
+    if (value === undefined) patch({ addError: message });
     else add(value);
+  };
+  // Every typed field is read first: one that fails keeps all of them unsaved. Saving then writes
+  // the changed ones in one go, or says kindly that it could not and keeps the typing.
+  const update = () => {
+    if (saving.current || !date) return;
+    saving.current = true;
+    const live = store.getState().bundles[p.habitId]?.logs ?? [];
+    const errors: Record<string, string> = {};
+    const edits: { logId: string; value: number }[] = [];
+    for (const entry of live.filter((l) => l.date === date)) {
+      const typed = draft.texts[entry.id];
+      if (typed === undefined) continue;
+      const { value, error: message } = readLogAmount(typed, measure, t);
+      if (value === undefined) errors[entry.id] = message;
+      else if (value !== entry.value) edits.push({ logId: entry.id, value });
+    }
+    if (Object.keys(errors).length > 0) {
+      saving.current = false;
+      patch({ errors, saveError: undefined });
+      return;
+    }
+    if (edits.length > 0) {
+      try {
+        store.getState().editLogs(p.habitId, edits);
+      } catch {
+        saving.current = false;
+        patch({ errors: {}, saveError: t('day.cannotSave') });
+        return;
+      }
+    }
+    close();
   };
   const label = amountLabel(measure, currency, t);
 
@@ -118,21 +184,33 @@ export function DaySheet(p: {
       ) : null}
       {measure === 'check'
         ? null
-        : entries.map((entry) => (
-            <View key={entry.id} onLayout={keep.rowLayout(entry.id)}>
-              <DayEntryRow
+        : entries.map((entry, i) => (
+            <Slot key={entry.id} id={entry.id} keep={keep}>
+              <DayEntryField
                 entry={entry}
                 measure={measure}
                 currency={currency}
                 unit={habit.unit}
                 unitOne={habit.unitOne}
                 label={label}
+                text={draft.texts[entry.id] ?? amountToEditText(entry.value, measure)}
+                error={draft.errors[entry.id]}
+                position={i + 1}
+                total={entries.length}
                 input={BottomSheetTextInput}
-                onEdit={(value) => store.getState().editLog(p.habitId, entry.id, value)}
-                onDelete={() => remove([entry])}
+                onChangeText={(next) => {
+                  const { [entry.id]: _error, ...errors } = draft.errors;
+                  patch({
+                    texts: { ...draft.texts, [entry.id]: next },
+                    errors,
+                    saveError: undefined,
+                  });
+                }}
+                onDelete={() => removeEntry(entry)}
                 onFocusChange={(on) => (on ? keep.focusRow(entry.id) : keep.blur(entry.id))}
+                onSubmit={update}
               />
-            </View>
+            </Slot>
           ))}
       {measure === 'check' ? (
         <Button
@@ -140,29 +218,35 @@ export function DaySheet(p: {
           tone={done.length > 0 ? 'secondary' : 'primary'}
           onPress={done.length > 0 ? undoDone : markDone}
         />
-      ) : (
+      ) : entries.length === 0 ? (
         <>
           <TextField
             input={BottomSheetTextInput}
             label={label}
             onFocus={() => keep.focusEnd()}
             onBlur={() => keep.blur('end')}
-            value={text}
-            onChangeText={(next) => {
-              setText(next);
-              setError(undefined);
-            }}
-            error={error}
+            value={draft.add}
+            onChangeText={(next) => patch({ add: next, addError: undefined })}
+            error={draft.addError}
             keyboardType={measure === 'money' ? 'decimal-pad' : 'number-pad'}
             returnKeyType="done"
-            onSubmitEditing={submit}
+            onSubmitEditing={submitAdd}
           />
-          <Button label={t('day.addEntry')} onPress={submit} />
+          <Button label={t('day.addEntry')} onPress={submitAdd} />
+        </>
+      ) : (
+        <>
+          {draft.saveError ? (
+            <Text variant="caption" color="error" accessibilityLiveRegion="polite">
+              {draft.saveError}
+            </Text>
+          ) : null}
+          <Button label={t('day.update')} onPress={update} />
         </>
       )}
-      {measure === 'check' && error ? (
-        <Text variant="caption" color="error">
-          {error}
+      {measure === 'check' && draft.addError ? (
+        <Text variant="caption" color="error" accessibilityLiveRegion="polite">
+          {draft.addError}
         </Text>
       ) : null}
     </Sheet>

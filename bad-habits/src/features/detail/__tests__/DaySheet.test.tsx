@@ -60,25 +60,32 @@ describe('DaySheet', () => {
     );
     await openDay(store, '2026-11-10');
     const scroll = screen.getByTestId('sheet-scroll');
-    for (const n of [3, 4, 5, 6, 7]) {
-      expect(within(scroll).getByLabelText(`Delete entry ${n} min`)).toBeTruthy();
-    }
-    expect(within(scroll).getByLabelText(/^Minutes/)).toBeTruthy();
-    expect(within(scroll).getByRole('button', { name: 'Add entry' })).toBeTruthy();
+    [3, 4, 5, 6, 7].forEach((n, i) => {
+      expect(within(scroll).getByLabelText(`Delete entry ${n} min, ${i + 1} of 5`)).toBeTruthy();
+      expect(within(scroll).getByLabelText(`Edit entry ${n} min, ${i + 1} of 5`)).toBeTruthy();
+    });
+    expect(within(scroll).getByRole('button', { name: 'Update' })).toBeTruthy();
   });
 
   it('lists the entries of the tapped day under a formatted title', async () => {
     const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
     await openDay(store, '2026-11-10');
     expect(screen.getByText('Tuesday, November 10')).toBeTruthy();
-    expect(screen.getByLabelText('Delete entry 6 min')).toBeTruthy();
-    expect(screen.getByLabelText('Delete entry 9 min')).toBeTruthy();
+    expect(screen.getByLabelText('Delete entry 6 min, 1 of 2')).toBeTruthy();
+    expect(screen.getByLabelText('Delete entry 9 min, 2 of 2')).toBeTruthy();
+  });
+
+  it('a day with entries has no add field', async () => {
+    const store = storeWith({}, [makeLog('2026-11-10', 6)]);
+    await openDay(store, '2026-11-10');
+    expect(screen.queryByText('Add entry')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy();
   });
 
   it('deletes at once and restores from the Undo snackbar', async () => {
     const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
     await openDay(store, '2026-11-10');
-    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min, 1 of 2'));
     expect(logsOf(store)).toHaveLength(1);
     expect(screen.getByText('Entry deleted')).toBeTruthy();
     await fireEvent.press(screen.getByText('Undo'));
@@ -89,7 +96,7 @@ describe('DaySheet', () => {
   it('undoes several deletes made in a row with one press', async () => {
     const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
     await openDay(store, '2026-11-10');
-    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min, 1 of 2'));
     await fireEvent.press(screen.getByLabelText('Delete entry 9 min'));
     expect(logsOf(store)).toHaveLength(0);
     expect(screen.getByText('2 entries deleted')).toBeTruthy();
@@ -114,7 +121,7 @@ describe('DaySheet', () => {
     await openDay(store, '2026-11-10');
     const field = screen.getByDisplayValue('6');
     await fireEvent.changeText(field, next);
-    await fireEvent(field, 'blur');
+    await fireEvent.press(screen.getByText('Update'));
     expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
     expect(logsOf(store)[0].value).toBe(6);
   });
@@ -137,8 +144,215 @@ describe('DaySheet', () => {
     expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
     expect(logsOf(store)[0].value).toBe(6);
     await fireEvent.changeText(field, '12');
-    await fireEvent(field, 'blur');
+    await fireEvent(field, 'submitEditing');
     expect(logsOf(store)[0].value).toBe(12);
+  });
+
+  describe('Update', () => {
+    const two = () => storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-10', 9)]);
+    const values = (store: StoreApi<AppState>) => logsOf(store).map((l) => l.value);
+
+    it('Update saves every changed entry and closes', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      await fireEvent.changeText(screen.getByDisplayValue('9'), '15');
+      expect(values(store)).toEqual([6, 9]);
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([12, 15]);
+      expect(screen.queryByTestId('sheet')).toBeNull();
+    });
+
+    it('blur never saves', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      const field = screen.getByDisplayValue('6');
+      await fireEvent.changeText(field, '12');
+      await fireEvent(field, 'blur');
+      expect(values(store)).toEqual([6, 9]);
+    });
+
+    it('an unchanged Update closes and writes nothing', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      const editLogs = jest.spyOn(store.getState(), 'editLogs');
+      const editLog = jest.spyOn(store.getState(), 'editLog');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(editLogs).not.toHaveBeenCalled();
+      expect(editLog).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('sheet')).toBeNull();
+    });
+
+    it('judges unchanged by value, not text', async () => {
+      const store = storeWith({ measure: 'money' }, [makeLog('2026-11-10', 1250)]);
+      await openDay(store, '2026-11-10');
+      const editLogs = jest.spyOn(store.getState(), 'editLogs');
+      await fireEvent.changeText(screen.getByDisplayValue('12.50'), '12.5');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(editLogs).not.toHaveBeenCalled();
+      expect(values(store)).toEqual([1250]);
+      expect(screen.queryByTestId('sheet')).toBeNull();
+    });
+
+    it('only the changed entry is written', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      const editLogs = jest.spyOn(store.getState(), 'editLogs');
+      await fireEvent.changeText(screen.getByDisplayValue('9'), '15');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(editLogs).toHaveBeenCalledTimes(1);
+      expect(editLogs.mock.calls[0][1]).toEqual([{ logId: logsOf(store)[1].id, value: 15 }]);
+      expect(values(store)).toEqual([6, 15]);
+    });
+
+    it('one invalid field saves nothing and says why', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      await fireEvent.changeText(screen.getByDisplayValue('9'), 'abc');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([6, 9]);
+      expect(screen.getByText('Enter an amount above zero.')).toBeTruthy();
+      expect(screen.getByDisplayValue('12')).toBeTruthy();
+      expect(screen.getByTestId('sheet')).toBeTruthy();
+      // The message is the field's hint too, so TalkBack reads it with the field.
+      expect(screen.getByLabelText('Edit entry 9 min, 2 of 2').props.accessibilityHint).toBe(
+        'Enter an amount above zero.',
+      );
+      expect(screen.getByLabelText('Edit entry 6 min, 1 of 2').props.accessibilityHint).not.toBe(
+        'Enter an amount above zero.',
+      );
+    });
+
+    it('can save again after an invalid press is fixed', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      const field = screen.getByDisplayValue('9');
+      await fireEvent.changeText(field, '0');
+      await fireEvent.press(screen.getByText('Update'));
+      await fireEvent.changeText(field, '11');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([6, 11]);
+    });
+
+    it('the cap is refused with its message', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '1441');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(screen.getByText(/more than one entry can hold/)).toBeTruthy();
+      expect(values(store)).toEqual([6, 9]);
+    });
+
+    it('money in cents', async () => {
+      const store = storeWith({ measure: 'money' }, [makeLog('2026-11-10', 500)]);
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('5'), '12.50');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([1250]);
+    });
+
+    it('closing without Update discards the typing', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      await fireEvent.press(screen.getByTestId('sheet-user-dismiss'));
+      expect(screen.queryByTestId('sheet')).toBeNull();
+      await fireEvent.press(screen.getByTestId('day-2026-11-10'));
+      expect(screen.getByDisplayValue('6')).toBeTruthy();
+      expect(screen.queryByDisplayValue('12')).toBeNull();
+      expect(values(store)).toEqual([6, 9]);
+    });
+
+    it('typing for one day never shows on another', async () => {
+      const store = storeWith({}, [makeLog('2026-11-10', 6), makeLog('2026-11-11', 8)]);
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      await fireEvent.press(screen.getByTestId('sheet-user-dismiss'));
+      await fireEvent.press(screen.getByTestId('day-2026-11-11'));
+      expect(screen.getByDisplayValue('8')).toBeTruthy();
+      expect(screen.queryByDisplayValue('12')).toBeNull();
+    });
+
+    it('deleting one entry keeps the other’s typing, and Undo still works', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('9'), '20');
+      await fireEvent.press(screen.getByLabelText('Delete entry 6 min, 1 of 2'));
+      expect(screen.getByDisplayValue('20')).toBeTruthy();
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Undo'));
+      expect(values(store)).toHaveLength(2);
+    });
+
+    it('deleting the last entry shows the add field', async () => {
+      const store = storeWith({}, [makeLog('2026-11-10', 6)]);
+      await openDay(store, '2026-11-10');
+      await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+      expect(screen.getByText('Add entry')).toBeTruthy();
+      expect(screen.queryByText('Update')).toBeNull();
+    });
+
+    it('an entry deleted elsewhere is skipped', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      await fireEvent.changeText(screen.getByDisplayValue('9'), '15');
+      const gone = logsOf(store)[0].id;
+      await act(async () => {
+        store.getState().deleteLog('read', gone);
+      });
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([15]);
+      expect(screen.queryByTestId('sheet')).toBeNull();
+    });
+
+    it('a double press saves once', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      const editLogs = jest.spyOn(store.getState(), 'editLogs');
+      await doublePress('Update');
+      expect(editLogs).toHaveBeenCalledTimes(1);
+      expect(values(store)).toEqual([12, 9]);
+    });
+
+    it('a failed save says so kindly, keeps the typing and can be retried', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      jest.spyOn(store.getState(), 'editLogs').mockImplementationOnce(() => {
+        throw new Error('disk');
+      });
+      await fireEvent.press(screen.getByText('Update'));
+      expect(screen.getByText(/couldn’t save/)).toBeTruthy();
+      expect(screen.getByDisplayValue('12')).toBeTruthy();
+      expect(screen.getByTestId('sheet')).toBeTruthy();
+      expect(values(store)).toEqual([6, 9]);
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([12, 9]);
+      expect(screen.queryByTestId('sheet')).toBeNull();
+    });
+
+    it('works again after the sheet closes and reopens', async () => {
+      const store = two();
+      await openDay(store, '2026-11-10');
+      await fireEvent.changeText(screen.getByDisplayValue('6'), '12');
+      await fireEvent.press(screen.getByText('Update'));
+      await fireEvent.press(screen.getByTestId('day-2026-11-10'));
+      await fireEvent.changeText(screen.getByDisplayValue('12'), '13');
+      await fireEvent.press(screen.getByText('Update'));
+      expect(values(store)).toEqual([13, 9]);
+    });
+
+    it('a day without entries adds one as before', async () => {
+      const store = storeWith({});
+      await openDay(store, '2026-11-10');
+      expect(screen.queryByText('Update')).toBeNull();
+      await fireEvent.changeText(screen.getByLabelText('Minutes', { exact: false }), '7');
+      await fireEvent.press(screen.getByText('Add entry'));
+      expect(values(store)).toEqual([7]);
+    });
   });
 
   it('backfills an empty past day, turning it into a hit', async () => {
