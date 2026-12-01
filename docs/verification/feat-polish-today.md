@@ -52,7 +52,7 @@ Use a test count habit (e.g. Push-ups, daily, final goal 50), not a real one, an
 
 ## Undo
 
-Use a test yes/no habit, not a real one, and delete it afterwards.
+Use test habits (a yes/no and a count one), not real ones, and delete them afterwards.
 
 - [ ] Undo then mark again
   - **How:** on Home mark the habit, tap again to undo it and, while **Entry deleted** shows, tap once more to mark it. The notice leaves at once and the habit stays done. Same with the **Today** box on Detail.
