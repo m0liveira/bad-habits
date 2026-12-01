@@ -6,15 +6,16 @@ import { Text } from './Text';
 
 /**
  * A value that can't be changed here: a lock, the value and an explanation, instead of a control
- * that looks disabled. TalkBack reads it as one item.
+ * that looks disabled. `note` replaces the usual explanation. TalkBack reads it as one item.
  */
-export function ReadOnlyValue(p: { label: string; value: string }) {
+export function ReadOnlyValue(p: { label: string; value: string; note?: string }) {
   const { t } = useTranslation();
   const { colors, radius, size, space } = useTheme();
+  const note = p.note ?? t('form.readOnly');
   return (
     <View
       accessible
-      accessibilityLabel={`${p.label}: ${p.value}. ${t('form.readOnly')}`}
+      accessibilityLabel={`${p.label}: ${p.value}. ${note}`}
       style={{
         backgroundColor: colors.surfaceSunken,
         borderRadius: radius.sm,
@@ -29,7 +30,7 @@ export function ReadOnlyValue(p: { label: string; value: string }) {
         <Text style={{ flexShrink: 1 }}>{p.value}</Text>
       </View>
       <Text variant="caption" color="inkMuted">
-        {t('form.readOnly')}
+        {note}
       </Text>
     </View>
   );

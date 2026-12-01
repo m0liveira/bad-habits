@@ -450,13 +450,18 @@ describe('HabitFormScreen', () => {
     it('restart locks the name and the kind, measure and period', async () => {
       await openRestart(completedStore());
       expect(
-        screen.getByLabelText('Name: Read. To change this, create a new habit.'),
+        screen.getByLabelText('Name: Read. You can rename it later in Edit.'),
       ).toBeOnTheScreen();
+      expect(screen.getByText('You can rename it later in Edit.')).toBeOnTheScreen();
       expect(screen.getByText('Read')).toBeOnTheScreen();
       // No input: nothing on the screen can change the name.
       expect(screen.queryByPlaceholderText('e.g. Reading, Drinking')).toBeNull();
       expect(screen.queryByDisplayValue('Read')).toBeNull();
-      expect(screen.getAllByText('To change this, create a new habit.')).toHaveLength(4);
+      // Kind, measure and period keep theirs.
+      expect(screen.getAllByText('To change this, create a new habit.')).toHaveLength(3);
+      expect(
+        screen.getByLabelText('Kind: Build up. To change this, create a new habit.'),
+      ).toBeOnTheScreen();
       expect(screen.queryByLabelText('Build up')).toBeNull();
       expect(screen.queryByLabelText('Minutes')).toBeNull();
       expect(screen.queryByLabelText('Day')).toBeNull();

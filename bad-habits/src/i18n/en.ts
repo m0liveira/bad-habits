@@ -174,6 +174,7 @@ export const en = {
     editTitle: 'Edit habit',
     restartTitle: 'Restart habit',
     readOnly: 'To change this, create a new habit.',
+    nameReadOnly: 'You can rename it later in Edit.',
     intention: 'I will {{action}} at {{time}}{{whenWhere}}.',
     save: 'Save',
     cancel: 'Cancel',

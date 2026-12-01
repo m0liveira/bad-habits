@@ -7,7 +7,6 @@ import { periodLogs } from '@/domain/yesNo';
 import { quickLogPlan } from '@/features/home/homeModel';
 import { selectHabitState } from '@/state/selectors';
 import { useAppStore, useStoreApi, type AppState } from '@/state/store';
-import { Snackbar } from '@/ui/Snackbar';
 import { AmountSheet } from './AmountSheet';
 
 /** Where a list screen shows the amount sheet and notices, so cards don't each mount their own. */
@@ -44,38 +43,35 @@ export function recordLog(
   return [t('moments.slip'), habit.why].filter(Boolean).join(' ');
 }
 
-let noticeSeq = 0;
+/** What a screen without a `LogHost` passes instead. */
+interface OwnSheetOptions {
+  amountOpenInitially?: boolean;
+  onNotice(message: string): void;
+  onDeleted?(entries: LogEntry[]): void;
+}
 
 /**
  * Logging for one habit: `quickLog` applies the habit's one-tap rule and `openAmount` asks for an
  * amount. With a `host` (a list screen) the sheet and notices live there and `sheet` is null.
  * Without one (e.g. a detail screen) the hook owns the sheet and the caller renders `sheet`; that
  * screen hears about undone entries through `opts.onDeleted` and shows the messages it gets through
- * `opts.onNotice` in its one snackbar. Without `onNotice`, `sheet` brings its own snackbar.
+ * `opts.onNotice` in its one snackbar.
  */
 export function useLogAction(
   habitId: string,
-  host?: LogHost,
-  opts: {
-    amountOpenInitially?: boolean;
-    onNotice?(message: string): void;
-    onDeleted?(entries: LogEntry[]): void;
-  } = {},
+  ...[host, opts]: [host: LogHost, opts?: undefined] | [host: undefined, opts: OwnSheetOptions]
 ): { quickLog(): void; logCount(value: number): void; openAmount(): void; sheet: ReactNode } {
   const { t } = useTranslation();
   const store = useStoreApi();
   const currency = useAppStore((s) => s.settings.currency);
   const measure = useAppStore((s) => s.bundles[habitId]?.habit.measure ?? 'count');
-  const [amountOpen, setAmountOpen] = useState(opts.amountOpenInitially ?? false);
-  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const [amountOpen, setAmountOpen] = useState(opts?.amountOpenInitially ?? false);
 
   const onNotice = host ? host.onNotice : opts.onNotice;
   const record = useCallback(
     (value: number) => {
       const message = recordLog(store, habitId, value, t);
-      if (message === null) return;
-      if (onNotice) onNotice(message);
-      else setNotice({ id: ++noticeSeq, message });
+      if (message !== null) onNotice(message);
     },
     [store, habitId, t, onNotice],
   );
@@ -114,26 +110,16 @@ export function useLogAction(
   );
 
   const sheet = host ? null : (
-    <>
-      <AmountSheet
-        open={amountOpen}
-        measure={measure}
-        currency={currency}
-        onSubmit={(value) => {
-          setAmountOpen(false);
-          record(value);
-        }}
-        onClose={() => setAmountOpen(false)}
-      />
-      {onNotice ? null : (
-        <Snackbar
-          key={notice?.id}
-          message={notice?.message ?? ''}
-          visible={notice !== null}
-          onHide={() => setNotice(null)}
-        />
-      )}
-    </>
+    <AmountSheet
+      open={amountOpen}
+      measure={measure}
+      currency={currency}
+      onSubmit={(value) => {
+        setAmountOpen(false);
+        record(value);
+      }}
+      onClose={() => setAmountOpen(false)}
+    />
   );
 
   return { quickLog, logCount, openAmount, sheet };

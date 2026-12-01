@@ -162,7 +162,11 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
             />
             {restarting ? (
               <Field label={t('form.name')}>
-                <ReadOnlyValue label={t('form.name')} value={draft.name} />
+                <ReadOnlyValue
+                  label={t('form.name')}
+                  value={draft.name}
+                  note={t('form.nameReadOnly')}
+                />
               </Field>
             ) : (
               <TextField

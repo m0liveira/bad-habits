@@ -47,7 +47,10 @@ function makeHost() {
 describe('useLogAction.logCount', () => {
   it('logs nothing, and does not throw, for a habit that was deleted', async () => {
     const { addLog, store, wrapper } = setup();
-    const { result } = await renderHook(() => useLogAction('pushups'), { wrapper });
+    const onNotice = jest.fn();
+    const { result } = await renderHook(() => useLogAction('pushups', undefined, { onNotice }), {
+      wrapper,
+    });
     await act(async () => store.getState().deleteHabit('pushups'));
     expect(store.getState().bundles.pushups).toBeUndefined();
 
@@ -55,6 +58,7 @@ describe('useLogAction.logCount', () => {
       expect(() => result.current.logCount(3)).not.toThrow();
     });
     expect(addLog).not.toHaveBeenCalled();
+    expect(onNotice).not.toHaveBeenCalled();
     expect(store.getState().bundles.pushups).toBeUndefined();
   });
 });
@@ -118,7 +122,7 @@ describe("useLogAction with a log that isn't allowed", () => {
 });
 
 describe('useLogAction without a host', () => {
-  function Screen(p: { onNotice?(message: string): void }) {
+  function Screen(p: { onNotice(message: string): void }) {
     const { quickLog, sheet } = useLogAction('pushups', undefined, { onNotice: p.onNotice });
     return (
       <>
@@ -129,18 +133,9 @@ describe('useLogAction without a host', () => {
       </>
     );
   }
-  const cutDown = { kind: 'cut_down', why: 'More energy' } as const;
 
-  it('keeps its own snackbar when the screen passes no onNotice', async () => {
-    const { store } = setup(cutDown);
-    await renderWithProviders(<Screen />, { store });
-    await fireEvent.press(screen.getByText('Log'));
-    expect(screen.getByText(SLIP)).toBeTruthy();
-    expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
-  });
-
-  it('hands the message to the screen that passes onNotice and shows none itself', async () => {
-    const { store } = setup(cutDown);
+  it('hands the message to the screen and shows none itself', async () => {
+    const { store } = setup({ kind: 'cut_down', why: 'More energy' });
     const onNotice = jest.fn();
     await renderWithProviders(<Screen onNotice={onNotice} />, { store });
     await fireEvent.press(screen.getByText('Log'));

@@ -13,13 +13,17 @@ Use test habits for these, not your real ones. In **Settings → Developer galle
 - [ ] The restart form
   - **How:** Completed → **Restart** on the seeded habit. The title reads **Restart habit**. The goal and the other fields are filled in with what the habit ended with.
 - [ ] The name is locked
-  - **How:** in the same form, **Name** shows a lock and **To change this, create a new habit.**, like Kind, Measure and Every, and tapping it opens no keyboard. With TalkBack it reads **Name: Seed: just finished. To change this, create a new habit.** Icon, Why, Identity and the reminder can still be changed.
+  - **How:** in the same form, **Name** shows a lock and **You can rename it later in Edit.**, and tapping it opens no keyboard. Kind, Measure and Every show a lock and **To change this, create a new habit.** With TalkBack the name reads **Name: Seed: just finished. You can rename it later in Edit.** Icon, Why, Identity and the reminder can still be changed.
 - [ ] A long name fits
   - **How:** at 130% and the largest font size, restart a test habit with a name of about 40 characters. The name wraps next to the lock and nothing is cut off.
 - [ ] Cancel changes nothing
   - **How:** change the goal and tap **Cancel**. The habit is still in Completed with its journey line.
 - [ ] Restart with the same goal
   - **How:** **Restart** → **Save**. Today opens with the habit back, also when its group was closed. It starts at the first level again (6 min), with no finish screen or banner.
+- [ ] Back right after saving a restart
+  - **How:** restart a test habit, **Save**, and on Today press the phone's Back (the gesture or the button) at once. It leaves the app or stays on Today. It never shows the old form, or a page that still has the habit as completed.
+- [ ] A weekly or monthly habit is on its own tab
+  - **How:** complete a weekly (or monthly) test habit and restart it. After **Save**, look for it on the **Weekly** (or **Monthly**) tab of Today: it is there, also when its group was closed. Note whether Today opens on **Daily** instead of the habit's tab.
 - [ ] Gone from Completed
   - **How:** open Completed: the habit is no longer there, and there is only one habit with that name in the app.
 - [ ] History, best streak and calendar are kept
@@ -49,6 +53,8 @@ Use test habits for these. Seed with **Settings → Developer gallery → Seed l
   - **How:** the cards sit under year headings, newest year first, newest card first inside. Each heading says its count, for example **2026** and **1 habit**.
 - [ ] Years close, open and are remembered
   - **How:** tap a year: its cards hide and the chevron turns. Tap again: they come back. Close one, switch to the other tab and back, then reload the app: it stays closed. The Archived tab keeps its own closed years. Closing every year leaves all the headings visible. Today's groups still close and open as before.
+- [ ] A habit just completed or archived is in an open year
+  - **How:** on the **Completed** and the **Archived** tab, close this year (each needs a habit in it). Complete one test habit: on **Completed** this year is open and shows its card, and on **Archived** it is still closed. Archive another one: now this year on **Archived** is open too. A closed group on Today, and any earlier year, stays closed. Reload the app: it is still so.
 - [ ] Large font and a small screen
   - **How:** at 130% font and the largest size (or a narrow screen), the Restart/Restore button never covers the name or the journey line, and the name slides to show its end.
 - [ ] TalkBack

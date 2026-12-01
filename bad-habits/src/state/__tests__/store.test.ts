@@ -278,6 +278,47 @@ describe('app store', () => {
       expect(() => store.getState().restore(id)).toThrow('disk full');
       expect(store.getState().closedGroups).toEqual(['day:build_up']);
     });
+
+    describe.each([
+      ['complete', 'completed', 'finished', 'archived'],
+      ['archive', 'archived', 'archived', 'finished'],
+    ] as const)('%s', (action, status, tab, otherTab) => {
+      const year = yearGroupKey(tab, 2026);
+
+      it('opens its year on the shelf and leaves every other group closed', () => {
+        const { repo, store } = setup();
+        const id = store.getState().createHabit(read30);
+        const others = ['day:build_up', yearGroupKey(otherTab, 2026), yearGroupKey(tab, 2025)];
+        [year, ...others].forEach((key) => store.getState().toggleGroup(key));
+        store.getState()[action](id);
+        expect(store.getState().closedGroups).toEqual(others);
+        expect(repo.getSetting('home.closedGroups')).toEqual(others);
+      });
+
+      it('is kept and its year opens even when remembering the year fails', () => {
+        const { repo, store } = setup();
+        const id = store.getState().createHabit(read30);
+        store.getState().toggleGroup(year);
+        failingGroupsWrite(repo);
+        store.getState()[action](id);
+        const bundle = store.getState().bundles[id];
+        expect(bundle.habit.status).toBe(status);
+        expect(bundle.decisions.map((d) => d.type)).toEqual([status]);
+        expect(repo.loadAll()).toEqual([bundle]);
+        expect(store.getState().closedGroups).toEqual([]);
+      });
+
+      it('leaves its year closed when it fails', () => {
+        const { repo, store } = setup();
+        const id = store.getState().createHabit(read30);
+        store.getState().toggleGroup(year);
+        repo.updateHabitMeta = () => {
+          throw new Error('disk full');
+        };
+        expect(() => store.getState()[action](id)).toThrow('disk full');
+        expect(store.getState().closedGroups).toEqual([year]);
+      });
+    });
   });
 
   it('archives and restores', () => {

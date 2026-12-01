@@ -28,7 +28,7 @@ import type { BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
-import { CLOSED_GROUPS_KEY, groupKey } from './homeGroups';
+import { CLOSED_GROUPS_KEY, groupKey, yearGroupKey } from './homeGroups';
 import { ackKey, type Acknowledgement } from './acknowledgements';
 import { selectHabitState } from './selectors';
 
@@ -219,9 +219,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       }
     };
 
-    /** Opens the habit's group on Home if it is closed. Call it after the habit write succeeded. */
-    const reopenGroupOf = (habit: Habit): void => {
-      const key = groupKey(habit.period, habit.kind);
+    /** Opens a group if it is closed. Call it after the habit write succeeded. */
+    const reopenGroup = (key: string): void => {
       const closed = get().closedGroups;
       if (!closed.includes(key)) return;
       const next = closed.filter((k) => k !== key);
@@ -233,6 +232,13 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         // save (a retry would duplicate it). At worst the group is closed again at the next launch.
       }
     };
+
+    /** Opens the habit's group on Home. */
+    const reopenGroupOf = (habit: Habit): void => reopenGroup(groupKey(habit.period, habit.kind));
+
+    /** Opens the year on the Completed shelf that a habit put there today lands in. */
+    const reopenShelfYear = (tab: 'finished' | 'archived'): void =>
+      reopenGroup(yearGroupKey(tab, Number(get().today.slice(0, 4))));
 
     return {
       ready: false,
@@ -453,8 +459,14 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         putBundle({ ...bundle, decisions: [...bundle.decisions, decision] });
       },
 
-      complete: (habitId) => setStatus(habitId, 'completed', 'completed'),
-      archive: (habitId) => setStatus(habitId, 'archived', 'archived'),
+      complete(habitId) {
+        setStatus(habitId, 'completed', 'completed');
+        reopenShelfYear('finished');
+      },
+      archive(habitId) {
+        setStatus(habitId, 'archived', 'archived');
+        reopenShelfYear('archived');
+      },
       restore(habitId) {
         setStatus(habitId, 'active', 'restored');
         reopenGroupOf(bundleOf(habitId).habit);
