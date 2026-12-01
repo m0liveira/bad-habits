@@ -9,7 +9,7 @@ import { Touchable } from '@/ui/Touchable';
 
 /**
  * A kind heading on Home that opens and closes its group. Looks like `SectionHeader`, with a
- * chevron before the trailing text that points down when open and right when closed.
+ * chevron beside the title that points down when open and right when closed.
  */
 export function GroupHeader(p: {
   title: string;
@@ -40,19 +40,22 @@ export function GroupHeader(p: {
         justifyContent: 'space-between',
       }}
     >
-      <Text variant="overline" color="inkMuted">
-        {p.title}
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Animated.View style={chevronStyle}>
+      <View
+        testID="group-title"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 }}
+      >
+        <Text variant="overline" color="inkMuted" style={{ flexShrink: 1 }}>
+          {p.title}
+        </Text>
+        <Animated.View testID="group-chevron" style={chevronStyle}>
           <ChevronDown size={size.icon} strokeWidth={1.75} color={colors.inkMuted} />
         </Animated.View>
-        {p.trailing ? (
-          <Text variant="overline" color="inkMuted">
-            {p.trailing}
-          </Text>
-        ) : null}
       </View>
+      {p.trailing ? (
+        <Text variant="overline" color="inkMuted">
+          {p.trailing}
+        </Text>
+      ) : null}
     </Touchable>
   );
 }

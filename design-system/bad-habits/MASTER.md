@@ -123,7 +123,7 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dia
 - Row 3: `caption`. Left, in `ink`: done / goal with the unit ("10 / 6 min"). Right, in `inkMuted`: what is left in the period ("8 left today").
 - No *why* on home cards.
 
-**Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level). On Home the heading is a button that closes and opens its group: a chevron before the count points down when open and right when closed (instant with reduced motion), the target is 48dp, and a closed Cut down group says how many it holds ("2 habits"). The gap between groups stays `2xl` open or closed.
+**Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level). On Home the heading is a button that closes and opens its group: a chevron right after the title points down when open and right when closed (instant with reduced motion), the target is 48dp, and a closed Cut down group says how many it holds ("2 habits"). The gap between groups stays `2xl` open or closed.
 
 **Segmented tabs** (`SegmentedTabs`): the segmented control used as tabs, on `surfaceSunken`. Home uses Daily / Weekly / Monthly; Completed uses Completed / Archived.
 
