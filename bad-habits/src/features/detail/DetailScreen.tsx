@@ -11,6 +11,7 @@ import type { ISODate, LogEntry } from '@/domain/types';
 import {
   deletedEntries,
   holdDeleted,
+  restorable,
   restoreEntries,
   type DeletedEntry,
 } from '@/features/logging/restoreEntries';
@@ -54,6 +55,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   const logs = useAppStore((s) => s.bundles[p.habitId]?.logs);
   const revisions = useAppStore((s) => s.bundles[p.habitId]?.revisions);
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
+  const bundles = useAppStore((s) => s.bundles);
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
   const store = useStoreApi();
@@ -61,6 +63,12 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
   const [sharing, setSharing] = useState(false);
   // Lives here, not in the sheet, so Undo survives the sheet closing.
   const [deleted, setDeleted] = useState<{ id: number; entries: DeletedEntry[] } | null>(null);
+  // What Undo can no longer put back is let go of for good, so it never returns with a later change.
+  if (deleted) {
+    const left = restorable(bundles, deleted.entries);
+    if (left.length === 0) setDeleted(null);
+    else if (left.length < deleted.entries.length) setDeleted({ ...deleted, entries: left });
+  }
   const onDeleted = (entries: LogEntry[]) => {
     const next = deletedEntries(store, entries);
     setDeleted((d) => ({

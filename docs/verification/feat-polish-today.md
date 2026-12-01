@@ -48,6 +48,19 @@ Use a test count habit (e.g. Push-ups, daily, final goal 50), not a real one, an
 - [ ] TalkBack
   - **How:** turn TalkBack on, focus a count card's **+** and open its actions: **Add an amount for Push-ups** opens the amount sheet. Double-tap still logs 1.
 
+## Undo
+
+Use a test yes/no habit, not a real one, and delete it afterwards.
+
+- [ ] Undo then mark again
+  - **How:** on Home mark the habit, tap again to undo it and, while **Entry deleted** shows, tap once more to mark it. The notice leaves at once and the habit stays done. Same with the **Today** box on Detail.
+- [ ] Undo still works otherwise
+  - **How:** mark, tap again and press **Undo**: the mark is back. On Detail delete two entries of a minutes habit and add a new one: **2 entries deleted** stays and **Undo** brings both back.
+- [ ] The notice leaves by itself
+  - **How:** undo a mark and wait: the notice leaves after about 5 seconds and the habit stays not done.
+- [ ] Fast double tap on Mark done logs once
+  - **How:** on Detail tap a past day in the calendar and double tap **Mark done** as fast as you can. There are never two marks: usually the sheet stays open with **Undo done**; a slower second tap undoes the mark, as before, and closes the sheet.
+
 ## Groups
 
 Use test habits, not your real ones.

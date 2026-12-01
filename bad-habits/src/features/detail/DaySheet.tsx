@@ -81,6 +81,12 @@ export function DaySheet(p: {
       setError(t('day.cannotLog'));
     }
   };
+  // The second tap of a double tap can still hold the render from before the first one's mark.
+  const markDone = () => {
+    const live = store.getState().bundles[p.habitId];
+    if (date && live && periodLogs(live.habit, live.logs, date).length > 0) return;
+    add(1);
+  };
   const submit = () => {
     const { value, error: message } = readLogAmount(text, measure, t);
     if (value === undefined) setError(message);
@@ -132,7 +138,7 @@ export function DaySheet(p: {
         <Button
           label={done.length > 0 ? t('day.undoDone') : t('day.markDone')}
           tone={done.length > 0 ? 'secondary' : 'primary'}
-          onPress={() => (done.length > 0 ? undoDone() : add(1))}
+          onPress={done.length > 0 ? undoDone : markDone}
         />
       ) : (
         <>

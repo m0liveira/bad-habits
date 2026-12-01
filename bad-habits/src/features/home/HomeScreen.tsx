@@ -9,6 +9,7 @@ import { AmountSheet } from '@/features/logging/AmountSheet';
 import { LevelUpSheet, usePendingLevelUpId } from '@/features/moments/LevelUpSheet';
 import {
   deletedEntries,
+  restorable,
   restoreEntries,
   type DeletedEntry,
 } from '@/features/logging/restoreEntries';
@@ -94,6 +95,12 @@ export function HomeScreen() {
     [showNotice, store],
   );
   const deleted = notice && 'deleted' in notice ? notice.deleted : null;
+  // What Undo can no longer put back is let go of for good, so it never returns with a later change.
+  if (notice && deleted) {
+    const left = restorable(bundles, deleted);
+    if (left.length === 0) setNotice(null);
+    else if (left.length < deleted.length) setNotice({ id: notice.id, deleted: left });
+  }
 
   const allIds = useMemo(() => PERIODS.flatMap((x) => ids[x]), [ids]);
   const { kinds, met } = useMemo(

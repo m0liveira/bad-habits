@@ -646,27 +646,74 @@ describe('HomeScreen', () => {
       expect(screen.queryByText('Entry deleted')).toBeNull();
     });
 
-    it('Undo after marking again adds no second log', async () => {
+    it('the Undo notice goes away once the habit is marked again', async () => {
       const store = checkStore();
       await renderWithProviders(<HomeScreen />, { store });
       await tap();
       await tap();
+      expect(screen.getByText('Undo')).toBeTruthy();
       await tap();
-      const again = logsOf(store);
-      expect(again).toHaveLength(1);
-      await fireEvent.press(screen.getByText('Undo'));
-      expect(logsOf(store)).toEqual(again);
+      expect(logsOf(store)).toHaveLength(1);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
     });
 
-    it('Undo after the habit was deleted does nothing', async () => {
+    it('the Undo notice goes away once its habit is deleted', async () => {
       const store = checkStore();
       await renderWithProviders(<HomeScreen />, { store });
       await tap();
       await tap();
       await act(async () => store.getState().deleteHabit('floss'));
-      await fireEvent.press(screen.getByText('Undo'));
       expect(store.getState().bundles).toEqual({});
       expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('a notice that left stays away when the new mark is removed elsewhere', async () => {
+      const store = checkStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await tap();
+      await tap();
+      await tap();
+      const [again] = logsOf(store);
+      await act(async () => {
+        store.getState().deleteLog('floss', again.id);
+      });
+      expect(logsOf(store)).toEqual([]);
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    });
+
+    it('a plain notice stays when another habit is logged or deleted', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByLabelText(/^Log 1 for Drinks/));
+      const note = /^Logged\. A slip is just information/;
+      expect(screen.getByText(note)).toBeTruthy();
+      await act(async () => {
+        store.getState().logEntry('read', 5);
+      });
+      expect(screen.getByText(note)).toBeTruthy();
+      await act(async () => store.getState().deleteHabit('drinks'));
+      expect(screen.getByText(note)).toBeTruthy();
+      expect(screen.queryByText('Undo')).toBeNull();
+    });
+
+    it('a new undo after a notice left keeps its own 5 seconds', async () => {
+      jest.useFakeTimers();
+      try {
+        const store = checkStore();
+        await renderWithProviders(<HomeScreen />, { store });
+        await tap();
+        await tap();
+        await act(async () => jest.advanceTimersByTime(3000));
+        await tap();
+        expect(screen.queryByTestId('snackbar')).toBeNull();
+        await tap();
+        await act(async () => jest.advanceTimersByTime(4900));
+        expect(screen.getByText('Entry deleted')).toBeTruthy();
+        await act(async () => jest.advanceTimersByTime(100));
+        expect(screen.queryByTestId('snackbar')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

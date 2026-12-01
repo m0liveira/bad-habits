@@ -266,13 +266,115 @@ describe('DetailScreen', () => {
     expect(store.getState().bundles.read.logs).toHaveLength(1);
   });
 
-  it('Undo after marking again adds no second log', async () => {
+  it('the Undo notice goes away once the habit is marked again', async () => {
     const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision);
     await renderWithProviders(<DetailScreen habitId="read" />, { store });
-    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('detail-log'));
-    const again = store.getState().bundles.read.logs;
+    for (let i = 0; i < 2; i++) await fireEvent.press(screen.getByTestId('detail-log'));
+    expect(screen.getByText('Undo')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('detail-log'));
+    const [again] = store.getState().bundles.read.logs;
+    expect(again).toBeTruthy();
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+    // Nor does it come back when the new mark is removed by another path.
+    await act(async () => {
+      store.getState().deleteLog('read', again.id);
+    });
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('the notice counts only what it can restore', async () => {
+    const logs = [makeLog('2026-11-26', 1, 'read'), makeLog('2026-11-26', 1, 'read')];
+    const store = storeWith(
+      { measure: 'check', kind: 'fixed' },
+      { ...checkRevision, target: 3 },
+      logs,
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getAllByLabelText('Delete entry done')[0]);
+    let mark: LogEntry | undefined;
+    await act(async () => {
+      mark = store.getState().logEntry('read', 1);
+    });
+    // The rows are in the order the entries were made.
+    const row = [...store.getState().bundles.read.logs]
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .findIndex((l) => l.id === logs[1].id);
+    await fireEvent.press(screen.getAllByLabelText('Delete entry done')[row]);
+    expect(store.getState().bundles.read.logs).toEqual([mark]);
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
     await fireEvent.press(screen.getByText('Undo'));
-    expect(store.getState().bundles.read.logs).toEqual(again);
+    const restored = store.getState().bundles.read.logs;
+    expect(restored).toHaveLength(2);
+    expect(restored).toEqual(expect.arrayContaining([mark, logs[1]]));
+  });
+
+  it('the count drops while the notice shows and stays dropped', async () => {
+    const logs = [makeLog('2026-11-10', 1, 'read'), makeLog('2026-11-12', 1, 'read')];
+    const store = storeWith(
+      { measure: 'check', kind: 'fixed', createdOn: '2026-11-01' },
+      checkRevision,
+      logs,
+    );
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    for (const { date } of logs) {
+      await fireEvent.press(screen.getByTestId(`day-${date}`));
+      await fireEvent.press(screen.getByText('Undo done'));
+    }
+    expect(screen.getByText('2 entries deleted')).toBeTruthy();
+    let again: LogEntry | undefined;
+    await act(async () => {
+      again = store.getState().logEntry('read', 1, '2026-11-10');
+    });
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    await act(async () => {
+      store.getState().deleteLog('read', again!.id);
+    });
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(store.getState().bundles.read.logs).toEqual([logs[1]]);
+  });
+
+  it('a non-check deletion can still be undone after new logs', async () => {
+    const logs = [makeLog('2026-11-26', 6, 'read'), makeLog('2026-11-26', 9, 'read')];
+    const store = storeWith({}, {}, logs);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    await act(async () => {
+      store.getState().logEntry('read', 5);
+    });
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Delete entry 9 min'));
+    expect(screen.getByText('2 entries deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    const values = store.getState().bundles.read.logs.map((l) => l.value);
+    expect(values.sort()).toEqual([5, 6, 9]);
+  });
+
+  it('deleting the habit of a held entry does not crash and drops the notice', async () => {
+    const store = storeWith({}, {}, [makeLog('2026-11-26', 6, 'read')]);
+    await renderWithProviders(<DetailScreen habitId="read" />, { store });
+    await fireEvent.press(screen.getByLabelText('Delete entry 6 min'));
+    expect(screen.getByText('Undo')).toBeTruthy();
+    await act(async () => store.getState().deleteHabit('read'));
+    expect(screen.getByText('This habit could not be found.')).toBeTruthy();
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('the notice still leaves by itself after 5 seconds', async () => {
+    jest.useFakeTimers();
+    try {
+      const store = storeWith({ measure: 'check', kind: 'fixed' }, checkRevision);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      for (let i = 0; i < 2; i++) await fireEvent.press(screen.getByTestId('detail-log'));
+      await act(async () => jest.advanceTimersByTime(3000));
+      for (let i = 0; i < 2; i++) await fireEvent.press(screen.getByTestId('detail-log'));
+      await act(async () => jest.advanceTimersByTime(4900));
+      expect(screen.getByText('Entry deleted')).toBeTruthy();
+      await act(async () => jest.advanceTimersByTime(100));
+      expect(screen.queryByTestId('snackbar')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('undoes and restores every mark of an old yes/no habit with a higher target', async () => {
