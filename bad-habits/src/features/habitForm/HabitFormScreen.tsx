@@ -77,6 +77,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
   const saved = useRef(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
 
   const save = () => {
     if (saved.current) return;
@@ -100,6 +101,15 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
     // A restarted habit is back on Today, no longer on the shelf the form was opened from.
     if (restarting) leaveToHome();
     else leave();
+  };
+
+  const archived = useRef(false);
+  const archiveHabit = () => {
+    if (!habitId || archived.current) return;
+    archived.current = true;
+    setConfirmingArchive(false);
+    store.getState().archive(habitId);
+    leaveToHome();
   };
 
   const deleteHabit = () => {
@@ -223,10 +233,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
               <Button
                 label={t('form.archive')}
                 tone="secondary"
-                onPress={() => {
-                  store.getState().archive(habitId);
-                  leaveToHome();
-                }}
+                onPress={() => setConfirmingArchive(true)}
               />
               <Button
                 label={t('common.delete')}
@@ -237,6 +244,15 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
           ) : null}
         </KeyboardAwareScrollView>
       </ScrollFade>
+      <ConfirmDialog
+        open={confirmingArchive}
+        title={t('form.archiveTitle')}
+        body={t('form.archiveBody')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('form.archive')}
+        onCancel={() => setConfirmingArchive(false)}
+        onConfirm={archiveHabit}
+      />
       <ConfirmDialog
         open={confirmingDelete}
         title={t('form.deleteTitle')}

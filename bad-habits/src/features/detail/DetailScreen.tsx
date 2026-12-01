@@ -37,7 +37,10 @@ import { DaySheet } from './DaySheet';
 import { Journey } from './Journey';
 import { NextLevelMeter } from './NextLevelMeter';
 import { PeriodBox } from './PeriodBox';
+import { ShareCard } from './ShareCard';
 import { StreakRow } from './StreakRow';
+import { TotalCard } from './TotalCard';
+import { totalModel } from './totalModel';
 
 let deleteSeq = 0;
 
@@ -86,6 +89,13 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
         ? toCardModel(habit, state, revisionInEffect(revisions, today), t, currency)
         : null,
     [habit, state, revisions, today, t, currency],
+  );
+  const total = useMemo(
+    () =>
+      habit && state && revisions && logs
+        ? totalModel({ habit, state, revisions, logs, currency, t, today })
+        : null,
+    [habit, state, revisions, logs, currency, t, today],
   );
   const range = state?.current?.range;
   const periodEntries = useMemo(
@@ -141,19 +151,6 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
                   {habit.name}
                 </SlidingText>
               </View>
-              {/* A finished habit is worth passing on; an archived one was set aside. */}
-              {habit.status === 'archived' ? null : (
-                <Touchable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('share.action')}
-                  onPress={() => setSharing(true)}
-                  style={{ alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Text color="primary" variant="label">
-                    {t('share.action')}
-                  </Text>
-                </Touchable>
-              )}
               {p.readOnly ? null : (
                 <Touchable
                   accessibilityRole="button"
@@ -161,7 +158,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
                   onPress={() => router.push(`/habit/${habit.id}/edit`)}
                   style={{ alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text color="primary" variant="label">
+                  <Text color="primary" variant="heading">
                     {t('detail.edit')}
                   </Text>
                 </Touchable>
@@ -230,6 +227,7 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
               unitOne={habit.unitOne}
             />
           )}
+          {total ? <TotalCard model={total} /> : null}
           <View>
             <SectionHeader title={t('detail.history')} />
             <Calendar
@@ -246,6 +244,8 @@ export function DetailScreen(p: { habitId: string; readOnly?: boolean; openAmoun
             current={state.streak.current}
             best={state.streak.best}
           />
+          {/* A finished habit is worth passing on; an archived one was set aside. */}
+          {habit.status === 'archived' ? null : <ShareCard onPress={() => setSharing(true)} />}
         </KeyboardAwareScrollView>
       </ScrollFade>
       {habit.status === 'archived' ? null : (

@@ -1,4 +1,4 @@
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
@@ -355,12 +355,55 @@ describe('HabitFormScreen', () => {
     expect(screen.getByText('20% · 6 pages')).toBeOnTheScreen();
   });
 
-  it('archives and leaves', async () => {
-    const store = seededStore();
-    await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
-    await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
-    expect(store.getState().bundles.read.habit.status).toBe('archived');
-    expect(mockReplace).toHaveBeenCalledWith('/');
+  describe('archive asks first', () => {
+    const dialog = () => within(screen.getByTestId('confirm-modal'));
+
+    it('asks, and Cancel keeps the habit active', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      expect(store.getState().bundles.read.habit.status).toBe('active');
+      expect(dialog().getByText('Archive this habit?')).toBeOnTheScreen();
+      expect(
+        dialog().getByText(
+          'It leaves Today and keeps its history. You can restore it from Completed, under Archived.',
+        ),
+      ).toBeOnTheScreen();
+      await fireEvent.press(dialog().getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByText('Archive this habit?')).toBeNull();
+      expect(store.getState().bundles.read.habit.status).toBe('active');
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('archives and leaves on confirm, in the calm button colour', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      const confirm = dialog().getByRole('button', { name: 'Archive' });
+      expect(StyleSheet.flatten(confirm.props.style).backgroundColor).not.toBe(
+        palettes.light.danger,
+      );
+      await fireEvent.press(confirm);
+      expect(store.getState().bundles.read.habit.status).toBe('archived');
+      expect(mockReplace).toHaveBeenCalledWith('/');
+    });
+
+    it('archives once on a double press of the confirm', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HabitFormScreen mode="edit" habitId="read" />, { store });
+      await fireEvent.press(screen.getByRole('button', { name: 'Archive' }));
+      const confirm = dialog().getByRole('button', { name: 'Archive' });
+      const changes = jest.fn();
+      store.subscribe(changes);
+      // Two taps in the same frame, before the dialog has closed: the host's click handler is
+      // what both taps reach.
+      await act(async () => {
+        confirm.props.onClick({});
+        confirm.props.onClick({});
+      });
+      expect(changes).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('restart', () => {

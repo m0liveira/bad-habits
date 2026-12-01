@@ -1,7 +1,9 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { StoreApi } from 'zustand';
 import type { Habit, LogEntry, Revision } from '@/domain/types';
 import { createAppStore, type AppState } from '@/state/store';
+import { typography } from '@/theme/tokens';
 import { dailyLogs, makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -634,13 +636,57 @@ describe('DetailScreen', () => {
         <DetailScreen habitId="read" readOnly={status !== 'active'} />,
         { store },
       );
-      await fireEvent.press(screen.getByLabelText('Share'));
+      await fireEvent.press(screen.getByLabelText('Share this habit'));
       expect(screen.getByTestId('share-qr')).toBeTruthy();
       expect(screen.getByLabelText('Send link')).toBeTruthy();
       await view.unmount();
     }
     const archived = storeWith({ status: 'archived' }, {});
     await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store: archived });
+    expect(screen.queryByLabelText('Share this habit')).toBeNull();
     expect(screen.queryByLabelText('Share')).toBeNull();
+  });
+
+  describe('total, share and edit', () => {
+    const logs = dailyLogs('2026-11-20', '2026-11-25', 6);
+
+    it('puts the total card before History and after Next level', async () => {
+      const store = storeWith({ createdOn: '2026-11-20' }, {}, logs);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      const text = JSON.stringify(screen.toJSON());
+      const order = ['Next level', 'Total', '36 min', 'since Nov 20', 'History'];
+      const at = order.map((s) => text.indexOf(`"${s}"`));
+      expect(at.every((i) => i >= 0)).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    });
+
+    it('hides the total at zero', async () => {
+      await renderWithProviders(<DetailScreen habitId="read" />, { store: storeWith({}, {}) });
+      expect(screen.queryByText('Total')).toBeNull();
+    });
+
+    it('shows the total on a completed habit too', async () => {
+      const store = storeWith({ createdOn: '2026-11-20', status: 'completed' }, {}, logs);
+      await renderWithProviders(<DetailScreen habitId="read" readOnly />, { store });
+      expect(screen.getByText('Total')).toBeTruthy();
+      expect(screen.getByText('36 min')).toBeTruthy();
+    });
+
+    it('has Share as a card at the end and not in the header', async () => {
+      const store = storeWith({ createdOn: '2026-11-20' }, {}, logs);
+      await renderWithProviders(<DetailScreen habitId="read" />, { store });
+      expect(screen.queryByLabelText('Share')).toBeNull();
+      const text = JSON.stringify(screen.toJSON());
+      expect(text.indexOf('"Share this habit"')).toBeGreaterThan(text.indexOf('"Streak 6 days"'));
+      await fireEvent.press(screen.getByLabelText('Share this habit'));
+      expect(screen.getByTestId('share-qr')).toBeTruthy();
+    });
+
+    it('draws Edit at the heading size', async () => {
+      await renderWithProviders(<DetailScreen habitId="read" />, { store: storeWith({}, {}) });
+      const style = StyleSheet.flatten(screen.getByText('Edit').props.style);
+      expect(typography.heading.fontSize).not.toBe(typography.label.fontSize);
+      expect(style.fontSize).toBe(typography.heading.fontSize);
+    });
   });
 });

@@ -97,6 +97,14 @@ export const en = {
     thisMonth: 'This month',
     why: 'Why',
     history: 'History',
+    total: 'Total',
+    totalSince: 'since {{date}}',
+    totalTimes_one: '{{count}} time',
+    totalTimes_other: '{{value}} times',
+    avoidedFewer: '{{amount}} fewer',
+    avoidedLess: '{{amount}} less',
+    avoidedMoney: '{{amount}} not spent',
+    avoidedCaption: 'compared with when you started',
     edit: 'Edit',
     notFound: 'This habit could not be found.',
     back: 'Back',
@@ -239,6 +247,9 @@ export const en = {
     estimateWeeks_one: '~{{count}} week',
     estimateWeeks_other: '~{{count}} weeks',
     archive: 'Archive',
+    archiveTitle: 'Archive this habit?',
+    archiveBody:
+      'It leaves Today and keeps its history. You can restore it from Completed, under Archived.',
     deleteTitle: 'Delete this habit?',
     deleteBody: 'Its whole history will be removed. This cannot be undone.',
     dayNames: {
@@ -341,7 +352,7 @@ export const en = {
     failed: 'Something went wrong and nothing was changed. Try again.',
   },
   share: {
-    action: 'Share',
+    card: 'Share this habit',
     scan: "Scan with your phone's camera to add this habit in Bad Habits",
     qrLabel: 'QR code for {{name}}',
     tooLong: 'This habit has too much text for a QR code. Send the link instead.',

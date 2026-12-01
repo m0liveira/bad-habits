@@ -53,3 +53,36 @@ Use test habits for these. Seed with **Settings → Developer gallery → Seed l
   - **How:** at 130% font and the largest size (or a narrow screen), the Restart/Restore button never covers the name or the journey line, and the name slides to show its end.
 - [ ] TalkBack
   - **How:** swipe through a card: one stop reads the name, journey and why (**button**), then **Restart** or **Restore** as its own stop. A year heading reads, for example, **2026, 1 habit, expanded** and **collapsed** once closed.
+
+## Total
+
+Use test habits for these, not your real ones, and delete them afterwards.
+
+- [ ] The total sits before History
+  - **How:** open a habit with logs. A **Total** card (a figure such as **1,500 min**, and **since Nov 5** under it) sits between Next level and History. A habit with no logs shows no Total card.
+- [ ] Yes/no, count and money read right
+  - **How:** a yes/no habit logged on 3 days reads **3 times** (**1 time** for one). A count habit reads its unit (**1 page**, **1,200 pages**), a money habit reads like **€5,000**.
+- [ ] It covers every journey
+  - **How:** on a restarted habit the total still includes what was logged before the restart, and **since** names the day the habit was first made.
+- [ ] A cut-down habit shows what was avoided
+  - **How:** make a daily cut-down count habit with a starting amount of 5 and a unit of **cigarettes**, a few days old. Log 2 on one day and nothing on another. The card reads the sum of the differences (for example **8 fewer cigarettes**) with **compared with when you started**. Today does not count until it ends. A minutes habit reads like **120 min less**, a money one **€900 not spent**.
+- [ ] The total is on completed habits too
+  - **How:** open a completed habit from Completed: the Total card shows.
+
+## Share and Edit
+
+- [ ] Share is a card at the end
+  - **How:** scroll to the bottom of a habit. Under the streak row there is a **Share this habit** card; tapping it opens the QR sheet. The header has no Share, only the back arrow, the name and **Edit**.
+- [ ] Edit has the size of Save
+  - **How:** **Edit** is as large as **Save** in the form header. At 130% font it still fits next to a long name.
+- [ ] Archived habits cannot be shared
+  - **How:** open an archived habit from Completed, Archived: there is no Share card. A completed habit still has it.
+- [ ] TalkBack
+  - **How:** the card is one stop that reads **Share this habit, button**. The Total card reads its figure and the caption.
+
+## Archive
+
+- [ ] Archive asks first
+  - **How:** a test habit, **Edit**, **Archive**. A dialog asks **Archive this habit?** with the line about restoring it from Completed, under Archived. **Cancel** keeps the habit on Today. **Archive** (green, not red) archives it and returns to Today.
+- [ ] A fast double tap archives once
+  - **How:** tap the dialog's **Archive** twice quickly: the habit is archived once and you land on Today. It appears once under Completed, Archived.
