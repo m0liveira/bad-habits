@@ -149,6 +149,8 @@ export function HomeScreen() {
               key={period}
               testID={`home-list-${period}`}
               style={period === tab ? styles.fill : styles.hidden}
+              importantForAccessibility={period === tab ? 'auto' : 'no-hide-descendants'}
+              accessibilityElementsHidden={period !== tab}
             >
               <HomeTabList
                 tab={period}

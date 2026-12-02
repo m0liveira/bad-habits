@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useRouter } from 'expo-router';
-import { NAME_MAX_LENGTH, UNIT_MAX_LENGTH, type HabitDraft } from '@/domain/habitForm';
+import {
+  LONG_TEXT_MAX_LENGTH,
+  NAME_MAX_LENGTH,
+  UNIT_MAX_LENGTH,
+  type HabitDraft,
+} from '@/domain/habitForm';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -186,6 +191,9 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
               helper={t('form.whyHelper')}
               value={draft.why}
               onChangeText={(why) => form.set('why', why)}
+              onBlur={() => form.blur('why')}
+              maxLength={LONG_TEXT_MAX_LENGTH + 10}
+              error={errorText(errors.why)}
               multiline
             />
           </FormGroup>
@@ -236,6 +244,7 @@ function HabitFormBody(props: HabitFormProps & { initial: HabitDraft }) {
             <IdentityField
               value={draft.identity}
               onChange={(identity) => form.set('identity', identity)}
+              error={errorText(errors.identity)}
             />
           </FormGroup>
           <FormGroup title={t('form.groupReminder')}>

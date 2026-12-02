@@ -683,6 +683,87 @@ describe('hostile files', () => {
     expect(parseBackup(JSON.stringify(file), today).ok).toBe(true);
   });
 
+  /** A file with `count` habits (each with one revision), built over the valid file's first habit. */
+  const manyHabits = (
+    count: number,
+    createdOn: string,
+    extra: (data: BackupFile['data'], id: string) => void = () => undefined,
+  ): string =>
+    edited((d) => {
+      const baseHabit = habit(d, 'read');
+      const baseRevision = rev(d, 'rev-read');
+      d.habits = [];
+      d.revisions = [];
+      d.reminders = [];
+      d.logs = [];
+      d.decisions = [];
+      for (let i = 0; i < count; i++) {
+        const id = `h${i}`;
+        d.habits.push({ ...baseHabit, id, createdOn, sortOrder: i });
+        d.revisions.push({ ...baseRevision, id: `r${i}`, habitId: id, effectiveFrom: createdOn });
+        extra(d, id);
+      }
+    });
+
+  it('refuses more than 1,000 habits', () => {
+    expect(parseBackup(manyHabits(1001, '2026-11-01'), today)).toEqual(invalid);
+    expect(parseBackup(manyHabits(1000, '2026-11-01'), today).ok).toBe(true);
+  });
+
+  it('refuses 500 daily habits created in 2000', () => {
+    expect(parseBackup(manyHabits(500, '2000-01-01'), today)).toEqual(invalid);
+  });
+
+  it('refuses one daily habit from 2000 with 40,000 revisions', () => {
+    const text = manyHabits(1, '2000-01-01', (d, id) => {
+      for (let i = 0; i < 40_000; i++) {
+        d.revisions.push({ ...d.revisions[0], id: `x${i}`, habitId: id });
+      }
+    });
+    expect(parseBackup(text, today)).toEqual(invalid);
+  });
+
+  it('accepts a heavy real user: 50 habits from ten years ago with 4 revisions and 4 decisions', () => {
+    const text = manyHabits(50, addDays(today, -3650), (d, id) => {
+      for (let i = 0; i < 3; i++) {
+        d.revisions.push({ ...d.revisions[0], id: `${id}-x${i}`, habitId: id });
+      }
+      for (let i = 0; i < 4; i++) {
+        d.decisions.push({
+          id: `${id}-d${i}`,
+          habitId: id,
+          type: 'keep_guarding',
+          at: today,
+          payload: null,
+          seq: i,
+        });
+      }
+    });
+    expect(parseBackup(text, today).ok).toBe(true);
+  });
+
+  it('keeps only the two known keys of a decision payload', () => {
+    const text = edited((d) => {
+      const decision = d.decisions.find((x) => x.type === 'level_up_goal')!;
+      Object.assign(decision.payload as object, { extra: 'x'.repeat(1000) });
+    });
+    const parsed = parseBackup(text, today);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const kept = parsed.file.data.decisions.find((x) => x.type === 'level_up_goal')!;
+      expect(kept.payload).toEqual({ newFinalGoal: 45 });
+      expect(
+        parsed.file.data.decisions.find((x) => x.type === 'keep_guarding')!.payload,
+      ).toBeNull();
+    }
+  });
+
+  it('refuses an exportedAt over 64 characters', () => {
+    const copy = JSON.parse(JSON.stringify(file)) as BackupFile;
+    copy.exportedAt = `2026-11-29T10:00:00.000Z${' '.repeat(40)}`;
+    expect(parseBackup(JSON.stringify(copy), today)).toEqual(invalid);
+  });
+
   it('accepts a 5,000-character why', () => {
     const text = edited((d) => (habit(d, 'read').why = 'a'.repeat(5000)));
     expect(parseBackup(text, today).ok).toBe(true);

@@ -1,6 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { implementationIntention, type DraftErrors, type HabitDraft } from '@/domain/habitForm';
+import {
+  implementationIntention,
+  LONG_TEXT_MAX_LENGTH,
+  type DraftErrors,
+  type HabitDraft,
+} from '@/domain/habitForm';
 import { usePermissionNotice } from '@/notifications/usePermissionNotice';
 import { useErrorText } from './errorText';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -116,6 +121,8 @@ export function ReminderFields(p: {
             value={reminder.whenWhere}
             placeholder={t('form.whenWherePlaceholder')}
             onChangeText={(whenWhere) => p.onChange({ ...reminder, whenWhere })}
+            maxLength={LONG_TEXT_MAX_LENGTH + 10}
+            error={errorText(p.errors['reminder.whenWhere'])}
           />
           {intention ? (
             <Text variant="why" color="inkMuted">

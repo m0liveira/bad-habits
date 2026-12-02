@@ -5,7 +5,7 @@ import {
   START_PERCENT_MIN,
   maxGoalValue,
 } from '@/domain/constants';
-import { addDays } from '@/domain/engine';
+import { addDays, diffDays } from '@/domain/engine';
 import type {
   Decision,
   Habit,
@@ -132,7 +132,11 @@ export function parseBackup(text: string, today: ISODate = todayISO(new Date()))
     return { ok: false, reason: 'invalid' };
   }
   if (raw.format > BACKUP_FORMAT) return { ok: false, reason: 'newer' };
-  if (!isTimestamp(raw.exportedAt) || !isBackupData(raw.data, today)) {
+  if (
+    !isTimestamp(raw.exportedAt) ||
+    raw.exportedAt.length > TEXT_MAX.stamp ||
+    !isBackupData(raw.data, today)
+  ) {
     return { ok: false, reason: 'invalid' };
   }
   const file: BackupFile = {
@@ -142,6 +146,7 @@ export function parseBackup(text: string, today: ISODate = todayISO(new Date()))
     data: {
       ...raw.data,
       habits: raw.data.habits.map((h) => ({ ...h, unitOne: h.unitOne ?? null })),
+      decisions: raw.data.decisions.map((d) => ({ ...d, payload: cleanPayload(d.payload) })),
     },
   };
   return {
@@ -152,6 +157,16 @@ export function parseBackup(text: string, today: ISODate = todayISO(new Date()))
       entries: file.data.logs.length,
       exportedAt: file.exportedAt,
     },
+  };
+}
+
+/** A decision payload rebuilt from the two keys the app writes; anything else in it is dropped. */
+function cleanPayload(payload: Decision['payload']): Decision['payload'] {
+  if (payload === null) return null;
+  const { newFinalGoal, newFinalTotal } = payload;
+  return {
+    ...(newFinalGoal === undefined ? {} : { newFinalGoal }),
+    ...(newFinalTotal === undefined ? {} : { newFinalTotal }),
   };
 }
 
@@ -218,7 +233,7 @@ const shape =
 export const MIN_DATE = '2000-01-01';
 export const FUTURE_DAYS = 366;
 /** Generous on purpose (the form allows 40 and 20): the point is to refuse megabyte strings. */
-export const TEXT_MAX = { name: 200, unit: 100, long: 20_000, icon: 64 } as const;
+export const TEXT_MAX = { name: 200, unit: 100, long: 20_000, icon: 64, stamp: 64 } as const;
 /** Ids the app makes are UUIDs or `mock-…`; this also stops path-like ids. */
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -370,6 +385,29 @@ const listOf = (v: unknown, check: Check): v is Obj[] => Array.isArray(v) && v.e
 const uniqueBy = (rows: Obj[], key: string): boolean =>
   new Set(rows.map((r) => r[key])).size === rows.length;
 
+/** More habits than anyone keeps; a crafted file of thousands would freeze every launch. */
+export const MAX_HABITS = 1000;
+/** The most `evaluate()` work, in the unit of `evaluationWork`, a file may ask of every launch. */
+export const MAX_EVALUATION_WORK = 12_000_000;
+
+/**
+ * Roughly what evaluate() costs for every habit on each launch: days since the habit began times a
+ * fixed per-day cost plus its revisions and decisions (measured on V8, a few seconds at the limit).
+ * A heavy real user (50 habits, ten years, a few edits each) is under 9 million.
+ */
+function evaluationWork(habits: Obj[], revisions: Obj[], decisions: Obj[], today: ISODate): number {
+  const extra = new Map<unknown, number>();
+  for (const row of [...revisions, ...decisions]) {
+    extra.set(row.habitId, (extra.get(row.habitId) ?? 0) + 1);
+  }
+  let work = 0;
+  for (const habit of habits) {
+    const days = Math.max(0, diffDays(habit.createdOn as ISODate, today));
+    work += days * (40 + (extra.get(habit.id) ?? 0));
+  }
+  return work;
+}
+
 function isBackupData(v: unknown, today: ISODate): v is BackupData {
   const latest = addDays(today, FUTURE_DAYS);
   if (!isObject(v) || !isObject(v.settings)) return false;
@@ -404,6 +442,12 @@ function isBackupData(v: unknown, today: ISODate): v is BackupData {
   // evaluate() needs at least one revision per habit.
   const withRevisions = new Set(revisions.map((r) => r.habitId));
   if (!habits.every((h) => withRevisions.has(h.id))) return false;
+  if (
+    habits.length > MAX_HABITS ||
+    evaluationWork(habits, revisions, decisions, today) > MAX_EVALUATION_WORK
+  ) {
+    return false;
+  }
   // Goals the engine can't climb (or that no form could save) are refused per habit kind.
   const habitById = new Map(habits.map((h) => [h.id as string, h]));
   if (

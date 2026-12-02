@@ -882,6 +882,15 @@ describe('HomeScreen', () => {
       expect(screen.queryByTestId('home-list-month', { hidden: true })).toBeNull();
     });
 
+    it('hides a kept list from screen readers while it is hidden', async () => {
+      await renderWithProviders(<HomeScreen />, { store: seededStore() });
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      expect(dayList().props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(dayList().props.accessibilityElementsHidden).toBe(true);
+      expect(weekList().props.importantForAccessibility).toBe('auto');
+      expect(weekList().props.accessibilityElementsHidden).toBe(false);
+    });
+
     it('does not rebuild cards when switching back', async () => {
       await renderWithProviders(<HomeScreen />, { store: seededStore() });
       mockCardMounts.length = 0;

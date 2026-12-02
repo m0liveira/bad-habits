@@ -1,3 +1,4 @@
+import { TEXT_MAX } from '@/backup/backupFile';
 import { periodRangeFor, revisionInEffect, statusWindows } from '@/domain/engine';
 import { DEFAULT_START_PERCENT } from '@/domain/constants';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
@@ -166,16 +167,20 @@ function isAmountOrAbsent(value: unknown): boolean {
 const isDaysMask = (value: unknown): boolean =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 0b1111111;
 
+const isTextUpTo = (value: unknown, max: number): boolean =>
+  typeof value === 'string' && value.length <= max;
+
+/** The same text caps the backup import holds, so a shared habit can always be exported. */
 function isDraft(value: Record<string, unknown>): boolean {
   const r = value.reminder;
   return (
-    typeof value.name === 'string' &&
+    isTextUpTo(value.name, TEXT_MAX.name) &&
     typeof value.icon === 'string' &&
     isHabitIcon(value.icon) &&
-    typeof value.unit === 'string' &&
-    (value.unitOne === undefined || typeof value.unitOne === 'string') &&
-    typeof value.why === 'string' &&
-    typeof value.identity === 'string' &&
+    isTextUpTo(value.unit, TEXT_MAX.unit) &&
+    (value.unitOne === undefined || isTextUpTo(value.unitOne, TEXT_MAX.unit)) &&
+    isTextUpTo(value.why, TEXT_MAX.long) &&
+    isTextUpTo(value.identity, TEXT_MAX.long) &&
     KINDS.includes(value.kind as Kind) &&
     MEASURES.includes(value.measure as Measure) &&
     PERIODS.includes(value.period as Period) &&
@@ -185,7 +190,7 @@ function isDraft(value: Record<string, unknown>): boolean {
     typeof r.enabled === 'boolean' &&
     typeof r.time === 'string' &&
     isDaysMask(r.daysMask) &&
-    typeof r.whenWhere === 'string'
+    isTextUpTo(r.whenWhere, TEXT_MAX.long)
   );
 }
 
