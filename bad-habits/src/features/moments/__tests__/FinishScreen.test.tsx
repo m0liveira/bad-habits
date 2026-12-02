@@ -7,6 +7,8 @@ import { createAppStore, type AppState } from '@/state/store';
 import { space } from '@/theme/tokens';
 import { getAck } from '@/state/acknowledgements';
 import { selectHabitState } from '@/state/selectors';
+import { staircaseFillMs } from '@/features/detail/Staircase';
+import { hapticSuccess } from '@/lib/feedback';
 import { pendingMoment } from '../momentsModel';
 import { dailyLogs, makeHabit, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -17,6 +19,12 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace }),
   useIsFocused: () => true,
+}));
+
+jest.mock('@/lib/feedback', () => ({ hapticSuccess: jest.fn() }));
+let mockReduced = false;
+jest.mock('@/ui/motion', () => ({
+  useMotion: () => ({ reduced: mockReduced, enter: mockReduced ? 120 : 300, exit: 200, log: 220 }),
 }));
 
 const clock = { now: () => new Date(2027, 1, 15, 9, 0, 0) };
@@ -38,7 +46,10 @@ function storeWith(
   return store;
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockReduced = false;
+});
 
 describe('FinishScreen', () => {
   it('offers a prefilled level-up and completion for a build-up habit', async () => {
@@ -250,5 +261,52 @@ describe('FinishScreen', () => {
     expect(screen.getByText(/you reached 1 glass a day\./)).toBeTruthy();
     expect(screen.getByText('Aim a little higher than 1 glass.')).toBeTruthy();
     expect(screen.getByText('1 glass')).toBeTruthy();
+  });
+
+  describe('success haptic', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('buzzes with the pop, not on opening', async () => {
+      const store = storeWith({}, { finalGoal: 30 }, 30);
+      const steps = selectHabitState(store.getState(), 'h').ladder.length;
+      await renderWithProviders(<FinishScreen habitId="h" />, { store });
+      expect(hapticSuccess).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(staircaseFillMs(steps, 300) - 1);
+      });
+      expect(hapticSuccess).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(hapticSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('buzzes on opening with reduced motion', async () => {
+      mockReduced = true;
+      const store = storeWith({}, { finalGoal: 30 }, 30);
+      await renderWithProviders(<FinishScreen habitId="h" />, { store });
+      expect(hapticSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('buzzes on opening for a fixed habit', async () => {
+      const store = storeWith(
+        { kind: 'fixed', measure: 'count' },
+        { finalGoal: null, startPercent: null, target: 5, finalTotal: 100, endless: false },
+        5,
+      );
+      await renderWithProviders(<FinishScreen habitId="h" />, { store });
+      expect(hapticSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not buzz after leaving before the pop', async () => {
+      const store = storeWith({}, { finalGoal: 30 }, 30);
+      const view = await renderWithProviders(<FinishScreen habitId="h" />, { store });
+      await view.unmount();
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(hapticSuccess).not.toHaveBeenCalled();
+    });
   });
 });

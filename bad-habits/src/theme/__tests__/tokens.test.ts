@@ -1,4 +1,12 @@
-import { duration, palettes, recapColors, space, typography, type ColorToken } from '../tokens';
+import {
+  duration,
+  easing,
+  palettes,
+  recapColors,
+  space,
+  typography,
+  type ColorToken,
+} from '../tokens';
 
 const colorTokens: ColorToken[] = [
   'bg',
@@ -51,6 +59,10 @@ describe('tokens', () => {
   it('parses space and duration units', () => {
     expect(space.lg).toBe(16);
     expect(duration.reducedCrossfade).toBe(120);
+  });
+
+  it('exposes the ease-out curve', () => {
+    expect(easing.out).toEqual([0.23, 1, 0.32, 1]);
   });
 
   it('uses weight-specific Lora families without fontWeight for serif variants', () => {

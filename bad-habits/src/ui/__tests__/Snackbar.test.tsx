@@ -1,7 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { StyleSheet } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { duration, palettes } from '@/theme/tokens';
+import { easeOut } from '../motion';
 import { useLift } from '../lift';
 import { Snackbar, snackbarBottom, swipeDecision } from '../Snackbar';
 
@@ -40,7 +42,9 @@ describe('Snackbar', () => {
   it('hides itself after 5000ms', async () => {
     const onHide = jest.fn();
     await renderWithProviders(<Snackbar message="Entry deleted" visible onHide={onHide} />);
-    await act(() => jest.advanceTimersByTime(4999));
+    await act(() => jest.advanceTimersByTime(5000));
+    expect(onHide).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(149));
     expect(onHide).not.toHaveBeenCalled();
     await act(() => jest.advanceTimersByTime(1));
     expect(onHide).toHaveBeenCalledTimes(1);
@@ -84,6 +88,7 @@ describe('Snackbar', () => {
       />,
     );
     await fireEvent.press(screen.getByLabelText('Dismiss'));
+    await act(() => jest.advanceTimersByTime(150));
     expect(onHide).toHaveBeenCalledTimes(1);
     expect(onAction).not.toHaveBeenCalled();
   });
@@ -102,9 +107,10 @@ describe('Snackbar', () => {
     const onHide = jest.fn();
     const view = await renderWithProviders(<Snackbar message="One" visible onHide={onHide} />);
     await fireEvent.press(screen.getByLabelText('Dismiss'));
+    await act(() => jest.advanceTimersByTime(150));
     await view.rerender(<Snackbar message="Two" visible onHide={onHide} />);
     await act(async () => {
-      jest.advanceTimersByTime(4999);
+      jest.advanceTimersByTime(5149);
     });
     expect(onHide).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -124,6 +130,105 @@ describe('Snackbar', () => {
   it('keeps the live region on the container', async () => {
     await renderWithProviders(<Snackbar message="Entry deleted" visible onHide={jest.fn()} />);
     expect(screen.getByTestId('snackbar').props.accessibilityLiveRegion).toBe('polite');
+  });
+});
+
+describe('Snackbar motion', () => {
+  let withTiming: jest.SpyInstance;
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockReduced = false;
+    withTiming = jest.spyOn(Reanimated, 'withTiming');
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it('enters by fading and rising', async () => {
+    await renderWithProviders(<Snackbar message="A" visible onHide={jest.fn()} />);
+    expect(withTiming.mock.calls).toEqual([
+      [1, { duration: 220, easing: easeOut }],
+      [0, { duration: 220, easing: easeOut }],
+    ]);
+  });
+
+  it('leaves by fading and sinking before it hides', async () => {
+    const onHide = jest.fn();
+    await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    withTiming.mockClear();
+    await act(() => jest.advanceTimersByTime(5000));
+    expect(withTiming.mock.calls).toEqual([
+      [0, { duration: 150, easing: easeOut }],
+      [8, { duration: 150, easing: easeOut }],
+    ]);
+    expect(onHide).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(150));
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays the exit before the close button hides it', async () => {
+    const onHide = jest.fn();
+    await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    await fireEvent.press(screen.getByLabelText('Dismiss'));
+    await act(() => jest.advanceTimersByTime(149));
+    expect(onHide).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(1));
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('unmounting mid-exit never calls onHide', async () => {
+    const onHide = jest.fn();
+    const view = await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    await act(() => jest.advanceTimersByTime(5000));
+    await view.unmount();
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(onHide).not.toHaveBeenCalled();
+  });
+
+  it('runs Undo at once', async () => {
+    const onAction = jest.fn();
+    await renderWithProviders(
+      <Snackbar message="A" actionLabel="Undo" onAction={onAction} visible onHide={jest.fn()} />,
+    );
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs Undo while the timed exit is fading', async () => {
+    const onAction = jest.fn();
+    await renderWithProviders(
+      <Snackbar message="A" actionLabel="Undo" onAction={onAction} visible onHide={jest.fn()} />,
+    );
+    await act(() => jest.advanceTimersByTime(5000));
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('never hides the old notice after a re-key during the close fade', async () => {
+    const oldHide = jest.fn();
+    const view = await renderWithProviders(
+      <Snackbar key="1" message="A" visible onHide={oldHide} />,
+    );
+    await fireEvent.press(screen.getByLabelText('Dismiss'));
+    await act(() => jest.advanceTimersByTime(50));
+    await view.rerender(<Snackbar key="2" message="B" visible onHide={jest.fn()} />);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(oldHide).not.toHaveBeenCalled();
+  });
+
+  it('with reduced motion only fades, over 120ms, without moving', async () => {
+    mockReduced = true;
+    const onHide = jest.fn();
+    await renderWithProviders(<Snackbar message="A" visible onHide={onHide} />);
+    expect(withTiming.mock.calls).toEqual([[1, { duration: 120, easing: easeOut }]]);
+    withTiming.mockClear();
+    await act(() => jest.advanceTimersByTime(5000));
+    expect(withTiming.mock.calls).toEqual([[0, { duration: 120, easing: easeOut }]]);
+    await act(() => jest.advanceTimersByTime(119));
+    expect(onHide).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(1));
+    expect(onHide).toHaveBeenCalledTimes(1);
   });
 });
 

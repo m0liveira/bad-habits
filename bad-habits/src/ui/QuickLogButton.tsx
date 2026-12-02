@@ -1,19 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
-import { Check, Plus } from 'lucide-react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, {
+  interpolateColor,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { hapticLight, hapticTick } from '@/lib/feedback';
 import { useTheme } from '@/theme/ThemeProvider';
 import { HOLD_CANCEL_SLOP, HOLD_START_MS, isOffButton, nextTickMs } from './holdCount';
-import { useMotion } from './motion';
+import { easeOut, useMotion } from './motion';
+import { CHECK_DELAY_MS, CHECK_DRAW_MS, CHECK_LENGTH, fillDuration } from './quickLogMotion';
 import { Text } from './Text';
 import { Touchable } from './Touchable';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
  * The log button on a habit: a 44dp rounded square (48dp touch target through `hitSlop`) with "+"
  * for every measure and a check mark for Yes/No; it fills once the period is done. Springs from
- * 0.92 to 1 on press and gives a light haptic.
+ * 0.92 to 1 on press and gives a light haptic. Becoming done fades the fill in and redraws the check;
+ * nothing animates on first render.
  *
  * With `hold`, keeping the finger down counts up to `max` in a bubble beside the button. Releasing
  * commits the number shown, once; sliding off, or leaving the app, drops it. The hold activating
@@ -36,8 +48,45 @@ export function QuickLogButton(p: {
   const { reduced } = useMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const color = p.done ? colors.onPrimary : colors.primary;
-  const Glyph = p.glyph === 'check' ? Check : Plus;
+  // 0 = not done, 1 = done; starts at the mounted state so nothing animates on first render.
+  const progress = useSharedValue(p.done ? 1 : 0);
+  const dashOffset = useSharedValue(0);
+  const checkOpacity = useSharedValue(1);
+  const wasDone = useRef(p.done);
+  const isCheck = p.glyph === 'check';
+  useEffect(() => {
+    if (wasDone.current === p.done) return;
+    wasDone.current = p.done;
+    progress.set(
+      withTiming(p.done ? 1 : 0, {
+        duration: fillDuration(p.done, reduced),
+        ...(!reduced && { easing: easeOut }),
+      }),
+    );
+    if (!isCheck || !p.done) return;
+    if (reduced) {
+      checkOpacity.set(0);
+      checkOpacity.set(withTiming(1, { duration: fillDuration(true, true) }));
+    } else {
+      dashOffset.set(CHECK_LENGTH);
+      dashOffset.set(
+        withDelay(CHECK_DELAY_MS, withTiming(0, { duration: CHECK_DRAW_MS, easing: easeOut })),
+      );
+    }
+  }, [p.done, reduced, isCheck, progress, dashOffset, checkOpacity]);
+  const fill = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.primarySoft, colors.primary]),
+  }));
+  const glyphColor = (v: number) => {
+    'worklet';
+    return interpolateColor(v, [0, 1], [colors.primary, colors.onPrimary]);
+  };
+  const plusProps = useAnimatedProps(() => ({ stroke: glyphColor(progress.get()) }));
+  const checkProps = useAnimatedProps(() => ({
+    stroke: glyphColor(progress.get()),
+    strokeDashoffset: dashOffset.get(),
+    opacity: checkOpacity.get(),
+  }));
   const slop = Math.max(0, (size.touchMin - size.quickLog) / 2);
 
   const { hold } = p;
@@ -154,17 +203,41 @@ export function QuickLogButton(p: {
               width: size.quickLog,
               height: size.quickLog,
               borderRadius: radius.md,
-              backgroundColor: p.done ? colors.primary : colors.primarySoft,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Glyph
-              testID={p.glyph === 'check' ? 'icon-check' : 'icon-plus'}
-              size={size.icon}
-              strokeWidth={1.75}
-              color={color}
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { borderRadius: radius.md }, fill]}
             />
+            {isCheck ? (
+              <Svg testID="icon-check" width={size.icon} height={size.icon} viewBox="0 0 24 24">
+                <AnimatedPath
+                  d="M20 6 9 17l-5-5"
+                  fill="none"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray={CHECK_LENGTH}
+                  animatedProps={checkProps}
+                />
+              </Svg>
+            ) : (
+              <Svg testID="icon-plus" width={size.icon} height={size.icon} viewBox="0 0 24 24">
+                {['M5 12h14', 'M12 5v14'].map((d) => (
+                  <AnimatedPath
+                    key={d}
+                    d={d}
+                    fill="none"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    animatedProps={plusProps}
+                  />
+                ))}
+              </Svg>
+            )}
           </Touchable>
         </Animated.View>
       </GestureDetector>

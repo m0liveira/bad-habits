@@ -1,5 +1,8 @@
-import { useReducedMotion } from 'react-native-reanimated';
-import { duration } from '@/theme/tokens';
+import { Easing, useReducedMotion } from 'react-native-reanimated';
+import { duration, easing } from '@/theme/tokens';
+
+/** The ease-out curve (`easing.out`) for UI motion. */
+export const easeOut = Easing.bezier(...easing.out);
 
 export interface Motion {
   reduced: boolean;

@@ -105,3 +105,8 @@ export const size = numbers<
 export const duration = numbers<'fast' | 'log' | 'sheetEnter' | 'sheetExit' | 'reducedCrossfade'>(
   raw.duration,
 );
+
+/** Curves for UI motion, as cubic-bezier control points. */
+export const easing = {
+  out: raw.easing.out.$value as unknown as readonly [number, number, number, number],
+};

@@ -809,7 +809,7 @@ describe('HomeScreen', () => {
         await tap();
         await act(async () => jest.advanceTimersByTime(4900));
         expect(screen.getByText('Entry deleted')).toBeTruthy();
-        await act(async () => jest.advanceTimersByTime(100));
+        await act(async () => jest.advanceTimersByTime(250));
         expect(screen.queryByTestId('snackbar')).toBeNull();
       } finally {
         jest.useRealTimers();

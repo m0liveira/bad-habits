@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
+import { SlidingPill, useSlidingPill } from './SlidingPill';
 import { Text } from './Text';
 import { Touchable } from './Touchable';
 
@@ -11,6 +12,12 @@ export function SegmentedTabs<T extends string>(p: {
   accessibilityLabel: string;
 }) {
   const { colors, radius, space } = useTheme();
+  const pill = useSlidingPill(
+    Math.max(
+      0,
+      p.tabs.findIndex((tab) => tab.value === p.value),
+    ),
+  );
   return (
     <View
       accessibilityRole="tablist"
@@ -23,8 +30,10 @@ export function SegmentedTabs<T extends string>(p: {
         gap: space.sm,
       }}
     >
-      {p.tabs.map((tab) => {
+      {pill.ready ? <SlidingPill style={pill.pillStyle} /> : null}
+      {p.tabs.map((tab, index) => {
         const selected = tab.value === p.value;
+        const ownFill = selected && !pill.ready;
         return (
           <Touchable
             key={tab.value}
@@ -32,6 +41,7 @@ export function SegmentedTabs<T extends string>(p: {
             accessibilityLabel={tab.count ? `${tab.label}, ${tab.count}` : tab.label}
             accessibilityState={{ selected }}
             onPress={() => p.onChange(tab.value)}
+            onLayout={pill.onSegmentLayout(index)}
             style={{
               flex: 1,
               flexDirection: 'row',
@@ -39,9 +49,9 @@ export function SegmentedTabs<T extends string>(p: {
               justifyContent: 'center',
               gap: space.xs,
               borderRadius: radius.sm,
-              backgroundColor: selected ? colors.surface : 'transparent',
+              backgroundColor: ownFill ? colors.surface : 'transparent',
               borderWidth: 1,
-              borderColor: selected ? colors.border : 'transparent',
+              borderColor: ownFill ? colors.border : 'transparent',
             }}
           >
             <Text variant="label" color={selected ? 'ink' : 'inkMuted'}>
