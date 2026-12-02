@@ -178,7 +178,6 @@ type Obj = Record<string, unknown>;
 type Check = (v: unknown) => boolean;
 
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isStr: Check = (v) => typeof v === 'string';
 const isBool: Check = (v) => typeof v === 'boolean';
 /** Every number the app stores is an integer (minutes, counts, cents, percents). */
 const isInt = (v: unknown): v is number => Number.isInteger(v);
@@ -219,7 +218,7 @@ const shape =
 export const MIN_DATE = '2000-01-01';
 export const FUTURE_DAYS = 366;
 /** Generous on purpose (the form allows 40 and 20): the point is to refuse megabyte strings. */
-export const TEXT_MAX = { name: 200, unit: 100, long: 1000, icon: 64 } as const;
+export const TEXT_MAX = { name: 200, unit: 100, long: 20_000, icon: 64 } as const;
 /** Ids the app makes are UUIDs or `mock-…`; this also stops path-like ids. */
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -229,13 +228,13 @@ const text =
   (v) =>
     typeof v === 'string' && v.length <= max;
 
-/** A real date from `MIN_DATE` to `FUTURE_DAYS` after `today`. */
+/** A real date from `MIN_DATE` to `latest` (`FUTURE_DAYS` after the import day, computed once). */
 const dateUpTo =
-  (today: ISODate): Check =>
+  (latest: ISODate): Check =>
   (v) =>
-    isISODate(v) && (v as string) >= MIN_DATE && (v as string) <= addDays(today, FUTURE_DAYS);
+    isISODate(v) && (v as string) >= MIN_DATE && (v as string) <= latest;
 
-const isHabit = (today: ISODate): Check =>
+const isHabit = (latest: ISODate): Check =>
   shape({
     id: isId,
     name: text(TEXT_MAX.name),
@@ -249,16 +248,16 @@ const isHabit = (today: ISODate): Check =>
     weekStart: oneOf(0, 1, 2, 3, 4, 5, 6),
     why: nullable(text(TEXT_MAX.long)),
     identity: nullable(text(TEXT_MAX.long)),
-    createdOn: dateUpTo(today),
+    createdOn: dateUpTo(latest),
     status: oneOf('active', 'completed', 'archived'),
     sortOrder: isInt,
   });
 
-const isRevision = (today: ISODate): Check =>
+const isRevision = (latest: ISODate): Check =>
   shape({
     id: isId,
     habitId: isId,
-    effectiveFrom: dateUpTo(today),
+    effectiveFrom: dateUpTo(latest),
     finalGoal: nullable(isInt),
     startPercent: nullable(isInt),
     startTarget: nullable(isInt),
@@ -272,7 +271,7 @@ const isRevision = (today: ISODate): Check =>
 const isReminderShape = shape({
   habitId: isId,
   enabled: isBool,
-  time: isStr,
+  time: text(16),
   daysMask: intIn(0, 0b1111111),
   whenWhere: nullable(text(TEXT_MAX.long)),
 });
@@ -281,27 +280,27 @@ const isReminder: Check = (v) =>
   isReminderShape(v) && (!(v as Obj).enabled || isTime((v as Obj).time));
 
 /** The value is checked against the habit's measure separately, in `isBackupData`. */
-const isLog = (today: ISODate): Check =>
-  shape({ id: isId, habitId: isId, date: dateUpTo(today), value: isInt, createdAt: isStr });
+const isLog = (latest: ISODate): Check =>
+  shape({ id: isId, habitId: isId, date: dateUpTo(latest), value: isInt, createdAt: text(64) });
 
-const isDecision = (today: ISODate): Check =>
+const isDecision = (latest: ISODate): Check =>
   shape({
     id: isId,
     habitId: isId,
     type: oneOf('level_up_goal', 'keep_guarding', 'completed', 'archived', 'restored'),
-    at: dateUpTo(today),
+    at: dateUpTo(latest),
     payload: nullable(shape({ newFinalGoal: optional(isInt), newFinalTotal: optional(isInt) })),
     seq: isInt,
   });
 
 /**
  * What the app itself can write into a revision, by the habit's kind, measure and period (the form
- * and the store's level-up). A yes/no ("check") fixed habit keeps its loose rule: the form saves a
- * fixed shape for it and nothing in the engine loops on it.
+ * and the store's level-up). A yes/no ("check") fixed habit is always target 1 (the only shape the form saves);
+ * the engine reads it.
  */
 function isRevisionFor(habit: Obj, revision: Obj): boolean {
   const measure = habit.measure as Measure;
-  if (habit.kind === 'fixed' && measure === 'check') return true;
+  if (habit.kind === 'fixed' && measure === 'check') return revision.target === 1;
   const max = maxGoalValue(measure, habit.period as Period);
   const goal = intIn(1, max);
   if (habit.kind === 'build_up') {
@@ -373,14 +372,15 @@ const uniqueBy = (rows: Obj[], key: string): boolean =>
   new Set(rows.map((r) => r[key])).size === rows.length;
 
 function isBackupData(v: unknown, today: ISODate): v is BackupData {
+  const latest = addDays(today, FUTURE_DAYS);
   if (!isObject(v) || !isObject(v.settings)) return false;
   const { habits, revisions, reminders, logs, decisions } = v;
   if (
-    !listOf(habits, isHabit(today)) ||
-    !listOf(revisions, isRevision(today)) ||
+    !listOf(habits, isHabit(latest)) ||
+    !listOf(revisions, isRevision(latest)) ||
     !listOf(reminders, isReminder) ||
-    !listOf(logs, isLog(today)) ||
-    !listOf(decisions, isDecision(today))
+    !listOf(logs, isLog(latest)) ||
+    !listOf(decisions, isDecision(latest))
   ) {
     return false;
   }

@@ -284,7 +284,7 @@ describe('round trip', () => {
         habitId: 'walk',
         finalGoal: null,
         startPercent: null,
-        target: 5,
+        target: 1,
         finalTotal: null,
         endless: true,
       }),
@@ -648,7 +648,26 @@ describe('hostile files', () => {
       (d: BackupFile['data']) => (d.logs[0].date = addDays(today, 367)),
     ],
     ['a 201-character name', (d: BackupFile['data']) => (habit(d, 'read').name = 'a'.repeat(201))],
-    ['a 1,001-character why', (d: BackupFile['data']) => (habit(d, 'read').why = 'a'.repeat(1001))],
+    [
+      'a yes/no habit with no target',
+      (d: BackupFile['data']) => asFixed(d, 'check', { target: null }),
+    ],
+    [
+      'a yes/no habit with target 0',
+      (d: BackupFile['data']) => asFixed(d, 'check', { target: 0, finalTotal: 5, endless: false }),
+    ],
+    [
+      'a 65-character log createdAt',
+      (d: BackupFile['data']) => (d.logs[0].createdAt = 'a'.repeat(65)),
+    ],
+    [
+      'a 17-character reminder time',
+      (d: BackupFile['data']) => (d.reminders[0].time = 'a'.repeat(17)),
+    ],
+    [
+      'a 20,001-character why',
+      (d: BackupFile['data']) => (habit(d, 'read').why = 'a'.repeat(20_001)),
+    ],
     ['a 65-character icon', (d: BackupFile['data']) => (habit(d, 'read').icon = 'a'.repeat(65))],
     ['a path-like habit id', (d: BackupFile['data']) => (habit(d, 'read').id = '../settings')],
     ['a 65-character log habitId', (d: BackupFile['data']) => (d.logs[0].habitId = 'a'.repeat(65))],
@@ -662,6 +681,11 @@ describe('hostile files', () => {
 
   it('accepts a snapshot round trip', () => {
     expect(parseBackup(JSON.stringify(file), today).ok).toBe(true);
+  });
+
+  it('accepts a 5,000-character why', () => {
+    const text = edited((d) => (habit(d, 'read').why = 'a'.repeat(5000)));
+    expect(parseBackup(text, today).ok).toBe(true);
   });
 
   it('accepts a log dated a year ahead of the import day', () => {

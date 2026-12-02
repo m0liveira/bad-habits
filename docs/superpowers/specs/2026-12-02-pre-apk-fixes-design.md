@@ -17,7 +17,7 @@ Three fixes before the first real APK, from the author's use of the mockup data 
 3. **Import refuses data the app could never have made**, with the same reason as any invalid file (`invalid`):
    - Revisions by kind: build up has `finalGoal` ≥ 1 and ≤ `maxGoalValue(measure, period)`, `startPercent` (when present) 10–100, `startTarget` (when present) ≥ 1 and ≤ `finalGoal`; cut down has `baseline` > `limit` ≥ 0, both ≤ `maxGoalValue`; fixed (non-check) has `target` ≥ 1, ≤ `maxGoalValue`, `finalTotal` (when present) ≥ `target` and ≤ `maxGoalValue`. Decision payloads' `newFinalGoal` / `newFinalTotal` follow the same caps.
    - Dates (`createdOn`, `effectiveFrom`, log `date`, decision `at`) from 2000-01-01 to one year after the import day.
-   - Text: `name` ≤ 200, `unit` / `unitOne` ≤ 100, `why` / `identity` / reminder `whenWhere` ≤ 1,000 characters; `icon` ≤ 64. Generous on purpose (above the form's 40/20) so no real backup is refused; the point is to stop megabyte strings.
+   - Text: `name` ≤ 200, `unit` / `unitOne` ≤ 100, `why` / `identity` / reminder `whenWhere` ≤ 20,000 characters (the form puts no cap on them); `icon` ≤ 64. Generous on purpose (above the form's 40/20) so no real backup is refused; the point is to stop megabyte strings.
    - Ids (`habit.id`, revision/log/decision ids, `habitId`): 1–64 characters of `A–Z a–z 0–9 _ -`.
    - **Engine guard (second layer):** `buildUpLadder` and `cutDownLadder` never loop forever: a non-positive step returns the final goal (or limit) as the only level.
    Tests with hostile files for each rule, and the real exported backups (a mockup backup and the format's existing fixtures) still import.
@@ -38,7 +38,7 @@ Refusing a real backup the author made (their daily data). Changing `BACKUP_FORM
 
 ## Calls made by Claude (open to correction)
 
-- Text caps are far above the form's limits, so older or hand-edited real data passes.
+- Text caps are far above the form's limits, so older or hand-edited real data passes. `why` / `identity` / `whenWhere` allow 20,000 because the form has no cap on them.
 - Dates up to one year ahead, so a phone with a wrong clock doesn't refuse its own backup.
 - Hidden tab lists still update when habits change (correctness over the last bit of speed).
 
