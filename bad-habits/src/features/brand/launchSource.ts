@@ -29,3 +29,20 @@ export async function launchSource(): Promise<LaunchSource> {
     return 'plain';
   }
 }
+
+let atStart: Promise<LaunchSource> | null = null;
+
+/**
+ * `launchSource()` asked once per run, at its first call, and that answer given to every caller
+ * (the splash, the onboarding check): asked again later, a notification tapped while the app was
+ * open would pass for how it was launched.
+ */
+export function launchSourceAtStart(): Promise<LaunchSource> {
+  atStart ??= launchSource();
+  return atStart;
+}
+
+/** Tests only: the next call asks again, as on a new run of the app. */
+export function forgetLaunchSource(): void {
+  atStart = null;
+}

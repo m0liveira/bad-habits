@@ -13,7 +13,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { duration } from '@/theme/tokens';
 import { CrispSvg } from '@/ui/CrispSvg';
 import { useMotion } from '@/ui/motion';
-import { launchSource, type LaunchSource } from './launchSource';
+import { launchSourceAtStart, type LaunchSource } from './launchSource';
 import {
   LOGO_GRID,
   logoShapes,
@@ -142,7 +142,7 @@ export function SplashOverlay({ ready, onDone }: { ready: boolean; onDone?: () =
     }
     shownThisRun = true;
     let alive = true;
-    void launchSource().then((s) => {
+    void launchSourceAtStart().then((s) => {
       if (!alive) return;
       if (s === 'plain') setSource(s);
       else finish();

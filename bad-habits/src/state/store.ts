@@ -56,6 +56,10 @@ export interface AppState {
   acks: Record<string, Acknowledgement>;
   /** Groups the person closed, on Home and in Completed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
+  /** Whether onboarding was finished, skipped or marked seen on this phone. Device-local, like `closedGroups`. */
+  onboardingSeen: boolean;
+  /** Remembers onboarding as seen. A failed write is logged, not thrown: it counts for this run and is retried next start. */
+  markOnboardingSeen(): void;
   /** How often `applyBackup` has replaced the data in this run: text typed before it is out of date. */
   replacements: number;
   /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
@@ -107,6 +111,9 @@ export interface AppState {
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
+
+/** Device setting: onboarding was seen on this phone (in `DEVICE_SETTING_KEYS`, so never in a backup). */
+export const ONBOARDING_SEEN_KEY = 'onboarding.seen';
 
 /** A stored value that is not a list of strings counts as nothing closed. */
 function validClosedGroups(stored: unknown): string[] {
@@ -260,6 +267,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       settings: defaultSettings,
       acks: {},
       closedGroups: [],
+      onboardingSeen: false,
       replacements: 0,
 
       toggleGroup(key) {
@@ -283,7 +291,25 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           if (stored !== undefined) (settings as unknown as Record<string, unknown>)[key] = stored;
         }
         const closedGroups = validClosedGroups(repo.getSetting<unknown>(CLOSED_GROUPS_KEY));
-        set({ bundles, acks, settings, closedGroups, today: todayISO(clock.now()), ready: true });
+        const onboardingSeen = repo.getSetting<unknown>(ONBOARDING_SEEN_KEY) === true;
+        set({
+          bundles,
+          acks,
+          settings,
+          closedGroups,
+          onboardingSeen,
+          today: todayISO(clock.now()),
+          ready: true,
+        });
+      },
+
+      markOnboardingSeen() {
+        set({ onboardingSeen: true });
+        try {
+          repo.setSetting(ONBOARDING_SEEN_KEY, true);
+        } catch (e) {
+          console.warn('Could not remember that onboarding was seen; trying again next start.', e);
+        }
       },
 
       refreshToday() {

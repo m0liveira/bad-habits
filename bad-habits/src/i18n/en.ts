@@ -528,6 +528,10 @@ export const en = {
     unavailable:
       "There's no review for this year yet. It opens from Dec 26, once you've shown up on 14 days.",
   },
+  onboarding: {
+    title: 'Small steps, every day.',
+    continue: 'Continue',
+  },
   errors: {
     startupTitle: 'Something went wrong starting the app',
     startupBody: 'Your habits are safe. Please restart the app.',

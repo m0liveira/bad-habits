@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { isRunningInExpoGo } from 'expo';
 import * as SplashScreen from 'expo-splash-screen';
 import { SPLASH_TIMING, SplashOverlay } from '@/features/brand/SplashOverlay';
+import { OnboardingLaunch } from '@/features/onboarding/OnboardingLaunch';
 import { AppProviders } from '@/shell/AppProviders';
 import { AppStack } from '@/shell/AppStack';
 import { NotificationsBridge } from '@/shell/NotificationsBridge';
@@ -35,9 +36,11 @@ export default function RootLayout() {
         fonts={fonts}
         onHandOver={() => setHandedOver(true)}
       >
-        <NotificationsBridge store={store} repo={repo} />
-        <RecapAutoOpen store={store} repo={repo} />
-        <AppStack />
+        <OnboardingLaunch store={store}>
+          <NotificationsBridge store={store} repo={repo} />
+          <RecapAutoOpen store={store} repo={repo} />
+          <AppStack />
+        </OnboardingLaunch>
       </StartupGate>
       {/* Drawn from the first render, so it is already under the native splash when that goes. */}
       {!splashDone && <SplashOverlay ready={handedOver} onDone={() => setSplashDone(true)} />}

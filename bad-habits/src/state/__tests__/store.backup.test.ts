@@ -4,7 +4,8 @@ import { makeHabit, makeRevision } from '../../../test/factories';
 import { createFakeRepository } from '../../../test/fakeRepository';
 import { ackKey } from '../acknowledgements';
 import { CLOSED_GROUPS_KEY } from '../homeGroups';
-import { createAppStore, defaultSettings, type AppSettings } from '../store';
+import { shouldShowOnboarding } from '@/features/onboarding/onboardingGate';
+import { createAppStore, defaultSettings, ONBOARDING_SEEN_KEY, type AppSettings } from '../store';
 
 jest.mock('@/backup/backupService');
 
@@ -48,6 +49,65 @@ describe('store.applyBackup', () => {
     jest.mocked(service.applyBackup).mockResolvedValue({ savedPrevious: false });
     await store.getState().applyBackup(file);
     expect(store.getState().replacements).toBe(1);
+  });
+
+  describe("keeps the phone's onboarding seen", () => {
+    const mockFs = jest.requireMock<{ __mock: { files: Map<string, string> } }>(
+      'expo-file-system',
+    ).__mock;
+
+    beforeEach(() => {
+      mockFs.files.clear();
+      const actual = jest.requireActual<typeof service>('@/backup/backupService');
+      jest.mocked(service.applyBackup).mockImplementation(actual.applyBackup);
+    });
+
+    /** A backup from another phone, with an `onboarding.seen` written into it by hand. */
+    function fileWithSeen(seen: unknown) {
+      const other = createFakeRepository();
+      other.createHabit(makeHabit({ id: 'b' }), makeRevision({ habitId: 'b' }), null);
+      const file = snapshot(other, clock.now());
+      return {
+        ...file,
+        data: { ...file.data, settings: { ...file.data.settings, [ONBOARDING_SEEN_KEY]: seen } },
+      };
+    }
+
+    it('a seen phone stays seen after restoring a file that says unseen', async () => {
+      const repo = createFakeRepository();
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      store.getState().markOnboardingSeen();
+      await store.getState().applyBackup(fileWithSeen(false));
+      expect(store.getState().onboardingSeen).toBe(true);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+    });
+
+    it('an unseen phone stays unseen after restoring a file that says seen', async () => {
+      const repo = createFakeRepository();
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      await store.getState().applyBackup(fileWithSeen(true));
+      expect(store.getState().onboardingSeen).toBe(false);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBeUndefined();
+    });
+
+    it('restoring the previous data (the safety copy) keeps it too', async () => {
+      const repo = createFakeRepository();
+      repo.createHabit(makeHabit({ id: 'mine' }), makeRevision({ habitId: 'mine' }), null);
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      store.getState().markOnboardingSeen();
+      expect(await store.getState().applyBackup(fileWithSeen(false))).toEqual({
+        savedPrevious: true,
+      });
+      const actual = jest.requireActual<typeof service>('@/backup/backupService');
+      const previous = await actual.previousData(repo);
+      expect(Object.keys(previous!.file.data.settings)).not.toContain(ONBOARDING_SEEN_KEY);
+      await store.getState().applyBackup(previous!.file, { restoringPrevious: true });
+      expect(Object.keys(store.getState().bundles)).toEqual(['mine']);
+      expect(store.getState().onboardingSeen).toBe(true);
+    });
   });
 
   it('passes the options on to the service', async () => {
@@ -122,6 +182,26 @@ describe('store.deleteAllData', () => {
     const restarted = createAppStore(repo, clock);
     restarted.getState().init();
     expect(restarted.getState().settings).toEqual(defaultSettings);
+  });
+
+  it('leaves onboarding seen, so a phone emptied this way does not show it again', async () => {
+    const { repo, store } = setUp();
+    store.getState().markOnboardingSeen();
+
+    await store.getState().deleteAllData();
+
+    expect(repo.loadAll()).toEqual([]);
+    expect(store.getState().onboardingSeen).toBe(true);
+    const restarted = createAppStore(repo, clock);
+    restarted.getState().init();
+    expect(restarted.getState().onboardingSeen).toBe(true);
+    expect(
+      shouldShowOnboarding({
+        seen: restarted.getState().onboardingSeen,
+        habitCount: Object.keys(restarted.getState().bundles).length,
+        source: 'plain',
+      }),
+    ).toBe('skip');
   });
 
   it("rejects and keeps the state when the copy can't be saved", async () => {

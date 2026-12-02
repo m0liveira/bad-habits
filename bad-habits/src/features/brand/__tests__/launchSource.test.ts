@@ -1,6 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
-import { isLaunchLink, launchSource } from '../launchSource';
+import {
+  forgetLaunchSource,
+  isLaunchLink,
+  launchSource,
+  launchSourceAtStart,
+} from '../launchSource';
 
 const lastResponse = Notifications.getLastNotificationResponse as jest.Mock;
 
@@ -48,6 +53,34 @@ describe('launchSource', () => {
   it('is plain when the launch link cannot be read', async () => {
     jest.spyOn(Linking, 'getInitialURL').mockRejectedValue(new Error('no activity'));
     await expect(launchSource()).resolves.toBe('plain');
+  });
+});
+
+describe('launchSourceAtStart', () => {
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    lastResponse.mockReturnValue(null);
+    forgetLaunchSource();
+  });
+
+  it('asks once per run and gives every caller the first answer', async () => {
+    initialUrl('badhabits://share?h=abc');
+    jest.mocked(Linking.getInitialURL).mockClear();
+    const first = launchSourceAtStart();
+    // A notification tapped later, while the app is open, is not how it was launched.
+    lastResponse.mockReturnValue({ actionIdentifier: 'x', notification: {} });
+    const second = launchSourceAtStart();
+    expect(second).toBe(first);
+    await expect(second).resolves.toBe('link');
+    expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again after being forgotten, as on a new run', async () => {
+    initialUrl(null);
+    await expect(launchSourceAtStart()).resolves.toBe('plain');
+    forgetLaunchSource();
+    lastResponse.mockReturnValue({ actionIdentifier: 'x', notification: {} });
+    await expect(launchSourceAtStart()).resolves.toBe('notification');
   });
 });
 

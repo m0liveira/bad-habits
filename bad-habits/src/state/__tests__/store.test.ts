@@ -3,7 +3,7 @@ import { makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { initialDraft } from '@/features/habitForm/initialDraft';
 import type { Clock } from '@/lib/clock';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
-import { createAppStore } from '../store';
+import { createAppStore, ONBOARDING_SEEN_KEY } from '../store';
 import {
   selectArchived,
   selectCompleted,
@@ -181,6 +181,44 @@ describe('app store', () => {
       limit: 30,
     });
     expect(() => store.getState().chooseLevelUp(id, 10)).toThrow();
+  });
+
+  describe('onboarding seen', () => {
+    it('starts unseen and remembers being seen across a restart', () => {
+      const { repo, store } = setup();
+      expect(store.getState().onboardingSeen).toBe(false);
+      store.getState().markOnboardingSeen();
+      expect(store.getState().onboardingSeen).toBe(true);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+      const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+      next.getState().init();
+      expect(next.getState().onboardingSeen).toBe(true);
+    });
+
+    it.each([['yes'], [1], [{}]])('counts a stored value that is not true as unseen', (v) => {
+      const { repo, store } = setup();
+      repo.setSetting(ONBOARDING_SEEN_KEY, v);
+      store.getState().init();
+      expect(store.getState().onboardingSeen).toBe(false);
+    });
+
+    it('a failed write is logged, not thrown, and counts as seen for this run only', () => {
+      const { repo, store } = setup();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const real = repo.setSetting.bind(repo);
+      repo.setSetting = (key, value) => {
+        if (key === ONBOARDING_SEEN_KEY) throw new Error('disk full');
+        real(key, value);
+      };
+      expect(() => store.getState().markOnboardingSeen()).not.toThrow();
+      expect(store.getState().onboardingSeen).toBe(true);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('onboarding'), expect.any(Error));
+      // Nothing was saved, so the next start tries again.
+      const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+      next.getState().init();
+      expect(next.getState().onboardingSeen).toBe(false);
+      warn.mockRestore();
+    });
   });
 
   describe('closed groups', () => {

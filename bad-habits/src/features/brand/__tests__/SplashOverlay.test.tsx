@@ -4,6 +4,7 @@ import { Linking, processColor, StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { palettes } from '@/theme/tokens';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { forgetLaunchSource, launchSourceAtStart } from '../launchSource';
 import { logoShapes, SPLASH_IMAGE_WIDTH, SPLASH_WINDOW } from '../logoShapes';
 import {
   resetSplashOverlay,
@@ -50,6 +51,7 @@ async function advance(ms: number) {
 beforeEach(() => {
   jest.useFakeTimers();
   resetSplashOverlay();
+  forgetLaunchSource();
   mockScheme = 'light';
   mockMotion.reduced = false;
   lastResponse.mockReturnValue(null);
@@ -198,6 +200,15 @@ describe('SplashOverlay', () => {
     await advance(SPLASH_TIMING.total);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(overlay()).toBeNull();
+  });
+
+  it('shares its launch check with the rest of the app', async () => {
+    await renderOverlay({ url: 'badhabits://share?h=abc' });
+    const asked = jest.mocked(Linking.getInitialURL).mock.calls.length;
+    // A notification tapped once the app is open does not change how it was launched.
+    lastResponse.mockReturnValue({ actionIdentifier: 'x', notification: {} });
+    await expect(launchSourceAtStart()).resolves.toBe('link');
+    expect(Linking.getInitialURL).toHaveBeenCalledTimes(asked);
   });
 
   it('plays once per run of the app, not when mounted again', async () => {

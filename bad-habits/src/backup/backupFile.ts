@@ -13,6 +13,7 @@ export const DEVICE_SETTING_KEYS: readonly string[] = [
   'notifications.handled',
   'notifications.askedOnFirstLaunch',
   'home.closedGroups',
+  'onboarding.seen',
 ];
 /** Bookkeeping keys that carry a suffix, such as `recap.autoShown.<year>`; kept like the above. */
 export const DEVICE_SETTING_PREFIXES: readonly string[] = ['recap.autoShown.'];

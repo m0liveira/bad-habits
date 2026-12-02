@@ -1,6 +1,7 @@
 import { AppState, Linking, type AppStateStatus } from 'react-native';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import * as SplashScreen from 'expo-splash-screen';
+import { forgetLaunchSource } from '@/features/brand/launchSource';
 import { resetSplashOverlay, SPLASH_TIMING } from '@/features/brand/SplashOverlay';
 import RootLayout from '../_layout';
 import TabsLayout from '../(tabs)/_layout';
@@ -18,7 +19,14 @@ jest.mock('@/data/client', () => ({
 }));
 jest.mock('@/data/repository', () => {
   const { createFakeRepository } = jest.requireActual('../../test/fakeRepository');
-  return { createRepository: () => createFakeRepository() };
+  // Onboarding already seen, so the launch opens on Today (onboardingLaunch.test covers the rest).
+  return {
+    createRepository: () => {
+      const repo = createFakeRepository();
+      repo.setSetting('onboarding.seen', true);
+      return repo;
+    },
+  };
 });
 jest.mock('@/theme/fonts', () => ({
   ...jest.requireActual('@/theme/fonts'),
@@ -36,6 +44,7 @@ describe('root layout', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     resetSplashOverlay();
+    forgetLaunchSource();
     listeners.length = 0;
     jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {

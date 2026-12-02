@@ -8,6 +8,7 @@ import { createTestDb } from '../../../test/testDb';
 import { MAX_LOG_VALUE } from '@/domain/constants';
 import {
   backupFileName,
+  isDeviceSettingKey,
   isIncludedSettingKey,
   MAX_BACKUP_BYTES,
   parseBackup,
@@ -124,6 +125,39 @@ describe('closed groups', () => {
     target.setSetting('home.closedGroups', ['week:fixed']);
     target.replaceAll(fileOf(JSON.stringify(snapshot(source, exportedAt))).data);
     expect(target.getSetting('home.closedGroups')).toEqual(['week:fixed']);
+  });
+});
+
+describe('onboarding seen', () => {
+  it('is phone bookkeeping', () => {
+    expect(isDeviceSettingKey('onboarding.seen')).toBe(true);
+  });
+
+  it('stays out of the export', () => {
+    source.setSetting('onboarding.seen', true);
+    expect(isIncludedSettingKey('onboarding.seen', new Set(['read', 'wine']))).toBe(false);
+    expect(Object.keys(snapshot(source, exportedAt).data.settings)).not.toContain(
+      'onboarding.seen',
+    );
+  });
+
+  it('a seen phone stays seen through an import', () => {
+    target.setSetting('onboarding.seen', true);
+    const file = snapshot(source, exportedAt);
+    target.replaceAll({
+      ...file.data,
+      settings: { ...file.data.settings, 'onboarding.seen': false },
+    });
+    expect(target.getSetting('onboarding.seen')).toBe(true);
+  });
+
+  it('an unseen phone stays unseen through an import of a file that says seen', () => {
+    const file = snapshot(source, exportedAt);
+    target.replaceAll({
+      ...file.data,
+      settings: { ...file.data.settings, 'onboarding.seen': true },
+    });
+    expect(target.getSetting('onboarding.seen')).toBeUndefined();
   });
 });
 

@@ -39,3 +39,20 @@ Needs the new development build (the native splash image and its shorter fade). 
   - **How:** after a cold start, press Home, open another app, then come back to Bad Habits from Recents (and from its icon). Today shows straight away: no splash, native or animated.
 - [ ] TalkBack
   - **How:** with TalkBack on, cold start. Nothing is announced for the splash; the first thing read is on Today.
+
+## When onboarding shows
+
+A JS reload is enough. The onboarding screen is still a placeholder here (a title and **Continue**); its pages come in a later step.
+
+- [ ] Your phone never shows it
+  - **How:** on your own phone, with your habits, cold start the updated app (and again a few times, also from a reminder). It opens on Today every time, exactly as before; onboarding never appears. Nothing to do: it was marked seen silently at the first start.
+- [ ] A fresh install shows it once
+  - **How:** on a test install (another phone or an emulator, never your own phone's app), install the build and open it from the icon. After the splash, onboarding shows, with no Today flashing first; the system Back gesture does not reveal Today under it. Tap **Continue**: Today. Force stop and cold start: Today, no onboarding.
+- [ ] Killed mid-way shows it again
+  - **How:** on the test install after clearing its storage (Settings → Apps → Bad Habits → Storage → **Clear storage**, only on the test install), open it, and while onboarding shows, swipe the app away in Recents. Open it again: onboarding shows again.
+- [ ] From a shared habit it waits
+  - **How:** on the test install with cleared storage, scan a habit's share QR while the app is force-stopped. The shared habit form opens, not onboarding. Cancel, force stop, and open from the icon: now onboarding shows.
+- [ ] Delete all keeps it away
+  - **How:** on the test install, after onboarding was seen, add a habit, then Settings → **Delete all data**. Force stop and cold start: Today with no habits, no onboarding.
+- [ ] A restore does not bring it back
+  - **How:** on the test install, after onboarding was seen, restore a backup from your phone (Settings → **Import backup**). Cold start: Today with the restored habits, no onboarding.
