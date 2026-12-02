@@ -41,6 +41,9 @@ function HomeStub() {
 function FormStub() {
   return <Text>Form stub</Text>;
 }
+function Stub() {
+  return null;
+}
 
 /** Android's Back: the newest listener first, as React Native calls them; false closes the app. */
 let backHandlers: (() => boolean | null | undefined)[] = [];
@@ -51,7 +54,13 @@ function pressBack(): boolean {
 
 let repo: Repository;
 
-async function open(opts: { mode: 'first' | 'replay'; habits?: boolean; seen?: boolean }) {
+async function open(opts: {
+  mode: 'first' | 'replay';
+  habits?: boolean;
+  seen?: boolean;
+  /** Replay: stay on Settings instead of pressing How Bad Habits works. */
+  stay?: boolean;
+}) {
   initI18n();
   repo = createFakeRepository();
   if (opts.habits) repo.createHabit(makeHabit({ id: 'h' }), makeRevision({ habitId: 'h' }), null);
@@ -69,12 +78,18 @@ async function open(opts: { mode: 'first' | 'replay'; habits?: boolean; seen?: b
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': HomeStub,
       '(tabs)/settings': SettingsRoute,
+      // Declared by the tabs and AppStack; stubs keep the router from warning about them.
+      '(tabs)/completed': Stub,
       'habit/new': FormStub,
+      'habit/[id]/edit': Stub,
+      'habit/[id]/finish': Stub,
+      share: Stub,
+      'recap/[year]': Stub,
       onboarding: OnboardingRoute,
     },
     { initialUrl: opts.mode === 'first' ? '/onboarding?mode=first' : '/settings' },
   );
-  if (opts.mode === 'replay') {
+  if (opts.mode === 'replay' && !opts.stay) {
     await fireEvent.press(screen.getByRole('button', { name: 'How Bad Habits works' }));
   }
   return store;
@@ -234,16 +249,18 @@ describe('OnboardingScreen', () => {
     expect(seenSaved()).toBeUndefined();
   });
 
-  it('each page is one accessible stop with its title and body, the picture hidden', async () => {
+  it('each page is one accessible stop with its title, body and position, the picture hidden', async () => {
     await open({ mode: 'first' });
     const first = page(0);
     expect(first.props.accessible).toBe(true);
+    // The position is read on page 1 too, where no change announces it.
     expect(first.props.accessibilityLabel).toBe(
-      'Small steps, every day. Bad Habits helps you change gradually, one small step at a time.',
+      'Small steps, every day. Bad Habits helps you change gradually, one small step at a time. Page 1 of 4',
     );
     for (let i = 0; i < 4; i++) {
       expect(page(i).props.accessible).toBe(true);
       expect(page(i).props.accessibilityLabel).toContain(TITLES[i]);
+      expect(page(i).props.accessibilityLabel).toMatch(new RegExp(`Page ${i + 1} of 4$`));
       expect(
         screen.getByTestId(`onboarding-art-${i}`, hidden).props.importantForAccessibility,
       ).toBe('no-hide-descendants');
@@ -276,6 +293,22 @@ describe('OnboardingScreen', () => {
       await press('Skip');
       expect(screen).toHavePathname('/settings');
       expect(setSetting).not.toHaveBeenCalledWith(ONBOARDING_SEEN_KEY, expect.anything());
+    });
+
+    it('a double tap on How Bad Habits works opens it once', async () => {
+      await open({ mode: 'replay', habits: true, seen: true, stay: true });
+      const button = screen.getByRole('button', { name: 'How Bad Habits works' });
+      // Two taps in the same frame, before the modal is up.
+      await act(async () => {
+        button.props.onClick({});
+        button.props.onClick({});
+      });
+      expect(screen).toHavePathname('/onboarding');
+      await press('Skip');
+      expect(screen).toHavePathname('/settings');
+      // Back on Settings, it opens again.
+      await press('How Bad Habits works');
+      expect(screen).toHavePathname('/onboarding');
     });
 
     it('never marks an unseen phone seen', async () => {

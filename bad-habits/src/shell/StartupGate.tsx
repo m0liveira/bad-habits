@@ -26,7 +26,7 @@ function StartupError({ error }: { error: Error }) {
  * A migration or store-load failure shows an error screen instead; a font failure is not
  * fatal (the app runs on system fonts). Never renders a blank screen once the splash is gone.
  * Must render inside the theme and store providers. `onHandOver` runs once, when it hides the
- * native splash (the animated splash starts then).
+ * native splash (the animated splash starts then); `failed` when it hands over to the error screen.
  */
 export function StartupGate({
   store,
@@ -38,7 +38,7 @@ export function StartupGate({
   store: StoreApi<AppState>;
   migrations: { success: boolean; error?: Error };
   fonts: { loaded: boolean; error: Error | null };
-  onHandOver?: () => void;
+  onHandOver?: (handOver: { failed: boolean }) => void;
   children: ReactNode;
 }) {
   const [initialized, setInitialized] = useState(false);
@@ -64,7 +64,8 @@ export function StartupGate({
   const fontsSettled = fonts.loaded || fonts.error !== null;
   const ready = !error && initialized && fontsSettled;
 
-  const handedOver = ready || !!error;
+  const failed = !!error;
+  const handedOver = ready || failed;
   const onHandOverRef = useRef(onHandOver);
   useEffect(() => {
     onHandOverRef.current = onHandOver;
@@ -72,7 +73,9 @@ export function StartupGate({
   useEffect(() => {
     if (!handedOver) return;
     void SplashScreen.hideAsync().catch(() => {});
-    onHandOverRef.current?.();
+    onHandOverRef.current?.({ failed });
+    // Once: `handedOver` never goes back, and `failed` is known by then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handedOver]);
 
   if (error) return <StartupError error={error} />;

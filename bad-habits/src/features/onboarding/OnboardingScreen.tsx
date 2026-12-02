@@ -56,7 +56,7 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
     setPage(Math.min(TOTAL - 1, Math.max(0, next)));
   };
 
-  // A screen reader hears where it is after every change, not on opening.
+  // A screen reader hears where it is after every change; on opening, the page's label says it.
   useEffect(() => {
     if (announced.current === page) return;
     announced.current = page;
@@ -168,7 +168,8 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
                 <View
                   testID={`onboarding-page-${i}`}
                   accessible
-                  accessibilityLabel={`${title} ${body}`}
+                  // The position is part of the page's one stop, so page 1 reads it too.
+                  accessibilityLabel={`${title} ${body} ${t('onboarding.page', { n: i + 1, total: TOTAL })}`}
                   style={{ gap: space.md }}
                 >
                   <Text variant="title" style={styles.center}>

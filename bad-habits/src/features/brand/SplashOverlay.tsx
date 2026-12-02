@@ -41,16 +41,19 @@ const GROUND_TOP = 78;
 
 /**
  * Milliseconds from the hand-over (the startup gate hiding the native splash). The native splash
- * fades out over `handOver` (set in app/_layout) above an identical picture, so the overlay holds
- * still that long; then the circle opens, the sprout grows, it blinks, and the overlay fades.
- * Reduced motion: a short hold, then the crossfade.
+ * fades out over `nativeFade` (set in app/_layout) above an identical picture, and the overlay
+ * holds still a little longer (`handOver`), so nothing moves under the fade; then the circle
+ * opens, the sprout grows, it blinks, and the overlay fades. Reduced motion: a short hold, then
+ * the crossfade.
  */
 export const SPLASH_TIMING = (() => {
-  const handOver = 200;
+  const nativeFade = 200;
+  const handOver = 300;
   const fadeAt = 1200;
   const fade = 300;
   const reducedFadeAt = 500;
   return {
+    nativeFade,
     handOver,
     openAt: handOver,
     open: 600,
@@ -107,9 +110,19 @@ const paths = (shapes: LogoShape[]) =>
  * launch, about a second: the circle opens until the ground runs across the screen, the sprout
  * grows a little and blinks, and the overlay fades into the app. A tap skips it; it lets touches
  * through while fading. Nothing plays after a notification tap or a link, or when mounted again in
- * the same run (resume never remounts it). Hidden from screen readers. `onDone` once it is gone.
+ * the same run (resume never remounts it). `brief` (the startup gate handed over to its error
+ * screen): the reduced-motion path, a short hold and the crossfade. Hidden from screen readers.
+ * `onDone` once it is gone.
  */
-export function SplashOverlay({ ready, onDone }: { ready: boolean; onDone?: () => void }) {
+export function SplashOverlay({
+  ready,
+  brief = false,
+  onDone,
+}: {
+  ready: boolean;
+  brief?: boolean;
+  onDone?: () => void;
+}) {
   const [first] = useState(() => !shownThisRun);
   const [source, setSource] = useState<LaunchSource | null>(null);
   const [fading, setFading] = useState(false);
@@ -119,7 +132,7 @@ export function SplashOverlay({ ready, onDone }: { ready: boolean; onDone?: () =
   useEffect(() => {
     onDoneRef.current = onDone;
   });
-  const { reduced } = useMotion();
+  const reduced = useMotion().reduced || brief;
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const stage = splashStage(useWindowDimensions(), Dimensions.get('screen'));
 

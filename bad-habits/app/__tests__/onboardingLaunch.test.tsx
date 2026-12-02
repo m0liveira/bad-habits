@@ -63,10 +63,12 @@ interface Launch {
   stuck?: boolean;
   /** Saving `onboarding.seen` fails, as on a full disk. */
   failSeenWrite?: boolean;
+  /** The phone's storage from an earlier run (a cold start of the same install). */
+  repo?: Repository;
 }
 
 async function launch(opts: Launch = {}) {
-  mockRepo = createFakeRepository();
+  mockRepo = opts.repo ?? createFakeRepository();
   for (let i = 0; i < (opts.habits ?? 0); i++) {
     mockRepo.createHabit(makeHabit({ id: `h${i}` }), makeRevision({ habitId: `h${i}` }), null);
   }
@@ -126,7 +128,8 @@ describe('when onboarding shows at launch', () => {
     expect(homeMounts).not.toHaveBeenCalled();
     expect(screen.queryByText('Today')).toBeNull();
     expect(router.canGoBack()).toBe(false);
-    expect(seenSaved()).toBeUndefined();
+    // Remembered as a fresh phone, still unseen.
+    expect(seenSaved()).toBe(false);
   });
 
   it('leaving it marks it seen and replaces it with Today', async () => {
@@ -188,7 +191,7 @@ describe('when onboarding shows at launch', () => {
     await endSplash();
     expect(screen).toHavePathname('/');
     expect(screen.getByText('Today')).toBeTruthy();
-    expect(seenSaved()).toBeUndefined();
+    expect(seenSaved()).toBe(false);
   });
 
   it('a shared-habit link on a fresh phone opens the link and leaves it unseen', async () => {
@@ -197,7 +200,38 @@ describe('when onboarding shows at launch', () => {
     expect(screen).toHavePathname('/share');
     expect(screen.getByText('Shared habit')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
-    expect(seenSaved()).toBeUndefined();
+    expect(seenSaved()).toBe(false);
+  });
+
+  it('a fresh phone that saves a shared habit shows onboarding on the next plain launch', async () => {
+    await launch({ url: 'badhabits://share?h=abc', route: '/share?h=abc' });
+    await endSplash();
+    // The shared habit is saved, then the app is closed fully.
+    mockRepo.createHabit(makeHabit({ id: 'shared' }), makeRevision({ habitId: 'shared' }), null);
+    const repo = mockRepo;
+    await screen.unmount();
+    resetSplashOverlay();
+    forgetLaunchSource();
+    homeMounts.mockClear();
+    await launch({ repo });
+    await endSplash();
+    expect(screen).toHavePathname('/onboarding');
+    expect(screen).toHaveSearchParams({ mode: 'first' });
+    expect(homeMounts).not.toHaveBeenCalled();
+    expect(seenSaved()).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen).toHavePathname('/');
+    expect(seenSaved()).toBe(true);
+  });
+
+  it('a fresh phone opened from a reminder with habits waits for a plain launch', async () => {
+    const repo = createFakeRepository();
+    repo.setSetting(ONBOARDING_SEEN_KEY, false);
+    repo.createHabit(makeHabit({ id: 'h' }), makeRevision({ habitId: 'h' }), null);
+    await launch({ repo, notification: true });
+    await endSplash();
+    expect(screen).toHavePathname('/');
+    expect(seenSaved()).toBe(false);
   });
 
   it('shows nothing until the launch check answers on a fresh phone', async () => {
@@ -209,6 +243,6 @@ describe('when onboarding shows at launch', () => {
     await endSplash();
     expect(screen).toHavePathname('/');
     expect(screen.getByText('Today')).toBeTruthy();
-    expect(seenSaved()).toBeUndefined();
+    expect(seenSaved()).toBe(false);
   });
 });

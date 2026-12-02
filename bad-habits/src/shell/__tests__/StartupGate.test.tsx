@@ -58,9 +58,12 @@ describe('StartupGate', () => {
     await setup({ migrations: { success: true }, onHandOver: ready });
     await screen.findAllByText('child');
     expect(ready).toHaveBeenCalledTimes(1);
+    expect(ready).toHaveBeenCalledWith({ failed: false });
     const failed = jest.fn();
     await setup({ migrations: { success: false, error: new Error('x') }, onHandOver: failed });
     expect(failed).toHaveBeenCalledTimes(1);
+    // An error screen gets the short splash, not the whole animation.
+    expect(failed).toHaveBeenCalledWith({ failed: true });
   });
 
   it('keeps the splash while migrations are pending', async () => {

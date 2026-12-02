@@ -18,24 +18,21 @@ import { useAppFonts } from '@/theme/fonts';
 initI18n();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 // The native splash fades out above the animated splash's identical first frame, which holds
-// still for this long. Expo Go shows its own splash and refuses options.
-if (!isRunningInExpoGo()) SplashScreen.setOptions({ duration: SPLASH_TIMING.handOver, fade: true });
+// still a little longer than this. Expo Go shows its own splash and refuses options.
+if (!isRunningInExpoGo()) {
+  SplashScreen.setOptions({ duration: SPLASH_TIMING.nativeFade, fade: true });
+}
 
 export default function RootLayout() {
   const repo = useMemo(() => createRepository(db), []);
   const store = useMemo(() => createAppStore(repo, systemClock), [repo]);
   const fonts = useAppFonts();
   const migrations = useDbMigrations();
-  const [handedOver, setHandedOver] = useState(false);
+  const [handOver, setHandOver] = useState<{ failed: boolean } | null>(null);
   const [splashDone, setSplashDone] = useState(false);
   return (
     <AppProviders store={store}>
-      <StartupGate
-        store={store}
-        migrations={migrations}
-        fonts={fonts}
-        onHandOver={() => setHandedOver(true)}
-      >
+      <StartupGate store={store} migrations={migrations} fonts={fonts} onHandOver={setHandOver}>
         <OnboardingLaunch store={store}>
           <NotificationsBridge store={store} repo={repo} />
           <RecapAutoOpen store={store} repo={repo} />
@@ -43,7 +40,14 @@ export default function RootLayout() {
         </OnboardingLaunch>
       </StartupGate>
       {/* Drawn from the first render, so it is already under the native splash when that goes. */}
-      {!splashDone && <SplashOverlay ready={handedOver} onDone={() => setSplashDone(true)} />}
+      {/* Over the error screen it only holds briefly and crossfades. */}
+      {!splashDone && (
+        <SplashOverlay
+          ready={handOver !== null}
+          brief={handOver?.failed ?? false}
+          onDone={() => setSplashDone(true)}
+        />
+      )}
     </AppProviders>
   );
 }

@@ -174,6 +174,26 @@ describe('SplashOverlay', () => {
     expect(SPLASH_TIMING.reducedTotal).toBeLessThan(SPLASH_TIMING.total);
   });
 
+  it('over a startup error, only holds briefly and crossfades', async () => {
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+    const onDone = jest.fn();
+    await renderWithProviders(<SplashOverlay ready brief onDone={onDone} />);
+    await act(async () => undefined);
+    expect(timing).toHaveBeenCalled();
+    expect(new Set(timing.mock.calls.map((c) => c[0]))).toEqual(new Set([0]));
+    await advance(SPLASH_TIMING.reducedTotal - 1);
+    expect(onDone).not.toHaveBeenCalled();
+    await advance(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds longer than the native splash takes to fade above it', () => {
+    expect(SPLASH_TIMING.handOver).toBe(300);
+    expect(SPLASH_TIMING.nativeFade).toBe(200);
+    expect(SPLASH_TIMING.openAt).toBe(SPLASH_TIMING.handOver);
+  });
+
   it('is hidden from screen readers', async () => {
     await renderOverlay();
     expect(overlay()!.props.importantForAccessibility).toBe('no-hide-descendants');

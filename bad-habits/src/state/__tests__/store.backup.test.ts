@@ -63,15 +63,63 @@ describe('store.applyBackup', () => {
     });
 
     /** A backup from another phone, with an `onboarding.seen` written into it by hand. */
-    function fileWithSeen(seen: unknown) {
+    function fileWithSeen(seen: unknown, habits = true) {
       const other = createFakeRepository();
-      other.createHabit(makeHabit({ id: 'b' }), makeRevision({ habitId: 'b' }), null);
+      if (habits) other.createHabit(makeHabit({ id: 'b' }), makeRevision({ habitId: 'b' }), null);
       const file = snapshot(other, clock.now());
       return {
         ...file,
         data: { ...file.data, settings: { ...file.data.settings, [ONBOARDING_SEEN_KEY]: seen } },
       };
     }
+
+    /** A fresh phone: the launch stored `onboarding.seen` as false. */
+    function freshPhone() {
+      const repo = createFakeRepository();
+      repo.setSetting(ONBOARDING_SEEN_KEY, false);
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      expect(store.getState().onboardingPending).toBe(true);
+      return { repo, store };
+    }
+
+    it('importing a backup with habits on an unseen phone marks it seen (moving phones)', async () => {
+      const { repo, store } = freshPhone();
+      await store.getState().applyBackup(fileWithSeen(undefined));
+      expect(store.getState().onboardingSeen).toBe(true);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+    });
+
+    it('an unseen phone with nothing stored is marked seen by an import with habits too', async () => {
+      const repo = createFakeRepository();
+      const store = createAppStore(repo, clock);
+      store.getState().init();
+      await store.getState().applyBackup(fileWithSeen(false));
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+    });
+
+    it('Restore previous data with habits marks it seen as well', async () => {
+      const { repo, store } = freshPhone();
+      repo.createHabit(makeHabit({ id: 'mine' }), makeRevision({ habitId: 'mine' }), null);
+      store.getState().init();
+      // Delete all keeps the fresh phone's stored false and leaves a copy with the habit.
+      await store.getState().deleteAllData();
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(false);
+      expect(store.getState().onboardingPending).toBe(true);
+      expect(store.getState().onboardingSeen).toBe(false);
+      const actual = jest.requireActual<typeof service>('@/backup/backupService');
+      const previous = await actual.previousData(repo);
+      await store.getState().applyBackup(previous!.file, { restoringPrevious: true });
+      expect(Object.keys(store.getState().bundles)).toEqual(['mine']);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+    });
+
+    it('a backup with no habits leaves a fresh phone unseen', async () => {
+      const { repo, store } = freshPhone();
+      await store.getState().applyBackup(fileWithSeen(true, false));
+      expect(store.getState().onboardingSeen).toBe(false);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(false);
+    });
 
     it('a seen phone stays seen after restoring a file that says unseen', async () => {
       const repo = createFakeRepository();
@@ -83,11 +131,11 @@ describe('store.applyBackup', () => {
       expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
     });
 
-    it('an unseen phone stays unseen after restoring a file that says seen', async () => {
+    it('an unseen phone stays unseen after restoring a file with no habits that says seen', async () => {
       const repo = createFakeRepository();
       const store = createAppStore(repo, clock);
       store.getState().init();
-      await store.getState().applyBackup(fileWithSeen(true));
+      await store.getState().applyBackup(fileWithSeen(true, false));
       expect(store.getState().onboardingSeen).toBe(false);
       expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBeUndefined();
     });
@@ -198,6 +246,7 @@ describe('store.deleteAllData', () => {
     expect(
       shouldShowOnboarding({
         seen: restarted.getState().onboardingSeen,
+        pending: restarted.getState().onboardingPending,
         habitCount: Object.keys(restarted.getState().bundles).length,
         source: 'plain',
       }),

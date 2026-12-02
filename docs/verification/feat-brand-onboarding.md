@@ -27,6 +27,7 @@ Needs the new development build (the native splash image and its shorter fade). 
   - **How:** turn the phone's Dark theme on (quick settings tile) and cold start again. The same, on the dark background with the dark green sprout and dark clay, fading into Today in dark. Screen recording: `brand-splash-dark.mp4`.
 - [ ] The app's Theme set opposite to the phone
   - **How:** phone in Dark, the app's Settings → Theme on **Light**; cold start. The splash starts dark (it follows the phone, like the native splash), plays, and fades into a light Today with no flash of light before the fade. Then the reverse (phone Light, app Dark). Set Theme back to System afterwards.
+  - **Also note the status bar icons** (clock, battery) in both cases: while the splash plays they may follow the app's theme rather than the splash (for example dark icons on the dark splash); write down whether they stay readable during the splash, and check that after the fade they suit Today (dark icons on a light Today, light icons on a dark one).
 - [ ] Reduced motion
   - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; cold start. The sprout holds still for half a second, then fades into Today: no widening circle, no growth, no blink. Turn it off again.
 - [ ] A tap skips
@@ -39,6 +40,8 @@ Needs the new development build (the native splash image and its shorter fade). 
   - **How:** after a cold start, press Home, open another app, then come back to Bad Habits from Recents (and from its icon). Today shows straight away: no splash, native or animated.
 - [ ] TalkBack
   - **How:** with TalkBack on, cold start. Nothing is announced for the splash; the first thing read is on Today.
+- [ ] iOS: a modal at launch may cut it short
+  - **How:** only on an iPhone (Expo Go or a build). A full-screen modal opened at launch (the year in review, which opens by itself in its season) is drawn above the splash, so the animation can end early or not show at all. That is expected; just note it if you see it. Everything else on this list is checked on the Pixel.
 
 ## When onboarding shows
 
@@ -51,11 +54,15 @@ A JS reload is enough. The pages themselves are checked in **Onboarding** below.
 - [ ] Killed mid-way shows it again
   - **How:** on the test install after clearing its storage (Settings → Apps → Bad Habits → Storage → **Clear storage**, only on the test install), open it, and while onboarding shows, swipe the app away in Recents. Open it again: onboarding shows again.
 - [ ] From a shared habit it waits
-  - **How:** on the test install with cleared storage, scan a habit's share QR while the app is force-stopped. The shared habit form opens, not onboarding. Cancel, force stop, and open from the icon: now onboarding shows.
+  - **How:** on the test install with cleared storage, scan a habit's share QR while the app is force-stopped. The shared habit form opens, not onboarding. Close the form without saving, force stop, and open from the icon: now onboarding shows.
+- [ ] A shared habit saved first still gets onboarding
+  - **How:** on the test install with cleared storage (Settings → Apps → Bad Habits → Storage → **Clear storage**, only on the test install), scan a habit's share QR while the app is force-stopped. The shared habit form opens; **save** it. Close the app fully (swipe it away in Recents), then open it from the icon: onboarding shows, even though the phone now has a habit. Leave it (Skip): Today shows the saved habit. Force stop and cold start: Today, no onboarding.
 - [ ] Delete all keeps it away
   - **How:** on the test install, after onboarding was seen, add a habit, then Settings → **Delete all data**. Force stop and cold start: Today with no habits, no onboarding.
 - [ ] A restore does not bring it back
   - **How:** on the test install, after onboarding was seen, restore a backup from your phone (Settings → **Import backup**). Cold start: Today with the restored habits, no onboarding.
+- [ ] Moving phones: a restore marks it seen
+  - **How:** on the test install with cleared storage, open it by scanning a shared-habit QR (so onboarding has not been seen yet) and close the form without saving. Go to Settings → **Import backup** and restore a backup from your phone. Force stop and cold start: Today with the restored habits, no onboarding.
 
 ## Onboarding
 
@@ -82,6 +89,8 @@ A JS reload is enough. Two ways in: **replay** on your own phone (Settings → A
 - [ ] Largest font on a small screen
   - **How:** Settings → Display → **Font size** and **Display size** both at the largest (or a 320dp-wide emulator). Replay: on each page the words can be scrolled up and down inside the page, nothing is cut off at the sides, and **Skip**, the dots and the bottom buttons stay on screen and work. At the normal font on a small phone (360×640dp) nothing needs scrolling.
 - [ ] TalkBack
-  - **How:** TalkBack on, replay. On each page swipe right: **Skip**, then the page read as one stop (title then body), then **Next** (or the page 4 buttons). The drawings and the dots are never a stop. After Next (double tap), TalkBack says "Page 2 of 4", and so on.
+  - **How:** TalkBack on, replay. On each page swipe right: **Skip**, then the page read as one stop (title, body, then "Page 1 of 4", also on the first page), then **Next** (or the page 4 buttons). The drawings and the dots are never a stop. After Next (double tap), TalkBack says "Page 2 of 4", and so on.
+- [ ] A double tap replays once
+  - **How:** on your phone, Settings → About, double tap **How Bad Habits works** quickly. The tour opens once: **Skip** returns straight to Settings (not to a second copy of the tour).
 - [ ] Reduced motion
   - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; replay and tap **Next**: the next page appears at once, with no slide. Swiping still works. Turn it off again.

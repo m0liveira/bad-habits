@@ -13,9 +13,10 @@ jest.mock('expo-splash-screen', () => ({
   setOptions: jest.fn(),
 }));
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), isRunningInExpoGo: () => false }));
+let mockMigrations: { success: boolean; error?: Error } = { success: true };
 jest.mock('@/data/client', () => ({
   db: {},
-  useDbMigrations: () => ({ success: true }),
+  useDbMigrations: () => mockMigrations,
 }));
 jest.mock('@/data/repository', () => {
   const { createFakeRepository } = jest.requireActual('../../test/fakeRepository');
@@ -53,15 +54,33 @@ describe('root layout', () => {
     });
   });
   afterEach(() => {
+    mockMigrations = { success: true };
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  it('shortens the native fade to the hand-over the overlay holds', () => {
+  it('over the startup error the splash only holds briefly and crossfades', async () => {
+    mockMigrations = { success: false, error: new Error('migration broke') };
+    await renderRouter({
+      _layout: RootLayout,
+      '(tabs)/_layout': TabsLayout,
+      '(tabs)/index': HomeScreen,
+    });
+    await act(async () => undefined);
+    expect(screen.getByText('migration broke')).toBeTruthy();
+    expect(overlays()).toHaveLength(1);
+    await act(async () => {
+      jest.advanceTimersByTime(SPLASH_TIMING.reducedTotal);
+    });
+    expect(overlays()).toHaveLength(0);
+  });
+
+  it('shortens the native fade to less than the hand-over the overlay holds', () => {
     expect(SplashScreen.setOptions).toHaveBeenCalledWith({
-      duration: SPLASH_TIMING.handOver,
+      duration: SPLASH_TIMING.nativeFade,
       fade: true,
     });
+    expect(SPLASH_TIMING.nativeFade).toBeLessThan(SPLASH_TIMING.handOver);
   });
 
   it('mounts the splash overlay once, over the app, and not again on resume', async () => {
