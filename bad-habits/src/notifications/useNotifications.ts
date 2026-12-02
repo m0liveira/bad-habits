@@ -29,9 +29,19 @@ Notifications.setNotificationHandler({
  * Wires notifications to a loaded store: registers the log actions and the background task,
  * keeps the schedule in step with the store, and handles taps while the app runs (a log button
  * writes and reloads the store; a tap on a notification with a `url` opens that screen).
+ * The first launch's permission request waits while `askPermission` is false (onboarding shows).
  */
-export function useNotifications(store: StoreApi<AppState>, repo: Repository): void {
+export function useNotifications(
+  store: StoreApi<AppState>,
+  repo: Repository,
+  askPermission = true,
+): void {
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!askPermission) return;
+    void askOnFirstLaunch(store, repo).catch(warn('Could not ask for notification permission.'));
+  }, [askPermission, store, repo]);
   const pathname = usePathname();
   const currentPath = useRef(pathname);
   useEffect(() => {
@@ -45,7 +55,6 @@ export function useNotifications(store: StoreApi<AppState>, repo: Repository): v
         warn('Could not register the notification task.'),
       );
     }
-    void askOnFirstLaunch(store, repo).catch(warn('Could not ask for notification permission.'));
     const stop = startNotificationSync(store, {
       sync: syncNotifications,
       repair: repairNotifications,

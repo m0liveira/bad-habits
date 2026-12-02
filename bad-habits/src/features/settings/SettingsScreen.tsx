@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAppStore, type AppSettings } from '@/state/store';
@@ -23,7 +24,19 @@ export function SettingsScreen() {
   const settings = useAppStore((s) => s.settings);
   const setSetting = useAppStore((s) => s.setSetting);
   const router = useRouter();
+  const pathname = usePathname();
   const version = Constants.expoConfig?.version ?? '—';
+  // A double tap would push the replay twice: the second tap is dropped until the route changes
+  // (the replay opens, then closes back onto Settings).
+  const replaying = useRef(false);
+  useEffect(() => {
+    replaying.current = false;
+  }, [pathname]);
+  const replay = () => {
+    if (replaying.current) return;
+    replaying.current = true;
+    router.push({ pathname: '/onboarding', params: { mode: 'replay' } });
+  };
 
   return (
     <Screen scroll>
@@ -80,6 +93,7 @@ export function SettingsScreen() {
           >
             {t('settings.version')} {version}
           </Text>
+          <Button label={t('settings.howItWorks')} tone="secondary" onPress={replay} />
           {/* Development builds only: the gallery holds the UI samples and the mockup data. */}
           {__DEV__ ? (
             <Button

@@ -56,6 +56,21 @@ export interface AppState {
   acks: Record<string, Acknowledgement>;
   /** Groups the person closed, on Home and in Completed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
+  /**
+   * Whether onboarding was finished, skipped or marked seen on this phone. Device-local, like
+   * `closedGroups`. Within a run it only goes from false to true: a reload never takes it back.
+   */
+  onboardingSeen: boolean;
+  /**
+   * Whether this phone was stored as fresh (`onboarding.seen` false): habits saved since then (a
+   * shared habit) do not mark onboarding seen. False when nothing is stored (an install from
+   * before onboarding).
+   */
+  onboardingPending: boolean;
+  /** Remembers onboarding as seen. A failed write is logged, not thrown: it counts for this run and is retried next start. */
+  markOnboardingSeen(): void;
+  /** Stores an unseen phone as fresh (`onboarding.seen` false); never over seen. A failed write is logged, not thrown. */
+  markOnboardingPending(): void;
   /** How often `applyBackup` has replaced the data in this run: text typed before it is out of date. */
   replacements: number;
   /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
@@ -92,9 +107,10 @@ export interface AppState {
   /** Opens the share sheet with a backup of everything. */
   exportBackup(): Promise<void>;
   /**
-   * Replaces all data with the backup (safety copy first), then reloads everything. `savedPrevious`
-   * is false when no safety copy was written: the phone had no habits or only mockup ones, or the
-   * copy itself was restored over mixed data.
+   * Replaces all data with the backup (safety copy first), then reloads everything. A backup with
+   * habits marks onboarding seen: someone moving phones knows the app. `savedPrevious` is false
+   * when no safety copy was written: the phone had no habits or only mockup ones, or the copy
+   * itself was restored over mixed data.
    */
   applyBackup(
     file: BackupFile,
@@ -107,6 +123,9 @@ export interface AppState {
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
+
+/** Device setting: onboarding was seen on this phone (in `DEVICE_SETTING_KEYS`, so never in a backup). */
+export const ONBOARDING_SEEN_KEY = 'onboarding.seen';
 
 /** A stored value that is not a list of strings counts as nothing closed. */
 function validClosedGroups(stored: unknown): string[] {
@@ -260,6 +279,8 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       settings: defaultSettings,
       acks: {},
       closedGroups: [],
+      onboardingSeen: false,
+      onboardingPending: false,
       replacements: 0,
 
       toggleGroup(key) {
@@ -283,7 +304,42 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
           if (stored !== undefined) (settings as unknown as Record<string, unknown>)[key] = stored;
         }
         const closedGroups = validClosedGroups(repo.getSetting<unknown>(CLOSED_GROUPS_KEY));
-        set({ bundles, acks, settings, closedGroups, today: todayISO(clock.now()), ready: true });
+        const storedSeen = repo.getSetting<unknown>(ONBOARDING_SEEN_KEY);
+        // A write that failed earlier in this run still counts: seen never goes back to false.
+        const onboardingSeen = get().onboardingSeen || storedSeen === true;
+        const onboardingPending = get().onboardingPending || storedSeen === false;
+        set({
+          bundles,
+          acks,
+          settings,
+          closedGroups,
+          onboardingSeen,
+          onboardingPending,
+          today: todayISO(clock.now()),
+          ready: true,
+        });
+      },
+
+      markOnboardingSeen() {
+        set({ onboardingSeen: true });
+        try {
+          repo.setSetting(ONBOARDING_SEEN_KEY, true);
+        } catch (e) {
+          console.warn('Could not remember that onboarding was seen; trying again next start.', e);
+        }
+      },
+
+      markOnboardingPending() {
+        if (get().onboardingSeen || get().onboardingPending) return;
+        set({ onboardingPending: true });
+        try {
+          repo.setSetting(ONBOARDING_SEEN_KEY, false);
+        } catch (e) {
+          console.warn(
+            'Could not remember that onboarding is still to show; trying again next start.',
+            e,
+          );
+        }
       },
 
       refreshToday() {
@@ -586,6 +642,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       async applyBackup(file, opts) {
         const result = await applyBackup(repo, file, clock.now(), opts);
         get().init();
+        if (file.data.habits.length > 0 && !get().onboardingSeen) get().markOnboardingSeen();
         // After the reload, so a field that starts over reads the new settings.
         set((s) => ({ replacements: s.replacements + 1 }));
         return result;

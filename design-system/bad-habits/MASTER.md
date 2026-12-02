@@ -162,6 +162,8 @@ Tapping a day opens a bottom sheet with that day's entries (edit, delete, add fo
 
 **Completed**: segmented tabs **Completed / Archived**, each with its list and an `EmptyState` (the shelf) when empty. Cards are grouped under year headings (`GroupHeader`, newest year first, with the habit count; a closed year is remembered per tab). A card keeps the `HabitIcon`, the *why* in italics, the journey line, and Restart or Restore; the whole card is one press target (ripple over all of it) that opens the habit, with the button laid over its first row as a separate target.
 
+**Onboarding** (`src/features/onboarding/`): four pages on `bg`, one window wide, paged sideways (swipe or Next). **Skip** (`label`, `primary`, 48dp target) top right on every page. Each page: a 120dp-tall drawing above its words, centred: the sprout as the native splash shows it (`Logo`, `clip="circle"`); Detail's staircase (four steps, the third current); a week of calendar cells with one hollow `miss` ring among `primarySoft` hits, the day after the miss (the comeback) a `primary` cell with an `onPrimary` check; a `surface` card with a `primary` quote mark over two bars (the *why* and identity lines). Under it the title (`title`) and body (`body`, `inkMuted`). The drawings are token-only and decorative, and animate as §6 says. At the bottom, outside the pages: the dots (`sm` circles in `border`, one per `2xl` slot, and over the current one a `primary` dot `xl` long, so colour is not the only sign) and Next; the last page has **Add your first habit** (primary) and **Not now** (secondary), or **Done** alone when replayed from Settings with habits. Large text scrolls inside the page; the buttons stay put. Each page is one TalkBack stop (title, body and "Page 1 of 4"); the picture and the dots are hidden, and a page change announces "Page 2 of 4". Replayed from Settings (About → **How Bad Habits works**) it is a full-screen modal.
+
 ## 6. Motion and haptics
 
 Library: `react-native-reanimated`. Haptics: `expo-haptics`.
@@ -173,6 +175,9 @@ Library: `react-native-reanimated`. Haptics: `expo-haptics`.
 | Level up | Sheet slides up, new step on the staircase fills | 300ms enter / 200ms exit | `notificationAsync(Success)` |
 | Finish | Fade-in of journey summary, staircase fills step by step (stagger 60ms) | ≤ 900ms total | `notificationAsync(Success)` |
 | Screen transitions | Platform default stack transitions | — | — |
+| Splash (cold start only, `SplashOverlay`) | Starts on the native splash's picture (in the app's Theme on Android 12+, where `setAppNightMode` passes it to the system splash; the phone's light/dark below that, in Expo Go and on iOS; the overlay reads `useColorScheme()`, which reports the same; 192dp circle, centred on the window) and holds while the native splash fades above it; then the circle opens (a `bg` ring's radius in the SVG) until the ground runs across the screen, the sprout grows from its foot (scale 1.05 × 1.12, drawn at the grown size so it stays sharp), one blink, and the overlay fades into the app in its own theme. A tap skips; touches pass through while it fades. None after a notification tap or a link. Reduced motion, or a startup error screen under it: 500ms hold, then the crossfade | 300ms hold (the native splash fades over the first 200ms), 600ms open, ≈1.2s to the 300ms fade | none |
+| Onboarding page change | Next scrolls the pager to the next page (platform smooth scroll); a swipe pages natively. Reduced motion: Next jumps with no scroll animation | platform | none |
+| Onboarding page entrance (`onboarding/entrance.tsx`, `ONBOARDING_MOTION`) | Each time a page becomes the current one (Next, Back or the end of a swipe, so again on returning) its drawing plays once, transforms and opacity only: Hello, the sprout grows from its foot under the ground (scale 0.02 → 1), then blinks as on the splash (`SPROUT_BLINK`); Levels, the steps rise out of their baseline one by one, the current (third) step last; Misses, the days fill in left to right, the miss appears as a hollow `miss` ring, and the comeback (the day after it, a `primary` cell with an `onPrimary` check) pops in last with a small overshoot; Why, the reason line, then the identity line, slide in. The title and body fade and rise `sm` into place from 300ms. The longer `primary` dot slides to the new page and stretches on the way (`scaleX` up to 1.5 mid-way). A page that is not current waits at its starting picture (empty), never half drawn: a neighbour seen mid-swipe plays on arrival; a page left with Next or Back runs on to its end (150ms, so it is never frozen half drawn), keeps its finished picture for 400ms while the pager slides it away, then goes back to its start; a page left by a swipe is already off screen and goes back to its start at once. Reduced motion: every page is drawn finished, the dot jumps, nothing animates | art 0.65–0.86s (Hello 800ms, Levels 720ms, Misses 860ms, Why 750ms); words 350ms from 300ms; dot 250ms | none |
 
 - Exits are faster than enters. Animate `transform` and `opacity` only, never layout width or height.
 - **Reduced motion:** with `useReducedMotion()` (Reanimated) or `AccessibilityInfo.isReduceMotionEnabled`, replace all of the above with a 120ms opacity crossfade and jump to the final state. Haptics stay.
@@ -193,6 +198,20 @@ Kind, specific, and quiet. The *why* appears at the moments people are most like
 
 - No exclamation marks except in celebrations. No guilt, no comparisons with other people.
 - All strings go through i18n keys (spec §3). Leave room for Portuguese, which runs about 30% longer, so labels can't depend on fixed widths.
+
+## 7a. Logo
+
+**The drawing:** a forest-green sprout whose two leaves are cheeky horns, with two small paper-coloured eyes, growing out of uneven clay ground that runs edge to edge across the bottom, on paper. The stem starts inside the ground and the ground is drawn over it, so no stem end shows. No text, no outline, flat fills only.
+
+**Colours** (token names, resolved per theme): background `bg`, sprout `primary`, eyes `bg`, ground `miss`. In dark: `#191815`, `#8FB998`, `#191815`, `#CB8D76`. The themed (monochrome) icon is one silhouette, sprout and ground together, with the eyes cut out.
+
+**Grid and safe zone:** the 108-unit Android adaptive icon grid, every edge on a whole unit. Launchers show the central 72 units; the leaves and eyes stay inside the central 66 (a circle of radius 33 around the centre), so no launcher mask cuts them. The ground may bleed to the edges; its top stays inside the 66.
+
+**Files:** the master is `design-system/bad-habits/logo/logo.json` (see its README). `npm run brand:icons` (in `bad-habits/`) renders the SVGs next to it and the app's icon, adaptive icon layers, monochrome icon, splash images and favicon into `bad-habits/assets/`. In the app, `Logo` (`src/features/brand/`) draws it from the same file with `useTheme()` colours: whole (`clip="none"`) or as the native splash shows it (`clip="circle"`: the round launcher window, units 18 to 90, cut to a circle).
+
+**Where it's used:** the launcher icon (adaptive, themed and legacy), the iOS icon, the native splash (a circle of 192dp, `imageWidth` in `app.json`, on `bg`, light and dark images), the animated splash and onboarding.
+
+**Splash theme:** the native splash shows before any JavaScript, so it draws in the night mode Android knows for the app. On Android 12+ the app tells Android its Theme setting (`modules/app-night-mode`, `setApplicationNightMode`): System follows the phone, Light and Dark fix it, and a new choice reaches the splash from the next cold start. Below Android 12, in Expo Go and on iOS the splash follows the phone, and the overlay then fades into the app's Theme if it differs.
 
 ## 8. Anti-patterns (do NOT use)
 

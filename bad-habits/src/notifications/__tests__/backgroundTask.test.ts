@@ -68,5 +68,7 @@ describe('notification background task', () => {
     expect(logs[0]).toMatchObject({ habitId: 'pushups', date: today, value: 1 });
     // The background log re-plans notifications from the database.
     expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    // A headless start is not a launch: onboarding is neither shown nor marked seen.
+    expect(repo.getSetting('onboarding.seen')).toBeUndefined();
   });
 });

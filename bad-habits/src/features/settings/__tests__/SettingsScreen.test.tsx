@@ -314,4 +314,11 @@ describe('evening check switch contrast', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Developer gallery' }));
     expect(mockPush).toHaveBeenCalledWith('/dev/gallery');
   });
+
+  it('the About card replays how the app works', async () => {
+    await renderWithProviders(<SettingsScreen />, { store: storeWithHabit() });
+    const about = screen.getByTestId('form-group-About');
+    await fireEvent.press(within(about).getByRole('button', { name: 'How Bad Habits works' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/onboarding', params: { mode: 'replay' } });
+  });
 });

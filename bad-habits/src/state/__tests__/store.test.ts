@@ -3,7 +3,7 @@ import { makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { initialDraft } from '@/features/habitForm/initialDraft';
 import type { Clock } from '@/lib/clock';
 import { emptyDraft, type HabitDraft } from '@/domain/habitForm';
-import { createAppStore } from '../store';
+import { createAppStore, ONBOARDING_SEEN_KEY } from '../store';
 import {
   selectArchived,
   selectCompleted,
@@ -181,6 +181,97 @@ describe('app store', () => {
       limit: 30,
     });
     expect(() => store.getState().chooseLevelUp(id, 10)).toThrow();
+  });
+
+  describe('onboarding seen', () => {
+    it('starts unseen and remembers being seen across a restart', () => {
+      const { repo, store } = setup();
+      expect(store.getState().onboardingSeen).toBe(false);
+      store.getState().markOnboardingSeen();
+      expect(store.getState().onboardingSeen).toBe(true);
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+      const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+      next.getState().init();
+      expect(next.getState().onboardingSeen).toBe(true);
+    });
+
+    it.each([['yes'], [1], [{}]])('counts a stored value that is not true as unseen', (v) => {
+      const { repo, store } = setup();
+      repo.setSetting(ONBOARDING_SEEN_KEY, v);
+      store.getState().init();
+      expect(store.getState().onboardingSeen).toBe(false);
+    });
+
+    it('a failed write is logged, not thrown, and counts as seen for this run only', () => {
+      const { repo, store } = setup();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const real = repo.setSetting.bind(repo);
+      repo.setSetting = (key, value) => {
+        if (key === ONBOARDING_SEEN_KEY) throw new Error('disk full');
+        real(key, value);
+      };
+      expect(() => store.getState().markOnboardingSeen()).not.toThrow();
+      expect(store.getState().onboardingSeen).toBe(true);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('onboarding'), expect.any(Error));
+      // Nothing was saved, so the next start tries again.
+      const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+      next.getState().init();
+      expect(next.getState().onboardingSeen).toBe(false);
+      warn.mockRestore();
+    });
+
+    it('a failed write stays seen through a reload in the same run (seen only goes false to true)', async () => {
+      const { repo, store } = setup();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const real = repo.setSetting.bind(repo);
+      repo.setSetting = (key, value) => {
+        if (key === ONBOARDING_SEEN_KEY) throw new Error('disk full');
+        real(key, value);
+      };
+      store.getState().markOnboardingSeen();
+      await store.getState().deleteAllData();
+      expect(store.getState().onboardingSeen).toBe(true);
+      store.getState().init();
+      expect(store.getState().onboardingSeen).toBe(true);
+      warn.mockRestore();
+    });
+
+    it('nothing stored is an install from before onboarding: unseen, not pending', () => {
+      const { store } = setup();
+      expect(store.getState().onboardingSeen).toBe(false);
+      expect(store.getState().onboardingPending).toBe(false);
+    });
+
+    it('remembers a fresh phone as stored unseen (false), across a restart', () => {
+      const { repo, store } = setup();
+      store.getState().markOnboardingPending();
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(false);
+      expect(store.getState().onboardingPending).toBe(true);
+      expect(store.getState().onboardingSeen).toBe(false);
+      const next = createAppStore(repo, makeClock('2026-11-26T09:00:00'));
+      next.getState().init();
+      expect(next.getState().onboardingPending).toBe(true);
+      expect(next.getState().onboardingSeen).toBe(false);
+    });
+
+    it('never writes unseen over seen', () => {
+      const { repo, store } = setup();
+      store.getState().markOnboardingSeen();
+      store.getState().markOnboardingPending();
+      expect(repo.getSetting(ONBOARDING_SEEN_KEY)).toBe(true);
+      expect(store.getState().onboardingPending).toBe(false);
+    });
+
+    it('a failed unseen write is logged, not thrown', () => {
+      const { repo, store } = setup();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      repo.setSetting = () => {
+        throw new Error('disk full');
+      };
+      expect(() => store.getState().markOnboardingPending()).not.toThrow();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('onboarding'), expect.any(Error));
+      warn.mockRestore();
+    });
   });
 
   describe('closed groups', () => {

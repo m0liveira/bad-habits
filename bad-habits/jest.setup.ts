@@ -43,6 +43,8 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   SchedulableTriggerInputTypes: { WEEKLY: 'weekly', DATE: 'date', DAILY: 'daily' },
 }));
+// The app's own Android module (modules/app-night-mode): a spy, so tests can see what Android is told.
+jest.mock('./modules/app-night-mode', () => ({ setAppNightMode: jest.fn() }));
 jest.mock('expo-task-manager', () => ({
   defineTask: jest.fn(),
   isTaskDefined: jest.fn(() => false),

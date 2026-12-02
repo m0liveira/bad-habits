@@ -1,0 +1,28 @@
+{
+  "$description": "The Bad Habits logo: a sprout with horns growing out of clay ground. Shapes in draw order on the 108-unit adaptive icon grid; fills are token names (eye = bg). The ground is drawn after the stem so the stem's foot never shows. Edit here, then run `npm run brand:icons` in bad-habits/.",
+  "viewBox": 108,
+  "shapes": [
+    { "id": "background", "d": "M0 0H108V108H0Z", "fill": "bg", "layer": "background" },
+    { "id": "stem", "d": "M51 92V61L54 62L57 61V92Z", "fill": "primary", "layer": "sprout" },
+    {
+      "id": "leafLeft",
+      "d": "M54 62C40 62 33 53 33 30C45 38 52 44 54 62Z",
+      "fill": "primary",
+      "layer": "sprout"
+    },
+    {
+      "id": "leafRight",
+      "d": "M54 62C68 62 75 53 75 30C63 38 56 44 54 62Z",
+      "fill": "primary",
+      "layer": "sprout"
+    },
+    { "id": "eyeLeft", "d": "M44 50A3 3 0 0 1 50 50A3 3 0 0 1 44 50Z", "fill": "eye", "layer": "eyes" },
+    { "id": "eyeRight", "d": "M58 50A3 3 0 0 1 64 50A3 3 0 0 1 58 50Z", "fill": "eye", "layer": "eyes" },
+    {
+      "id": "ground",
+      "d": "M0 83C18 79 36 79 54 80C72 81 90 79 108 81V108H0Z",
+      "fill": "miss",
+      "layer": "ground"
+    }
+  ]
+}

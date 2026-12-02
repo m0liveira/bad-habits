@@ -17,7 +17,13 @@ jest.mock('expo-router', () => ({
 }));
 
 const mocked = jest.mocked(service);
-const file = { app: 'bad-habits', format: 1, exportedAt: '2026-11-29T10:00:00.000Z' } as BackupFile;
+const file = {
+  app: 'bad-habits',
+  format: 1,
+  exportedAt: '2026-11-29T10:00:00.000Z',
+  // The store reads the habits a backup brings (to mark onboarding seen).
+  data: emptyBackup(new Date(2026, 10, 29)).data,
+} as BackupFile;
 const okResult = {
   ok: true,
   file,
