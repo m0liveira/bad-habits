@@ -295,13 +295,12 @@ const isDecision = (latest: ISODate): Check =>
 
 /**
  * What the app itself can write into a revision, by the habit's kind, measure and period (the form
- * and the store's level-up). A yes/no ("check") fixed habit is always target 1 (the only shape the form saves);
- * the engine reads it.
+ * and the store's level-up). A yes/no ("check") habit follows the fixed rule too: older versions let
+ * it carry a target and a total. Its goal cap is the count one (the check measure has a cap of 1).
  */
 function isRevisionFor(habit: Obj, revision: Obj): boolean {
   const measure = habit.measure as Measure;
-  if (habit.kind === 'fixed' && measure === 'check') return revision.target === 1;
-  const max = maxGoalValue(measure, habit.period as Period);
+  const max = maxGoalValue(measure === 'check' ? 'count' : measure, habit.period as Period);
   const goal = intIn(1, max);
   if (habit.kind === 'build_up') {
     const { finalGoal, startPercent, startTarget } = revision;

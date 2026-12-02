@@ -284,7 +284,7 @@ describe('round trip', () => {
         habitId: 'walk',
         finalGoal: null,
         startPercent: null,
-        target: 1,
+        target: 5,
         finalTotal: null,
         endless: true,
       }),
@@ -724,6 +724,14 @@ describe('hostile files', () => {
       for (const log of d.logs) if (log.habitId === 'wine') log.value = 1;
     });
     expect(parseBackup(check, today).ok).toBe(true);
+  });
+
+  it('accepts a yes/no habit from older versions with a target and a total', () => {
+    const text = edited((d) => {
+      asFixed(d, 'check', { target: 5, finalTotal: 20, endless: false });
+      for (const log of d.logs) if (log.habitId === 'wine') log.value = 1;
+    });
+    expect(parseBackup(text, today).ok).toBe(true);
   });
 
   it('accepts a fixed habit with a total at or above its target', () => {
