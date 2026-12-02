@@ -9,26 +9,28 @@ Run the whole list in both light and dark. Then run it once more with **Remove a
 ## Quick-log button
 
 - [ ] Yes/No habit: log and undo
-  - **How:** on Home, tap the round button of a Yes/No habit. The green fills in from the middle and the white tick draws itself. Tap it again (or Undo) quickly, before it finishes: it reverses from where it is, with no jump.
+  - **How:** on Home, tap the rounded-square button of a Yes/No habit. The whole square fades to green and the white tick draws itself. Tap it again quickly, before it finishes: it reverses from where it is, with no jump.
 - [ ] Count habit
-  - **How:** tap the "+" of a count habit (and a minutes one). The white "+" stays visible on the green fill when the habit reaches done, and the fill follows the tap.
+  - **How:** tap the "+" of a count habit (and a minutes one). The white "+" stays visible on the green fill when the habit reaches done, and the green fades in over the whole square.
 - [ ] No replay on reopening
   - **How:** log a habit, switch to another tab and back, reopen Home, and open a closed group. Buttons that are already done show the filled state at once: no fill and no tick drawing again.
+- [ ] Glyph colour on a dev build
+  - **How:** on a dev build, the tick and the "+" redraw in white on the green fill, with no red error overlay.
 - [ ] Size and ripple
   - **How:** the button stays the same size before and after a log (44dp, a 48dp touch target). The Android ripple still shows over the fill when you press.
 
 ## Undo notice
 
 - [ ] Enter, timeout and close
-  - **How:** log a habit. The notice rises in and fades in. Leave it: it fades out by itself. Log again and tap its close: it goes at once.
+  - **How:** delete an entry (tap a done Yes/No habit again, or delete one in Detail or the day sheet). The notice rises in and fades in. Leave it: it fades out by itself. Delete another and tap its close: it fades out over about 150ms.
 - [ ] Swipe
   - **How:** swipe the notice sideways: it leaves with the swipe.
 - [ ] Undo is immediate
-  - **How:** tap **Undo**: the log is undone straight away, without waiting for the notice to leave.
+  - **How:** tap **Undo**: the entries come back straight away, without waiting for the notice to leave.
+- [ ] Undo while the notice is fading
+  - **How:** tap **Undo** while the notice is fading out (in the last moment before it goes): the entries are still restored.
 - [ ] A second delete while one is leaving
   - **How:** delete a log (or a habit), and while its notice is still leaving, delete another: the new notice shows and the old one does not come back or cover it.
-- [ ] Known open point (expected for now)
-  - **How:** tapping **Undo** during the notice's last 150ms fade does nothing. This is a known point for the final review, not a failure.
 
 ## Pills
 
@@ -47,6 +49,8 @@ Run the whole list in both light and dark. Then run it once more with **Remove a
   - **How:** the same on a cut-down habit: the pop is on the reached step, with the buzz.
 - [ ] A fixed habit
   - **How:** a fixed habit has no staircase: the buzz comes as the screen opens.
+- [ ] Choosing early
+  - **How:** choosing Level up or Complete within about a second of opening Finish skips the buzz. This is by design.
 - [ ] Leaving early
   - **How:** leave Finish (back) before the pop: no buzz comes afterwards.
 - [ ] Level up sheet

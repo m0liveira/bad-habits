@@ -77,7 +77,10 @@ export function QuickLogButton(p: {
   const fill = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.primarySoft, colors.primary]),
   }));
-  const glyphColor = (v: number) => interpolateColor(v, [0, 1], [colors.primary, colors.onPrimary]);
+  const glyphColor = (v: number) => {
+    'worklet';
+    return interpolateColor(v, [0, 1], [colors.primary, colors.onPrimary]);
+  };
   const plusProps = useAnimatedProps(() => ({ stroke: glyphColor(progress.get()) }));
   const checkProps = useAnimatedProps(() => ({
     stroke: glyphColor(progress.get()),

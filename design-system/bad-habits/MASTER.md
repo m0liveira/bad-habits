@@ -183,7 +183,7 @@ Library: `react-native-reanimated`. Haptics: `expo-haptics`.
 
 `easing.out` (`cubic-bezier(0.23, 1, 0.32, 1)`) is the curve for UI motion.
 
-- Exits are faster than enters. Animate `transform` and `opacity` only, never layout width or height.
+- Exits are faster than enters. Animate `transform` and `opacity` only, never layout width or height (the selection pill's own width excepted).
 - **Reduced motion:** with `useReducedMotion()` (Reanimated) or `AccessibilityInfo.isReduceMotionEnabled`, replace all of the above with a 120ms opacity crossfade and jump to the final state. Haptics stay.
 - No looping, idle, or attention-seeking animation, except a title too long for its line (§4). No confetti storms; at most one restrained burst on Finish (the reached step's pop), and none under reduced motion.
 

@@ -152,6 +152,9 @@ describe('QuickLogButton motion', () => {
     const calls = withTiming.mock.calls;
     expect(calls).toContainEqual([1, expect.objectContaining({ duration: 120 })]);
     expect(calls.every(([, config]) => config.duration === 120)).toBe(true);
+    // The fill and the check's opacity each crossfade in 120ms.
+    expect(calls.filter(([to, config]) => to === 1 && config.duration === 120)).toHaveLength(2);
+    expect(calls).toContainEqual([1, { duration: 120 }]);
     expect(withDelay).not.toHaveBeenCalled();
   });
 });

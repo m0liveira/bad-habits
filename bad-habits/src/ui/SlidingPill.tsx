@@ -17,6 +17,8 @@ interface Box {
  * slides behind the segments. The first measurement and any later resize place
  * it directly; only a change of `selected` slides (or jumps, with reduced motion).
  * Until `ready`, the selected segment draws its own fill.
+ * Assumes a fixed set of segments: if the set changed so the same value moved to a new index,
+ * the slide would target the old measurement until the new layout arrives.
  */
 export function useSlidingPill(selected: number) {
   const { reduced } = useMotion();

@@ -66,8 +66,10 @@ export function Snackbar(p: {
     onHide.current = p.onHide;
   });
   const hidden = useRef(false);
-  // Set once a swipe has committed: the fly-out is under way and the notice is as good as gone.
+  // Set once a timeout or the close button has started the fade-out. Undo still works then.
   const leaving = useRef(false);
+  // Set once a swipe has committed: the fly-out is under way and the notice is as good as gone.
+  const swiped = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { width: windowWidth } = useWindowDimensions();
   const x = useSharedValue(0);
@@ -99,6 +101,7 @@ export function Snackbar(p: {
     if (!visible) return undefined;
     hidden.current = false;
     leaving.current = false;
+    swiped.current = false;
     x.set(0);
     y.set(0);
     const enter = reduced ? duration.reducedCrossfade : duration.log;
@@ -122,14 +125,14 @@ export function Snackbar(p: {
         // Runs on gesture events, never during render; refs are only read then.
         // eslint-disable-next-line react-hooks/refs
         .onUpdate((e) => {
-          if (leaving.current) return;
+          if (swiped.current || leaving.current) return;
           x.set(e.translationX);
           y.set(Math.max(0, e.translationY));
         })
         // Runs on the gesture end, never during render; `hide` reads refs only then.
         // eslint-disable-next-line react-hooks/refs
         .onEnd((e, success) => {
-          if (leaving.current) return;
+          if (swiped.current || leaving.current) return;
           if (!success || swipeDecision(e.translationX, e.translationY) === 'back') {
             x.set(withSpring(0));
             y.set(withSpring(0));
@@ -139,7 +142,7 @@ export function Snackbar(p: {
             hide();
             return;
           }
-          leaving.current = true;
+          swiped.current = true;
           const dir = Math.abs(e.translationX) >= SWIPE_SIDE ? Math.sign(e.translationX) : 0;
           x.set(withTiming(dir * windowWidth, { duration: motion.exit }));
           if (dir === 0) y.set(withTiming(windowWidth, { duration: motion.exit }));
@@ -190,7 +193,7 @@ export function Snackbar(p: {
           <Touchable
             accessibilityRole="button"
             onPress={() => {
-              if (!leaving.current) p.onAction?.();
+              if (!swiped.current) p.onAction?.();
             }}
             style={{ justifyContent: 'center', paddingHorizontal: space.md }}
           >

@@ -25,7 +25,7 @@ Motion that delays the next tap; anything that loops; layout animation (MASTER �
 
 - Reanimated only (already used); `transform`, `opacity` and colour, never layout width/height (the pill's width is a transform-free `width` set on a measured, absolutely placed view: it is the pill's own size, not the layout of its siblings).
 - **Reduced motion** (`useMotion().reduced`), following MASTER §6 and the chevron's precedent: quick-log background and ✓ appear by a 120ms crossfade, no stroke draw; the snackbar fades in and out over 120ms with no movement; the pill jumps; no Finish pop, and the haptic stays at the screen's opening. Haptics are never removed.
-- Token-driven: add `easing.out` = `cubic-bezier(0.23, 1, 0.32, 1)` to `tokens.json` (`$type: cubicBezier`) and expose it through `src/theme/tokens.ts` and `useTheme()`, next to `duration`. No raw values in components.
+- Token-driven: add `easing.out` = `cubic-bezier(0.23, 1, 0.32, 1)` to `tokens.json` (`$type: cubicBezier`) and export it from `src/theme/tokens.ts` (as `easing`) and as `easeOut` from `src/ui/motion.ts`, next to `duration`. No raw values in components.
 - Tests with RNTL v14 (awaited), Reanimated's jest setup; existing quick-log, snackbar, tabs, control, staircase and Finish tests keep passing.
 
 ## Approaches

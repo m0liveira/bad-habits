@@ -195,6 +195,28 @@ describe('Snackbar motion', () => {
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 
+  it('runs Undo while the timed exit is fading', async () => {
+    const onAction = jest.fn();
+    await renderWithProviders(
+      <Snackbar message="A" actionLabel="Undo" onAction={onAction} visible onHide={jest.fn()} />,
+    );
+    await act(() => jest.advanceTimersByTime(5000));
+    await fireEvent.press(screen.getByText('Undo'));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('never hides the old notice after a re-key during the close fade', async () => {
+    const oldHide = jest.fn();
+    const view = await renderWithProviders(
+      <Snackbar key="1" message="A" visible onHide={oldHide} />,
+    );
+    await fireEvent.press(screen.getByLabelText('Dismiss'));
+    await act(() => jest.advanceTimersByTime(50));
+    await view.rerender(<Snackbar key="2" message="B" visible onHide={jest.fn()} />);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(oldHide).not.toHaveBeenCalled();
+  });
+
   it('with reduced motion only fades, over 120ms, without moving', async () => {
     mockReduced = true;
     const onHide = jest.fn();

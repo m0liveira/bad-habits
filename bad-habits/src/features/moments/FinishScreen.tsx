@@ -33,6 +33,8 @@ export function FinishScreen(p: { habitId: string }) {
   const state = useAppStore((s) => (s.bundles[p.habitId] ? selectHabitState(s, p.habitId) : null));
   const currency = useAppStore((s) => s.settings.currency);
   const waiting = !!habit && habit.status === 'active' && !!state?.awaitingFinishChoice;
+  // A fixed habit has no staircase; with reduced motion it does not pop either.
+  const showsStaircase = state?.kind !== 'fixed' && !motion.reduced;
   // Set by the first choice so later presses and the status change do nothing more.
   const chosen = useRef(false);
   const [goalText, setGoalText] = useState<string | null>(null);
@@ -44,7 +46,6 @@ export function FinishScreen(p: { habitId: string }) {
       return;
     }
     // With the staircase the buzz rides the pop, when the fill ends; else it comes at once.
-    const showsStaircase = state?.kind !== 'fixed' && !motion.reduced;
     const buzz = showsStaircase
       ? setTimeout(hapticSuccess, staircaseFillMs(state?.ladder.length ?? 0, motion.enter))
       : (hapticSuccess(), null);
