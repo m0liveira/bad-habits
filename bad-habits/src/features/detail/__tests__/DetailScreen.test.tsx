@@ -372,7 +372,7 @@ describe('DetailScreen', () => {
       for (let i = 0; i < 2; i++) await fireEvent.press(screen.getByTestId('detail-log'));
       await act(async () => jest.advanceTimersByTime(4900));
       expect(screen.getByText('Entry deleted')).toBeTruthy();
-      await act(async () => jest.advanceTimersByTime(100));
+      await act(async () => jest.advanceTimersByTime(250));
       expect(screen.queryByTestId('snackbar')).toBeNull();
     } finally {
       jest.useRealTimers();
@@ -479,7 +479,7 @@ describe('DetailScreen', () => {
         // Its own 5 seconds, and the deletion does not come back after it.
         await act(async () => jest.advanceTimersByTime(4900));
         expect(screen.getByText(SLIP)).toBeTruthy();
-        await act(async () => jest.advanceTimersByTime(100));
+        await act(async () => jest.advanceTimersByTime(250));
         expect(screen.queryByTestId('snackbar')).toBeNull();
       } finally {
         jest.useRealTimers();

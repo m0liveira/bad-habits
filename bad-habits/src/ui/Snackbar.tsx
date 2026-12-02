@@ -12,7 +12,7 @@ import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useLift } from './lift';
-import { useMotion } from './motion';
+import { easeOut, useMotion } from './motion';
 import { Text } from './Text';
 import { Touchable } from './Touchable';
 
@@ -20,6 +20,10 @@ import { Touchable } from './Touchable';
 export const SWIPE_SIDE = 64;
 /** Downward distance (dp) past which a swipe dismisses the snackbar. */
 export const SWIPE_DOWN = 32;
+
+/** Distance (dp) the notice rises from on entering, and sinks to on a timed exit. */
+const ENTER_RISE = 16;
+const EXIT_SINK = 8;
 
 /** Distance from the screen's bottom edge: above the floating nav bar on tab screens. */
 export function snackbarBottom(p: {
@@ -53,7 +57,7 @@ export function Snackbar(p: {
   aboveNavBar?: boolean;
 }) {
   const { t } = useTranslation();
-  const { colors, radius, space, size } = useTheme();
+  const { colors, radius, space, size, duration } = useTheme();
   const lift = useLift();
   const motion = useMotion();
   const insets = useSafeAreaInsets();
@@ -68,13 +72,27 @@ export function Snackbar(p: {
   const { width: windowWidth } = useWindowDimensions();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  // The entrance and the timed exit: fade, plus a short rise and sink unless motion is reduced.
+  const opacity = useSharedValue(0);
+  const rise = useSharedValue(motion.reduced ? 0 : ENTER_RISE);
   const { visible, message, durationMs = 5000 } = p;
+  const { reduced } = motion;
 
   const hide = useCallback(() => {
     if (hidden.current) return;
     hidden.current = true;
     onHide.current();
   }, []);
+
+  // A timeout or the close button: play the exit, then hide. Unmounting clears the timer.
+  const dismiss = useCallback(() => {
+    if (hidden.current || leaving.current) return;
+    leaving.current = true;
+    const exit = reduced ? duration.reducedCrossfade : duration.fast;
+    opacity.set(withTiming(0, { duration: exit, easing: easeOut }));
+    if (!reduced) rise.set(withTiming(EXIT_SINK, { duration: exit, easing: easeOut }));
+    leaveTimer.current = setTimeout(hide, exit);
+  }, [hide, reduced, duration.reducedCrossfade, duration.fast, opacity, rise]);
 
   // A new showing (or a new message) gets a fresh guard, a fresh position and a fresh timer.
   useEffect(() => {
@@ -83,12 +101,19 @@ export function Snackbar(p: {
     leaving.current = false;
     x.set(0);
     y.set(0);
-    const timer = setTimeout(hide, durationMs);
+    const enter = reduced ? duration.reducedCrossfade : duration.log;
+    opacity.set(0);
+    opacity.set(withTiming(1, { duration: enter, easing: easeOut }));
+    if (!reduced) {
+      rise.set(ENTER_RISE);
+      rise.set(withTiming(0, { duration: enter, easing: easeOut }));
+    }
+    const timer = setTimeout(dismiss, durationMs);
     return () => {
       clearTimeout(timer);
       clearTimeout(leaveTimer.current);
     };
-  }, [visible, durationMs, message, hide, x, y]);
+  }, [visible, durationMs, message, dismiss, reduced, duration, opacity, rise, x, y]);
 
   const swipe = useMemo(
     () =>
@@ -124,7 +149,8 @@ export function Snackbar(p: {
   );
 
   const moved = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.get() }, { translateY: y.get() }],
+    opacity: opacity.get(),
+    transform: [{ translateX: x.get() }, { translateY: y.get() + rise.get() }],
   }));
 
   if (!visible) return null;
@@ -176,7 +202,7 @@ export function Snackbar(p: {
         <Touchable
           accessibilityRole="button"
           accessibilityLabel={t('common.dismiss')}
-          onPress={hide}
+          onPress={dismiss}
           style={{ alignItems: 'center', justifyContent: 'center' }}
         >
           <X size={size.icon} color={colors.inkMuted} />

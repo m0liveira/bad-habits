@@ -9,7 +9,7 @@ Four places where the app teleports a change it should show, picked by a read-on
 ## Goals
 
 1. **Quick-log done state** (`src/ui/QuickLogButton.tsx`): when `done` changes, the background fades `primarySoft` → `primary` (`duration.log`, 220ms, `easing.out`); on a Yes/No habit the ✓ redraws its stroke in `onPrimary` (200ms, starting 40ms in). Undone: the background fades back in `duration.fast` (150ms); the ✓ stays drawn, only its colour returns to `primary` (undrawing would leave an empty button). The existing 0.92 → 1 press spring stays.
-2. **Snackbar enter and exit** (`src/ui/Snackbar.tsx`): enters with `translateY` 16 → 0 and opacity 0 → 1 (220ms, `easing.out`); a timeout or a tap on its action leaves with opacity → 0 and `translateY` → 8 (150ms) and only then calls `onHide`. The swipe fly-out stays as it is.
+2. **Snackbar enter and exit** (`src/ui/Snackbar.tsx`): enters with `translateY` 16 → 0 and opacity 0 → 1 (220ms, `easing.out`); a timeout or the close button leaves with opacity → 0 and `translateY` → 8 (150ms) and only then calls `onHide`. The swipe fly-out stays as it is.
 3. **Sliding selection pill** in both `SegmentedTabs` (Home, Completed) and `SegmentedControl` (habit form, Settings): one pill behind the segments slides on `translateX` to the chosen one and takes its width (180ms, `easing.out`, no bounce). Label colours stay instant.
 4. **Finish pop** (`FinishScreen` → `Staircase`): once the staircase has filled, the current step (the one with the dot, the step reached; for cut-down habits not the tallest) pops, scale 1 → 1.06 → 1 on a spring (damping 14, stiffness 220, about 300ms), and the success haptic moves from the screen's opening to that moment. Only Finish asks for it; the level-up sheet's staircase doesn't pop.
 
@@ -42,7 +42,7 @@ All four suggestions; the pill on `SegmentedControl` too; values as in Goals.
 - The ✓/background animate only when `done` changes while mounted (a log from anywhere: the button, the day sheet, a notification, the day rolling over), never on first render.
 - Undone keeps the ✓ drawn (colour change only).
 - The Finish haptic moves to the pop; under reduced motion it stays at the opening.
-- Undo on the snackbar uses the same 150ms exit before `onHide`.
+- Undo on the snackbar runs at once and the notice leaves without an exit: the screen clears it inside `onAction`, and a data write must not wait on an animation.
 
 ## Left to the builder
 
