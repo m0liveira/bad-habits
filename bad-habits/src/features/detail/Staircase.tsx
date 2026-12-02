@@ -79,6 +79,13 @@ export function Staircase(p: {
   const dotStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -hereHeight * (popY.get() - 1) }],
   }));
+  // Each step (its bar, and the dot on the current step) fades in with the same delay.
+  const enteringFor = (i: number) =>
+    p.animate
+      ? FadeIn.delay(
+          motion.reduced ? 0 : Math.min(i * STAGGER_MS, MAX_TOTAL_MS - motion.enter),
+        ).duration(motion.enter)
+      : undefined;
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingTop: dot }}
@@ -118,18 +125,13 @@ export function Staircase(p: {
             >
               <Animated.View
                 testID={`step-${i}`}
-                entering={
-                  p.animate
-                    ? FadeIn.delay(
-                        motion.reduced ? 0 : Math.min(i * STAGGER_MS, MAX_TOTAL_MS - motion.enter),
-                      ).duration(motion.enter)
-                    : undefined
-                }
+                entering={enteringFor(i)}
                 style={here && doPop ? [bar, popStyle] : bar}
               />
               {here ? (
                 <Animated.View
                   testID="step-dot"
+                  entering={enteringFor(i)}
                   style={[
                     {
                       position: 'absolute',

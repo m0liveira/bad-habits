@@ -35,7 +35,29 @@ describe('Staircase animation', () => {
     mockReduced = false;
     const spy = jest.spyOn(FadeIn, 'delay');
     await renderWithProviders(<Staircase state={state} currency="EUR" animate />);
-    expect(delays(spy).slice(0, 3)).toEqual([0, 60, 120]);
+    // Render order: each bar asks for its delay, and the current step's dot asks for the same
+    // delay right after its bar.
+    const expected: number[] = [];
+    state.ladder.forEach((_t, i) => {
+      const d = Math.min(i * 60, 900 - 300);
+      expected.push(d);
+      if (i === state.levelIndex) expected.push(d);
+    });
+    expect(delays(spy).slice(0, expected.length)).toEqual(expected);
+  });
+
+  it('gives the dot the same entrance delay as its bar', async () => {
+    mockReduced = false;
+    const spy = jest.spyOn(FadeIn, 'delay');
+    await renderWithProviders(<Staircase state={state} currency="EUR" animate />);
+    expect(screen.getByTestId('step-dot')).toBeTruthy();
+    // Each bar asks for its delay once, and the current step's dot asks for the same delay right
+    // after its bar (the calls run in render order: bar 0..k, then the dot, then the rest).
+    const k = state.levelIndex;
+    const barDelay = Math.min(k * 60, 900 - 300);
+    expect(delays(spy)).toHaveLength(state.ladder.length + 1);
+    expect(delays(spy)[k]).toBe(barDelay);
+    expect(delays(spy)[k + 1]).toBe(barDelay);
   });
 
   it('skips the stagger with reduced motion', async () => {
