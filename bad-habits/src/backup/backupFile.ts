@@ -5,7 +5,7 @@ import {
   START_PERCENT_MIN,
   maxGoalValue,
 } from '@/domain/constants';
-import { addDays, diffDays } from '@/domain/engine';
+import { addDays, diffDays, statusWindows } from '@/domain/engine';
 import type {
   Decision,
   Habit,
@@ -404,20 +404,21 @@ export const MAX_EVALUATION_WORK = 24_000_000;
  */
 function evaluationWork(habits: Obj[], revisions: Obj[], decisions: Obj[], today: ISODate): number {
   const extra = new Map<unknown, number>();
-  const completedAt = new Map<unknown, string>();
+  const decisionsOf = new Map<unknown, Decision[]>();
   for (const row of [...revisions, ...decisions]) {
     extra.set(row.habitId, (extra.get(row.habitId) ?? 0) + 1);
   }
   for (const d of decisions) {
-    const at = d.at as string;
-    if (d.type === 'completed' && at > (completedAt.get(d.habitId) ?? '')) {
-      completedAt.set(d.habitId, at);
-    }
+    const list = decisionsOf.get(d.habitId) ?? [];
+    list.push(d as unknown as Decision);
+    decisionsOf.set(d.habitId, list);
   }
   let work = 0;
   for (const habit of habits) {
-    const end = habit.status === 'completed' ? (completedAt.get(habit.id) ?? today) : today;
-    const days = Math.max(0, diffDays(habit.createdOn as ISODate, end as ISODate));
+    // The engine's own rule, ignoring `status`: it stops at a completion no later restore undid.
+    const { completedOn } = statusWindows(decisionsOf.get(habit.id) ?? []);
+    const end = completedOn !== null && completedOn < today ? completedOn : today;
+    const days = Math.max(0, diffDays(habit.createdOn as ISODate, end));
     work += days * (40 + (extra.get(habit.id) ?? 0));
   }
   return work;

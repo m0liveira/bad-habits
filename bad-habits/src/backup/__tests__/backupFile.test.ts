@@ -756,6 +756,51 @@ describe('hostile files', () => {
     expect(parseBackup(undecided, today)).toEqual(invalid);
   });
 
+  it.each([
+    ['a restore on a later day', '2000-01-02', 0, '2000-01-03', 1],
+    ['a restore the same day, later by seq', '2000-01-02', 0, '2000-01-02', 1],
+  ])(
+    'still charges to today a completed habit the engine restarted: %s',
+    (_n, doneAt, doneSeq, restoredAt, restoredSeq) => {
+      const text = manyHabits(1000, '2000-01-01', (d, id) => {
+        d.habits[d.habits.length - 1].status = 'completed';
+        d.decisions.push(
+          {
+            id: `${id}-c`,
+            habitId: id,
+            type: 'completed',
+            at: doneAt,
+            payload: null,
+            seq: doneSeq,
+          },
+          {
+            id: `${id}-r`,
+            habitId: id,
+            type: 'restored',
+            at: restoredAt,
+            payload: null,
+            seq: restoredSeq,
+          },
+        );
+      });
+      expect(parseBackup(text, today)).toEqual(invalid);
+    },
+  );
+
+  it('charges the completion even when status disagrees with the decisions', () => {
+    const text = manyHabits(500, '2000-01-01', (d, id) => {
+      d.decisions.push({
+        id: `${id}-c`,
+        habitId: id,
+        type: 'completed',
+        at: '2000-02-01',
+        payload: null,
+        seq: 0,
+      });
+    });
+    expect(parseBackup(text, today).ok).toBe(true);
+  });
+
   it('accepts a heavy real user: 50 habits from ten years ago with 4 revisions and 4 decisions', () => {
     const text = manyHabits(50, addDays(today, -3650), (d, id) => {
       for (let i = 0; i < 3; i++) {
