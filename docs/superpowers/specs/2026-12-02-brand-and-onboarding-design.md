@@ -88,3 +88,9 @@ The logo's refined geometry within §5; animation curves and timings within abou
 ## 10. Open for the author
 
 Nothing.
+
+## 11. Addendum (2026-12-02, approved): splash in the chosen theme; animated onboarding
+
+**Splash follows the app's Theme.** Android draws the native splash before any JS, from the night mode it knows for the app. Since Android 12 (API 31) `UiModeManager.setApplicationNightMode` stores a per-app night mode that the system splash, the status bar and system dialogs follow. A small **local Expo module** (`bad-habits/modules/app-night-mode`, Kotlin, author-approved native change, new EAS build) exposes `setAppNightMode('system' | 'light' | 'dark')` (system → `MODE_NIGHT_AUTO`, light → `NO`, dark → `YES`); JS calls it whenever `settings.theme` changes, at every start, and after a restore or Delete all. It is a no-op in Expo Go, on iOS and below API 31 (the splash keeps following the phone there). A new choice reaches the splash from the next launch. The overlay's first frame reads `useColorScheme()`, which then reports the app's mode, so the native splash and the overlay still match. Approaches: this one (picked); `AppCompatDelegate.setDefaultNightMode` (doesn't reach Android 12's system splash); JS alone (runs too late).
+
+**Animated onboarding.** Each page animates its illustration when it becomes the current page (again on returning to it), about 0.6–0.9 s, never looping: Hello, the sprout grows out of its ground and blinks (as the splash); Levels, the steps rise one by one, the current step last; Misses, the ticks fill in, the miss stays a hollow ring, and the comeback tick pops in green; Why, the reason and identity lines appear one after the other. Title and body ease in just after the art; the current dot stretches when moving. Reanimated, no new dependency. Reduced motion: everything shown at once, as now. Screen readers are unaffected (labels unchanged).
