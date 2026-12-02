@@ -23,6 +23,13 @@ export const SPLASH_WINDOW = { x: 18, y: 18, size: 72 } as const;
 /** `imageWidth` of expo-splash-screen in app.json, in dp: the native splash circle's diameter. */
 export const SPLASH_IMAGE_WIDTH = 192;
 
+/** Where the stem meets the ground (the ground passes through (54, 80)): the sprout grows from here. */
+export const SPROUT_FOOT_Y = 80;
+/** The eyes' centre line, where a blink closes them. */
+export const SPROUT_EYE_Y = 50;
+/** The sprout's blink, shared by the splash and onboarding: ms to close and open, and how far shut. */
+export const SPROUT_BLINK = { close: 90, open: 110, shut: 0.1 } as const;
+
 export type LogoLayer = 'background' | 'ground' | 'sprout' | 'eyes';
 type LogoFill = 'bg' | 'primary' | 'miss' | 'eye';
 

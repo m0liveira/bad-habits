@@ -84,7 +84,7 @@ A JS reload is enough. The pages themselves are checked in **Onboarding** below.
 A JS reload is enough. Two ways in: **replay** on your own phone (Settings → About → **How Bad Habits works**; it never changes your data or whether onboarding was seen), or a **fresh run** on a test install (another phone or an emulator: Settings → Apps → Bad Habits → Storage → **Clear storage** on that install only, then open it from the icon). Never clear the storage of the app that holds your habits.
 
 - [ ] Each page
-  - **How:** replay it. Four pages in this order: the sprout in its circle with **Small steps, every day.**; a staircase of four steps (the third green with a dot) with **Start smaller than your goal.**; a week of seven day cells, one a hollow clay ring, with **Missing a day is fine.**; a small card with a quote mark and two lines with **Know why it matters.** Each body reads in full under its title. **Skip** sits top right on every page; the dots and **Next** sit at the bottom.
+  - **How:** replay it. Four pages in this order: the sprout in its circle with **Small steps, every day.**; a staircase of four steps (the third green with a dot) with **Start smaller than your goal.**; a week of seven day cells, one a hollow clay ring and the next a green cell with a check, with **Missing a day is fine.**; a small card with a quote mark and two lines with **Know why it matters.** Each body reads in full under its title. **Skip** sits top right on every page; the dots and **Next** sit at the bottom.
 - [ ] Swipe and Next
   - **How:** swipe left and right between the pages: each swipe stops on a whole page, and the longer dot moves with you. Then use **Next** from page 1 to page 4: it slides one page at a time. On page 4 there is no Next.
 - [ ] Skip
@@ -108,4 +108,10 @@ A JS reload is enough. Two ways in: **replay** on your own phone (Settings → A
 - [ ] A double tap replays once
   - **How:** on your phone, Settings → About, double tap **How Bad Habits works** quickly. The tour opens once: **Skip** returns straight to Settings (not to a second copy of the tour).
 - [ ] Reduced motion
-  - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; replay and tap **Next**: the next page appears at once, with no slide. Swiping still works. Turn it off again.
+  - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; replay and tap **Next**: the next page appears at once, with no slide. Swiping still works. Every drawing, its words and the dots are already complete when a page shows: nothing grows, rises, fills or slides, and the longer dot jumps to its page. Turn it off again.
+- [ ] Each page animates once when shown
+  - **How:** replay it. Page 1: the sprout grows up out of its ground and blinks once. Next: the staircase's steps rise one by one, the green step with the dot last. Next: the day cells fill in from the left, the clay ring appears in its turn and stays hollow, and the green check cell pops in last. Next: the two lines in the card slide in one after the other. On each page the title and body fade in just after the drawing starts, everything is still within about a second, nothing loops, and the words never jump or reflow. The longer dot slides to the new page, stretching a little on the way.
+- [ ] Again on swiping back
+  - **How:** replay it, go to page 3, then swipe back to page 2: while you drag, page 2 shows an empty space where its staircase goes (not a finished one that then vanishes); when the swipe settles the steps rise again. Same with **Back**. Then swipe forward to page 3: its week fills in again.
+- [ ] Fast swipes
+  - **How:** replay it and swipe quickly back and forth across all four pages, then tap **Next** several times fast. Each page you stop on plays its drawing from the start and ends complete; no drawing is left half drawn, flickers, or keeps playing on a page you have left. A page you leave with **Next** stays complete while it slides away.

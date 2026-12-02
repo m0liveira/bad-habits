@@ -1,4 +1,5 @@
-import { AccessibilityInfo, BackHandler, Dimensions, ScrollView } from 'react-native';
+import { AccessibilityInfo, BackHandler, Dimensions, ScrollView, StyleSheet } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import type { Repository } from '@/data/repository';
@@ -7,6 +8,7 @@ import { AppStack } from '@/shell/AppStack';
 import { initI18n } from '@/i18n';
 import type { Clock } from '@/lib/clock';
 import { createAppStore, ONBOARDING_SEEN_KEY } from '@/state/store';
+import { palettes, space } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { makeHabit, makeRevision } from '../../../../test/factories';
 import { createFakeRepository } from '../../../../test/fakeRepository';
@@ -23,6 +25,23 @@ jest.mock('@/ui/motion', () => {
     ...actual,
     useMotion: () =>
       mockReduced() ? { ...actual.useMotion(), reduced: true } : actual.useMotion(),
+  };
+});
+
+// Each page's art, as drawn, with a note of whether it was told it is the current page.
+const mockArtActive: boolean[] = [];
+jest.mock('../pages', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const actual = jest.requireActual<typeof import('../pages')>('../pages');
+  return {
+    ...actual,
+    PAGES: actual.PAGES.map((p, i) => ({
+      ...p,
+      Art: (props: { active: boolean }) => {
+        mockArtActive[i] = props.active;
+        return React.createElement(p.Art, props);
+      },
+    })),
   };
 });
 
@@ -166,6 +185,66 @@ describe('OnboardingScreen', () => {
     await press('Next');
     const width = Dimensions.get('window').width;
     expect(scrollTo).toHaveBeenLastCalledWith({ x: width, animated: false });
+  });
+
+  it("tells each page's art whether it is the current page, on Next, Back and swipes", async () => {
+    await open({ mode: 'first' });
+    expect(mockArtActive).toEqual([true, false, false, false]);
+    await press('Next');
+    expect(mockArtActive).toEqual([false, true, false, false]);
+    await swipeTo(3);
+    expect(mockArtActive).toEqual([false, false, false, true]);
+    await act(async () => {
+      pressBack();
+    });
+    expect(mockArtActive).toEqual([false, false, true, false]);
+    // Swiping back to a page it has left plays it again (the art replays on turning current).
+    await swipeTo(0);
+    expect(mockArtActive).toEqual([true, false, false, false]);
+  });
+
+  it('the words ease in on the current page; other pages wait at their start', async () => {
+    await open({ mode: 'first' });
+    for (const i of [1, 2, 3]) {
+      const words = StyleSheet.flatten(
+        screen.getByTestId(`onboarding-words-${i}`, hidden).props.style,
+      );
+      expect(words.opacity).toBe(0);
+    }
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    await press('Next');
+    expect(timing.mock.calls.some(([to]) => to === 1)).toBe(true);
+  });
+
+  it('the current dot slides (and stretches) to the new page', async () => {
+    await open({ mode: 'first' });
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    await press('Next');
+    // One slot along: the dots' pitch is the token `2xl`.
+    expect(timing).toHaveBeenCalledWith(space['2xl'], expect.anything());
+    const dot = StyleSheet.flatten(
+      screen.getByTestId('onboarding-dot-current', hidden).props.style,
+    );
+    // Longer than the others as well as in `primary`.
+    expect(dot.backgroundColor).toBe(palettes.light.primary);
+    expect(dot.width).toBeGreaterThan(space.sm);
+  });
+
+  it('with reduced motion nothing animates: art, words and dots are final at once', async () => {
+    mockReduced.mockReturnValue(true);
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    const delay = jest.spyOn(Reanimated, 'withDelay');
+    await open({ mode: 'first' });
+    for (const i of [0, 1, 2, 3]) {
+      const words = StyleSheet.flatten(
+        screen.getByTestId(`onboarding-words-${i}`, hidden).props.style,
+      );
+      expect(words.opacity).toBe(1);
+    }
+    await press('Next');
+    await swipeTo(3);
+    expect(timing).not.toHaveBeenCalled();
+    expect(delay).not.toHaveBeenCalled();
   });
 
   it.each([0, 1, 2, 3])('Skip on page %i marks it seen and goes to Today', async (i) => {

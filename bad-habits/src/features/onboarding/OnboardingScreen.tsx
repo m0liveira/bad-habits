@@ -10,6 +10,12 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +25,7 @@ import { Button } from '@/ui/Button';
 import { useMotion } from '@/ui/motion';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
+import { EaseIn, ONBOARDING_MOTION, SETTLE } from './entrance';
 import { ART_SIZE, PAGES } from './pages';
 
 const TOTAL = PAGES.length;
@@ -31,7 +38,7 @@ const TOTAL = PAGES.length;
  */
 export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
   const { t } = useTranslation();
-  const { colors, radius, space } = useTheme();
+  const { colors, space } = useTheme();
   const motion = useMotion();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -163,48 +170,37 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
                   importantForAccessibility="no-hide-descendants"
                   style={{ height: ART_SIZE, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <p.Art />
+                  <p.Art active={current} />
                 </View>
-                <View
-                  testID={`onboarding-page-${i}`}
-                  accessible
-                  // The position is part of the page's one stop, so page 1 reads it too.
-                  accessibilityLabel={`${title} ${body} ${t('onboarding.page', { n: i + 1, total: TOTAL })}`}
-                  style={{ gap: space.md }}
+                <EaseIn
+                  testID={`onboarding-words-${i}`}
+                  active={current}
+                  delay={ONBOARDING_MOTION.words.at}
+                  duration={ONBOARDING_MOTION.words.length}
+                  dy={space.sm}
                 >
-                  <Text variant="title" style={styles.center}>
-                    {title}
-                  </Text>
-                  <Text color="inkMuted" style={styles.center}>
-                    {body}
-                  </Text>
-                </View>
+                  <View
+                    testID={`onboarding-page-${i}`}
+                    accessible
+                    // The position is part of the page's one stop, so page 1 reads it too.
+                    accessibilityLabel={`${title} ${body} ${t('onboarding.page', { n: i + 1, total: TOTAL })}`}
+                    style={{ gap: space.md }}
+                  >
+                    <Text variant="title" style={styles.center}>
+                      {title}
+                    </Text>
+                    <Text color="inkMuted" style={styles.center}>
+                      {body}
+                    </Text>
+                  </View>
+                </EaseIn>
               </ScrollView>
             </View>
           );
         })}
       </ScrollView>
       <View style={{ paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.lg }}>
-        <View
-          testID="onboarding-dots"
-          accessibilityLabel={pageOf}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ flexDirection: 'row', justifyContent: 'center', gap: space.sm }}
-        >
-          {PAGES.map((p, i) => (
-            <View
-              key={p.title}
-              style={{
-                // The current dot is longer as well as darker, so colour is not the only sign.
-                width: i === page ? space.xl : space.sm,
-                height: space.sm,
-                borderRadius: radius.pill,
-                backgroundColor: i === page ? colors.primary : colors.border,
-              }}
-            />
-          ))}
-        </View>
+        <PageDots page={page} label={pageOf} />
         {!last ? (
           <Button label={t('onboarding.next')} onPress={() => goTo(page + 1)} />
         ) : done ? (
@@ -221,6 +217,72 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
         )}
       </View>
     </SafeAreaView>
+  );
+}
+
+/**
+ * Where you are: a `border` dot per page, and over the current one a longer `primary` dot (longer
+ * as well as darker, so colour is not the only sign). It slides to a new page, stretching on the
+ * way (transforms only). Reduced motion: it jumps. Hidden from screen readers (the page says it).
+ */
+function PageDots({ page, label }: { page: number; label: string }) {
+  const { colors, radius, space } = useTheme();
+  const { reduced } = useMotion();
+  const pitch = space['2xl'];
+  const x = useSharedValue(page * pitch);
+  useEffect(() => {
+    const to = page * pitch;
+    if (reduced) {
+      x.set(to);
+      return;
+    }
+    x.set(withTiming(to, { duration: ONBOARDING_MOTION.dots, easing: SETTLE }));
+    return () => cancelAnimation(x);
+  }, [page, pitch, reduced, x]);
+  const stretch = ONBOARDING_MOTION.dotStretch;
+  const current = useAnimatedStyle(() => {
+    const at = x.value / pitch;
+    const between = at - Math.floor(at);
+    return {
+      transform: [{ translateX: x.value }, { scaleX: 1 + stretch * Math.sin(Math.PI * between) }],
+    };
+  });
+  return (
+    <View
+      testID="onboarding-dots"
+      accessibilityLabel={label}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ flexDirection: 'row', alignSelf: 'center' }}
+    >
+      {PAGES.map((p) => (
+        <View key={p.title} style={{ width: pitch, alignItems: 'center' }}>
+          <View
+            style={{
+              width: space.sm,
+              height: space.sm,
+              borderRadius: radius.pill,
+              backgroundColor: colors.border,
+            }}
+          />
+        </View>
+      ))}
+      <Animated.View
+        testID="onboarding-dot-current"
+        style={[
+          {
+            position: 'absolute',
+            top: 0,
+            left: (pitch - space.xl) / 2,
+            width: space.xl,
+            height: space.sm,
+            borderRadius: radius.pill,
+            backgroundColor: colors.primary,
+          },
+          current,
+        ]}
+      />
+    </View>
   );
 }
 

@@ -19,6 +19,9 @@ import {
   logoShapes,
   SPLASH_IMAGE_WIDTH,
   SPLASH_WINDOW,
+  SPROUT_BLINK,
+  SPROUT_EYE_Y,
+  SPROUT_FOOT_Y,
   type LogoShape,
 } from './logoShapes';
 
@@ -28,10 +31,6 @@ export const SPLASH_UNIT = SPLASH_IMAGE_WIDTH / SPLASH_WINDOW.size;
 const CENTRE = LOGO_GRID / 2;
 /** The native window's radius in logo units (36). */
 const WINDOW_RADIUS = SPLASH_WINDOW.size / 2;
-/** Where the stem meets the ground (the ground passes through (54, 80)): the sprout grows from here. */
-const FOOT_Y = 80;
-/** The eyes' centre line, where the blink closes them. */
-const EYE_Y = 50;
 /** How much taller and wider the sprout grows. */
 const GROW = { x: 1.05, y: 1.12 } as const;
 /** The square the sprout is drawn in, grown or not, in logo units (its foot hides under ground). */
@@ -60,8 +59,8 @@ export const SPLASH_TIMING = (() => {
     growAt: 450,
     grow: 450,
     blinkAt: 950,
-    blinkClose: 90,
-    blinkOpen: 110,
+    blinkClose: SPROUT_BLINK.close,
+    blinkOpen: SPROUT_BLINK.open,
     fadeAt,
     fade,
     total: fadeAt + fade,
@@ -199,7 +198,7 @@ export function SplashOverlay({
         withDelay(
           t.blinkAt,
           withSequence(
-            withTiming(0.1, { duration: t.blinkClose }),
+            withTiming(SPROUT_BLINK.shut, { duration: t.blinkClose }),
             withTiming(1, { duration: t.blinkOpen }),
           ),
         ),
@@ -241,7 +240,7 @@ export function SplashOverlay({
     top: stage.height / 2 + (SPROUT_BOX.y - CENTRE) * k,
   };
   const spriteBox = `${SPROUT_BOX.x} ${SPROUT_BOX.y} ${SPROUT_BOX.size} ${SPROUT_BOX.size}`;
-  const footOrigin = [(CENTRE - SPROUT_BOX.x) * k, (FOOT_Y - SPROUT_BOX.y) * k, 0];
+  const footOrigin = [(CENTRE - SPROUT_BOX.x) * k, (SPROUT_FOOT_Y - SPROUT_BOX.y) * k, 0];
 
   return (
     <Animated.View
@@ -274,7 +273,7 @@ export function SplashOverlay({
                     {
                       transformOrigin: [
                         drawn / 2,
-                        ((EYE_Y - SPROUT_BOX.y) / SPROUT_BOX.size) * drawn,
+                        ((SPROUT_EYE_Y - SPROUT_BOX.y) / SPROUT_BOX.size) * drawn,
                         0,
                       ],
                     },
