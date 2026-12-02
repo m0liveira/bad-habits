@@ -1,6 +1,8 @@
+import { screen } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { FadeIn } from 'react-native-reanimated';
 import { evaluate } from '@/domain/engine';
-import { Staircase } from '@/features/detail/Staircase';
+import { POP_SCALE, POP_SPRING, Staircase, staircaseFillMs } from '@/features/detail/Staircase';
 import { dailyLogs, makeHabit, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 
@@ -40,5 +42,63 @@ describe('Staircase animation', () => {
     const spy = jest.spyOn(FadeIn, 'delay');
     await renderWithProviders(<Staircase state={state} currency="EUR" animate />);
     expect(delays(spy).slice(0, 3)).toEqual([0, 0, 0]);
+  });
+
+  it('computes when the fill ends', () => {
+    expect(staircaseFillMs(5, 300)).toBe(540);
+    expect(staircaseFillMs(20, 300)).toBe(900);
+  });
+
+  describe('pop', () => {
+    const cutDown = evaluate({
+      habit: makeHabit({ id: 'c', kind: 'cut_down', measure: 'count', createdOn: '2026-11-05' }),
+      revisions: [
+        makeRevision({
+          habitId: 'c',
+          effectiveFrom: '2026-11-05',
+          finalGoal: null,
+          baseline: 10,
+          limit: 2,
+        }),
+      ],
+      logs: dailyLogs('2026-11-05', '2026-11-30', 2, 'c'),
+      decisions: [],
+      today: '2026-12-01',
+    });
+
+    it.each([
+      ['build-up', state],
+      ['cut-down', cutDown],
+    ])('pops the current step once the fill ends (%s)', async (_n, s) => {
+      mockReduced = false;
+      const delay = jest.spyOn(Reanimated, 'withDelay');
+      const sequence = jest.spyOn(Reanimated, 'withSequence');
+      const spring = jest.spyOn(Reanimated, 'withSpring');
+      await renderWithProviders(<Staircase state={s} currency="EUR" animate pop />);
+      expect(delay).toHaveBeenCalledTimes(1);
+      expect(delay.mock.calls[0][0]).toBe(staircaseFillMs(s.ladder.length, 300));
+      expect(sequence).toHaveBeenCalledTimes(1);
+      expect(spring.mock.calls).toEqual([
+        [POP_SCALE, POP_SPRING],
+        [1, POP_SPRING],
+      ]);
+      expect(screen.getByTestId(`step-${s.levelIndex}`)).toBeTruthy();
+    });
+
+    it('has the agreed spring', () => {
+      expect(POP_SPRING).toEqual({ damping: 14, stiffness: 220 });
+      expect(POP_SCALE).toBe(1.06);
+    });
+
+    it('does not pop without pop or with reduced motion', async () => {
+      const delay = jest.spyOn(Reanimated, 'withDelay');
+      mockReduced = false;
+      await renderWithProviders(<Staircase state={state} currency="EUR" animate />);
+      mockReduced = true;
+      await renderWithProviders(<Staircase state={state} currency="EUR" animate pop />);
+      mockReduced = false;
+      await renderWithProviders(<Staircase state={state} currency="EUR" pop />);
+      expect(delay).not.toHaveBeenCalled();
+    });
   });
 });

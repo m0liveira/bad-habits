@@ -1,6 +1,14 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 import type { HabitState } from '@/domain/engine';
 import { formatAmount, formatAmountUnit } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
@@ -11,6 +19,13 @@ import { Text } from '@/ui/Text';
 const STAGGER_MS = 60;
 const DOT_RING = 3;
 const MAX_TOTAL_MS = 900;
+export const POP_SPRING = { damping: 14, stiffness: 220 };
+export const POP_SCALE = 1.06;
+
+/** When the last step has finished fading in: the moment the current step pops. */
+export function staircaseFillMs(steps: number, enterMs: number): number {
+  return Math.min((steps - 1) * STAGGER_MS, MAX_TOTAL_MS - enterMs) + enterMs;
+}
 
 /**
  * The levels as steps: they rise left to right for build up and descend for cut down.
@@ -18,12 +33,15 @@ const MAX_TOTAL_MS = 900;
  * ring), future steps are `track`. The value under each step is muted, the current one in
  * ink and semibold; TalkBack reads the current step as "you are here". With `animate` the
  * steps fade in one after another (60ms apart, within 900ms in all); reduced motion gives one
- * short crossfade for every step.
+ * short crossfade for every step. With `pop` too, the current step then pops once (scale 1 to
+ * 1.06 and back) when the fill ends; reduced motion gives no pop.
  */
 export function Staircase(p: {
   state: HabitState;
   currency: AppSettings['currency'];
   animate?: boolean;
+  /** Pops the current step once the fill ends (Finish only). */
+  pop?: boolean;
   /** What a count habit counts: shown once, on the last step, and in every step's label. */
   unit?: string | null;
   unitOne?: string | null;
@@ -32,6 +50,22 @@ export function Staircase(p: {
   const { t } = useTranslation();
   const { colors, radius, space } = useTheme();
   const { ladder, levelIndex, kind, measure } = p.state;
+  const scale = useSharedValue(1);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const doPop = !!p.animate && !!p.pop && !motion.reduced;
+  const steps = ladder.length;
+  const enterMs = motion.enter;
+  useEffect(() => {
+    if (!doPop) return;
+    scale.set(
+      withDelay(
+        staircaseFillMs(steps, enterMs),
+        withSequence(withSpring(POP_SCALE, POP_SPRING), withSpring(1, POP_SPRING)),
+      ),
+    );
+    // Once, on mount: the pop belongs to the first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const dot = space.md + 2 * DOT_RING;
   // Every bar stands in a frame as tall as the tallest bar, so the bars share one floor even when
   // a label below wraps to two lines ("30 pages", "€1,000" at a large font).
@@ -50,6 +84,16 @@ export function Staircase(p: {
           level: i + 1,
           target: withUnit,
         });
+        const bar = {
+          alignSelf: 'stretch' as const,
+          height: space['2xl'] + rank * space.lg,
+          borderRadius: radius.sm,
+          backgroundColor: here
+            ? colors.primary
+            : i < levelIndex
+              ? colors.primarySoft
+              : colors.track,
+        };
         return (
           <View
             key={i}
@@ -70,16 +114,7 @@ export function Staircase(p: {
                       ).duration(motion.enter)
                     : undefined
                 }
-                style={{
-                  alignSelf: 'stretch',
-                  height: space['2xl'] + rank * space.lg,
-                  borderRadius: radius.sm,
-                  backgroundColor: here
-                    ? colors.primary
-                    : i < levelIndex
-                      ? colors.primarySoft
-                      : colors.track,
-                }}
+                style={here && doPop ? [bar, popStyle] : bar}
               >
                 {here ? (
                   <View

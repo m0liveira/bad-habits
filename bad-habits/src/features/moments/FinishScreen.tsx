@@ -6,7 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Staircase } from '@/features/detail/Staircase';
+import { Staircase, staircaseFillMs } from '@/features/detail/Staircase';
 import { amountToEditText, formatAmountUnit, formatISODate, parseAmountInput } from '@/lib/format';
 import { hapticSuccess } from '@/lib/feedback';
 import { selectHabitState } from '@/state/selectors';
@@ -43,11 +43,18 @@ export function FinishScreen(p: { habitId: string }) {
       if (habit && !chosen.current) router.replace(`/habit/${p.habitId}`);
       return;
     }
-    hapticSuccess();
+    // With the staircase the buzz rides the pop, when the fill ends; else it comes at once.
+    const showsStaircase = state?.kind !== 'fixed' && !motion.reduced;
+    const buzz = showsStaircase
+      ? setTimeout(hapticSuccess, staircaseFillMs(state?.ladder.length ?? 0, motion.enter))
+      : (hapticSuccess(), null);
     const s = store.getState();
     // The finish covers every level-up before it.
     const levelUpsSeen = state?.levelUpCount ?? 0;
     s.acknowledge(p.habitId, { levelUpsSeen, finishSeen: true });
+    return () => {
+      if (buzz) clearTimeout(buzz);
+    };
     // Runs when the choice first becomes available, not on every state change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting]);
@@ -146,6 +153,7 @@ export function FinishScreen(p: { habitId: string }) {
                 unit={habit.unit}
                 unitOne={habit.unitOne}
                 animate
+                pop
               />
             </Animated.View>
           )}
