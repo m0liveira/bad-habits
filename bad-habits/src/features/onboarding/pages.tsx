@@ -9,15 +9,23 @@ import {
   SPROUT_FOOT_Y,
 } from '@/features/brand/logoShapes';
 import { useTheme } from '@/theme/ThemeProvider';
-import { EaseIn, LINEAR, ONBOARDING_MOTION as M, POP, useEntrance } from './entrance';
+import {
+  EaseIn,
+  LINEAR,
+  ONBOARDING_MOTION as M,
+  POP,
+  useEntrance,
+  type PageState,
+} from './entrance';
 
 /** The art's height in dp: small enough that a 360×640 dp screen fits it, the words and the buttons. */
 export const ART_SIZE = 120;
 
-/** Each page's art: `active` while its page is the current one; it plays each time that turns true. */
-export interface ArtProps {
-  active: boolean;
-}
+/**
+ * Each page's art: `active` while its page is the current one; it plays each time that turns true.
+ * `hold`: the last page change was Next or Back (see `PageState`).
+ */
+export type ArtProps = PageState;
 
 const DOT_RING = 3;
 
@@ -42,9 +50,9 @@ function blinkScale(q: number): number {
  * The sprout as the native splash shows it, the first thing seen at launch. It grows out of its
  * ground (scaled from its foot, under the ground layer) and blinks once, as on the splash.
  */
-function HelloArt({ active }: ArtProps) {
-  const grow = useEntrance(active, 0, M.hello.grow);
-  const blink = useEntrance(active, M.hello.blinkAt, BLINK_LENGTH, LINEAR);
+function HelloArt(page: ArtProps) {
+  const grow = useEntrance(page, 0, M.hello.grow);
+  const blink = useEntrance(page, M.hello.blinkAt, BLINK_LENGTH, LINEAR);
   const growStyle = useAnimatedStyle(() => ({
     transform: [{ scale: SEED + (1 - SEED) * grow.value }],
   }));
@@ -82,9 +90,9 @@ function HelloArt({ active }: ArtProps) {
 }
 
 /** One step of the staircase, rising out of the baseline (its column clips it). */
-function Step(p: { i: number; here: number; active: boolean; delay: number; clip: number }) {
+function Step(p: { i: number; here: number; page: PageState; delay: number; clip: number }) {
   const { colors, radius, space } = useTheme();
-  const rise = useEntrance(p.active, p.delay, M.levels.rise);
+  const rise = useEntrance(p.page, p.delay, M.levels.rise);
   const clip = p.clip;
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - rise.value) * clip }],
@@ -133,7 +141,7 @@ function Step(p: { i: number; here: number; active: boolean; delay: number; clip
  * Detail's staircase, four steps rising, the third the current one (dot on top). The steps rise
  * one by one, the current step last.
  */
-function LevelsArt({ active }: ArtProps) {
+function LevelsArt(page: ArtProps) {
   const { space } = useTheme();
   const here = 2;
   const steps = [0, 1, 2, 3];
@@ -144,7 +152,7 @@ function LevelsArt({ active }: ArtProps) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
       {steps.map((i) => (
-        <Step key={i} i={i} here={here} active={active} delay={delays[i]} clip={clip} />
+        <Step key={i} i={i} here={here} page={page} delay={delays[i]} clip={clip} />
       ))}
     </View>
   );
@@ -153,11 +161,11 @@ function LevelsArt({ active }: ArtProps) {
 type Day = 'hit' | 'miss' | 'comeback';
 
 /** One day cell: a hit fills in, the miss appears as a hollow ring, the comeback pops in. */
-function DayCell(p: { day: Day; i: number; active: boolean; delay: number }) {
+function DayCell(p: { day: Day; i: number; page: PageState; delay: number }) {
   const { colors, radius, space } = useTheme();
   const comeback = p.day === 'comeback';
   const show = useEntrance(
-    p.active,
+    p.page,
     p.delay,
     comeback ? M.misses.pop : M.misses.fill,
     comeback ? POP : undefined,
@@ -215,7 +223,7 @@ function DayCell(p: { day: Day; i: number; active: boolean; delay: number }) {
  * A week as Detail's calendar draws it: kept days filled with a dot, one miss a hollow ring, and
  * the day after it, the comeback, a green check. The days fill in turn; the comeback pops in last.
  */
-function MissesArt({ active }: ArtProps) {
+function MissesArt(page: ArtProps) {
   const { space } = useTheme();
   const days: readonly Day[] = ['hit', 'hit', 'miss', 'comeback', 'hit', 'hit', 'hit'];
   let order = 0;
@@ -225,19 +233,19 @@ function MissesArt({ active }: ArtProps) {
   return (
     <View style={{ flexDirection: 'row', gap: space.xs }}>
       {days.map((day, i) => (
-        <DayCell key={i} day={day} i={i} active={active} delay={delays[i]} />
+        <DayCell key={i} day={day} i={i} page={page} delay={delays[i]} />
       ))}
     </View>
   );
 }
 
 /** A habit's why and identity lines, as quiet bars under a quote mark, written in one by one. */
-function WhyArt({ active }: ArtProps) {
+function WhyArt(page: ArtProps) {
   const { colors, radius, space, size } = useTheme();
   const bar = (i: number, delay: number, width: number, color: string) => (
     <EaseIn
       testID={`art-line-${i}`}
-      active={active}
+      page={page}
       delay={delay}
       duration={M.why.length}
       dx={-space.sm}

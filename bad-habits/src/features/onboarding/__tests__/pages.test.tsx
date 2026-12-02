@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react-native';
 import { StyleSheet, View } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { ONBOARDING_MOTION } from '../entrance';
 import { ART_SIZE, PAGES } from '../pages';
 
 // Reanimated's jest mock makes a new shared value on every render, so a value set in an effect is
@@ -23,7 +24,7 @@ jest.mock('react-native-reanimated', () => {
 const mockMotion = { reduced: false, enter: 300, exit: 200, log: 220 };
 jest.mock('@/ui/motion', () => ({ useMotion: () => mockMotion }));
 
-type Art = ComponentType<{ active: boolean }>;
+type Art = ComponentType<{ active: boolean; hold?: boolean }>;
 const hidden = { includeHiddenElements: true };
 const ARTS = PAGES.map((p, i) => [['hello', 'levels', 'misses', 'why'][i], p.Art as Art] as const);
 
@@ -37,15 +38,16 @@ let view: Awaited<ReturnType<typeof renderWithProviders>>;
 async function show(Art: Art, active: boolean) {
   view = await renderWithProviders(<Art active={active} />);
 }
-async function setActive(Art: Art, active: boolean) {
-  await view.rerender(<Art active={active} />);
+/** `hold`: the page changed by Next or Back (it slides away), not by a swipe. */
+async function setActive(Art: Art, active: boolean, hold = false) {
+  await view.rerender(<Art active={active} hold={hold} />);
 }
 /**
  * Reanimated's jest mock lands every animation on its target at once, but a style is only read
  * on render: render again (same props, so nothing restarts) to see where the values are now.
  */
-async function settle(Art: Art, active: boolean) {
-  await view.rerender(<Art active={active} />);
+async function settle(Art: Art, active: boolean, hold = false) {
+  await view.rerender(<Art active={active} hold={hold} />);
 }
 
 /** The art as reduced motion shows it: its finished picture. */
@@ -107,15 +109,52 @@ describe.each(ARTS)('the %s art', (_name, Art) => {
     expect(timing).not.toHaveBeenCalled();
   });
 
-  it('turning inactive cancels it and returns to the start; turning current again replays it', async () => {
+  it('left by Next or Back, it finishes (never frozen half drawn), holds, then returns to the start', async () => {
+    await show(Art, false);
+    const start = drawn();
+    await setActive(Art, true);
+    const parts = timing.mock.calls.length;
+    timing.mockClear();
+    delay.mockClear();
+    cancel.mockClear();
+    const sequence = jest.spyOn(Reanimated, 'withSequence');
+    await setActive(Art, false, true);
+    // Not cancelled where it stands: each part runs on to its end (1), then after the hold to 0.
+    expect(cancel).not.toHaveBeenCalled();
+    expect(sequence).toHaveBeenCalledTimes(parts);
+    expect(timing.mock.calls.map(([to]) => to)).toEqual(
+      Array.from({ length: parts }, () => [1, 0]).flat(),
+    );
+    expect(timing.mock.calls[0][1].duration).toBeLessThanOrEqual(200);
+    expect(delay.mock.calls.map(([ms]) => ms)).toEqual(
+      Array.from({ length: parts }, () => ONBOARDING_MOTION.resetAfter),
+    );
+    await settle(Art, false, true);
+    expect(drawn()).toEqual(start);
+  });
+
+  it('left by a swipe (already off screen), it returns to the start at once', async () => {
+    await show(Art, false);
+    const start = drawn();
+    await setActive(Art, true);
+    timing.mockClear();
+    delay.mockClear();
+    cancel.mockClear();
+    await setActive(Art, false, false);
+    expect(timing).not.toHaveBeenCalled();
+    expect(delay).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
+    await settle(Art, false);
+    expect(drawn()).toEqual(start);
+  });
+
+  it('turning current again replays it', async () => {
     const end = await finished(Art);
     await show(Art, false);
     const start = drawn();
     await setActive(Art, true);
     const played = timing.mock.calls.length;
-    cancel.mockClear();
     await setActive(Art, false);
-    expect(cancel).toHaveBeenCalled();
     await settle(Art, false);
     expect(drawn()).toEqual(start);
     timing.mockClear();

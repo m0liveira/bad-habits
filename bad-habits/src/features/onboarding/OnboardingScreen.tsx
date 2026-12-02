@@ -45,12 +45,16 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
   const markSeen = useAppStore((s) => s.markOnboardingSeen);
   const hasHabits = useAppStore((s) => Object.keys(s.bundles).length > 0);
   const [page, setPage] = useState(0);
+  // How the page last changed: Next or Back (true), where the pager still slides the page just
+  // left across the screen, or a swipe (false), which has already taken it off screen.
+  const [hold, setHold] = useState(false);
   const pager = useRef<ScrollViewInstance | null>(null);
   const left = useRef(false);
   const announced = useRef(0);
 
   const goTo = useCallback(
     (next: number) => {
+      setHold(true);
       setPage(next);
       pager.current?.scrollTo({ x: next * width, animated: !motion.reduced });
     },
@@ -59,8 +63,14 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
 
   const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width <= 0) return;
-    const next = Math.round(e.nativeEvent.contentOffset.x / width);
-    setPage(Math.min(TOTAL - 1, Math.max(0, next)));
+    const next = Math.min(
+      TOTAL - 1,
+      Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width)),
+    );
+    // The end of Next's own scroll lands on the page already set: nothing changed.
+    if (next === page) return;
+    setHold(false);
+    setPage(next);
   };
 
   // A screen reader hears where it is after every change; on opening, the page's label says it.
@@ -170,11 +180,11 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
                   importantForAccessibility="no-hide-descendants"
                   style={{ height: ART_SIZE, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <p.Art active={current} />
+                  <p.Art active={current} hold={hold} />
                 </View>
                 <EaseIn
                   testID={`onboarding-words-${i}`}
-                  active={current}
+                  page={{ active: current, hold }}
                   delay={ONBOARDING_MOTION.words.at}
                   duration={ONBOARDING_MOTION.words.length}
                   dy={space.sm}

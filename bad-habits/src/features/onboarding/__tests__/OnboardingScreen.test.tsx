@@ -30,6 +30,8 @@ jest.mock('@/ui/motion', () => {
 
 // Each page's art, as drawn, with a note of whether it was told it is the current page.
 const mockArtActive: boolean[] = [];
+/** Whether each art was told the last page change slides (Next, Back) rather than was swiped. */
+const mockArtHold: (boolean | undefined)[] = [];
 jest.mock('../pages', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const actual = jest.requireActual<typeof import('../pages')>('../pages');
@@ -37,8 +39,9 @@ jest.mock('../pages', () => {
     ...actual,
     PAGES: actual.PAGES.map((p, i) => ({
       ...p,
-      Art: (props: { active: boolean }) => {
+      Art: (props: { active: boolean; hold?: boolean }) => {
         mockArtActive[i] = props.active;
+        mockArtHold[i] = props.hold;
         return React.createElement(p.Art, props);
       },
     })),
@@ -201,6 +204,21 @@ describe('OnboardingScreen', () => {
     // Swiping back to a page it has left plays it again (the art replays on turning current).
     await swipeTo(0);
     expect(mockArtActive).toEqual([true, false, false, false]);
+  });
+
+  it('a page left by Next or Back holds its picture while it slides away; one left by a swipe does not', async () => {
+    await open({ mode: 'first' });
+    await press('Next');
+    expect(mockArtHold[0]).toBe(true);
+    await swipeTo(2);
+    // The swipe has already taken page 2 off screen.
+    expect(mockArtHold[1]).toBe(false);
+    await act(async () => {
+      pressBack();
+    });
+    expect(mockArtHold[2]).toBe(true);
+    await swipeTo(0);
+    expect(mockArtHold[1]).toBe(false);
   });
 
   it('the words ease in on the current page; other pages wait at their start', async () => {
