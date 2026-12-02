@@ -723,6 +723,39 @@ describe('hostile files', () => {
     expect(parseBackup(text, today)).toEqual(invalid);
   });
 
+  it('skips the volume budget (and only it) when told the data is the phone own', () => {
+    const text = manyHabits(500, '2000-01-01');
+    expect(parseBackup(text, today)).toEqual(invalid);
+    expect(parseBackup(text, today, { checkVolume: false }).ok).toBe(true);
+    expect(parseBackup(manyHabits(1001, '2026-11-01'), today, { checkVolume: false }).ok).toBe(
+      true,
+    );
+    const broken = edited((d) => {
+      d.habits[0].createdOn = 'nope';
+    });
+    expect(parseBackup(broken, today, { checkVolume: false })).toEqual(invalid);
+  });
+
+  it('charges a completed habit only up to its completion', () => {
+    const completed = manyHabits(500, '2000-01-01', (d, id) => {
+      d.habits[d.habits.length - 1].status = 'completed';
+      d.decisions.push({
+        id: `${id}-c`,
+        habitId: id,
+        type: 'completed',
+        at: '2000-02-01',
+        payload: null,
+        seq: 0,
+      });
+    });
+    expect(parseBackup(completed, today).ok).toBe(true);
+    // A completed habit with no completed decision is charged to today, like an active one.
+    const undecided = manyHabits(500, '2000-01-01', (d) => {
+      d.habits[d.habits.length - 1].status = 'completed';
+    });
+    expect(parseBackup(undecided, today)).toEqual(invalid);
+  });
+
   it('accepts a heavy real user: 50 habits from ten years ago with 4 revisions and 4 decisions', () => {
     const text = manyHabits(50, addDays(today, -3650), (d, id) => {
       for (let i = 0; i < 3; i++) {

@@ -90,7 +90,8 @@ const isWhole = (copy: SafetyCopy): boolean => copy.status === 'ok' || copy.stat
 /** Rejects when the file exists but reading it fails, which says nothing about what it holds. */
 async function readCopy(file: File): Promise<SafetyCopy> {
   if (!file.exists) return { status: 'none' };
-  const parsed = parseBackup(await file.text());
+  // The safety copy was made from this phone, so the volume budget for outside files doesn't apply.
+  const parsed = parseBackup(await file.text(), undefined, { checkVolume: false });
   if (parsed.ok) return { status: 'ok', file: parsed.file };
   return { status: parsed.reason === 'invalid' ? 'damaged' : 'protected' };
 }
@@ -174,7 +175,9 @@ export async function applyBackup(
     while (savesCopy(repo, copy, opts)) {
       const text = JSON.stringify(snapshot(repo, now));
       if (text === saved) break;
-      if (!parseBackup(text).ok) throw new Error('The copy could not be restored; nothing changed');
+      // The phone's own data: every rule but the volume budget, which is for outside files.
+      if (!parseBackup(text, undefined, { checkVolume: false }).ok)
+        throw new Error('The copy could not be restored; nothing changed');
       if (!marked) repo.setSetting(COPY_PENDING_KEY, true);
       marked = true;
       await nextCopy().write(text);

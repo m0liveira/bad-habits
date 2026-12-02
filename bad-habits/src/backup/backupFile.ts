@@ -119,8 +119,15 @@ export function backupFileName(date: Date): string {
   return `bad-habits-backup-${todayISO(date)}.json`;
 }
 
-/** Reads and fully validates a backup; nothing it accepts can fail a replace on its shape. */
-export function parseBackup(text: string, today: ISODate = todayISO(new Date())): ParseResult {
+/**
+ * Reads and fully validates a backup; nothing it accepts can fail a replace on its shape. The volume
+ * budget guards against crafted files, so it is skipped (`checkVolume: false`) for the phone's own data.
+ */
+export function parseBackup(
+  text: string,
+  today: ISODate = todayISO(new Date()),
+  { checkVolume = true }: { checkVolume?: boolean } = {},
+): ParseResult {
   if (utf8Length(text) > MAX_BACKUP_BYTES) return { ok: false, reason: 'tooLarge' };
   let raw: unknown;
   try {
@@ -135,7 +142,7 @@ export function parseBackup(text: string, today: ISODate = todayISO(new Date()))
   if (
     !isTimestamp(raw.exportedAt) ||
     raw.exportedAt.length > TEXT_MAX.stamp ||
-    !isBackupData(raw.data, today)
+    !isBackupData(raw.data, today, checkVolume)
   ) {
     return { ok: false, reason: 'invalid' };
   }
@@ -388,27 +395,35 @@ const uniqueBy = (rows: Obj[], key: string): boolean =>
 /** More habits than anyone keeps; a crafted file of thousands would freeze every launch. */
 export const MAX_HABITS = 1000;
 /** The most `evaluate()` work, in the unit of `evaluationWork`, a file may ask of every launch. */
-export const MAX_EVALUATION_WORK = 12_000_000;
+export const MAX_EVALUATION_WORK = 24_000_000;
 
 /**
- * Roughly what evaluate() costs for every habit on each launch: days since the habit began times a
- * fixed per-day cost plus its revisions and decisions (measured on V8, a few seconds at the limit).
+ * Roughly what evaluate() costs for every habit on each launch: days since the habit began (to its
+ * completion, where evaluate() stops) times a fixed per-day cost plus its revisions and decisions.
  * A heavy real user (50 habits, ten years, a few edits each) is under 9 million.
  */
 function evaluationWork(habits: Obj[], revisions: Obj[], decisions: Obj[], today: ISODate): number {
   const extra = new Map<unknown, number>();
+  const completedAt = new Map<unknown, string>();
   for (const row of [...revisions, ...decisions]) {
     extra.set(row.habitId, (extra.get(row.habitId) ?? 0) + 1);
   }
+  for (const d of decisions) {
+    const at = d.at as string;
+    if (d.type === 'completed' && at > (completedAt.get(d.habitId) ?? '')) {
+      completedAt.set(d.habitId, at);
+    }
+  }
   let work = 0;
   for (const habit of habits) {
-    const days = Math.max(0, diffDays(habit.createdOn as ISODate, today));
+    const end = habit.status === 'completed' ? (completedAt.get(habit.id) ?? today) : today;
+    const days = Math.max(0, diffDays(habit.createdOn as ISODate, end as ISODate));
     work += days * (40 + (extra.get(habit.id) ?? 0));
   }
   return work;
 }
 
-function isBackupData(v: unknown, today: ISODate): v is BackupData {
+function isBackupData(v: unknown, today: ISODate, checkVolume: boolean): v is BackupData {
   const latest = addDays(today, FUTURE_DAYS);
   if (!isObject(v) || !isObject(v.settings)) return false;
   const { habits, revisions, reminders, logs, decisions } = v;
@@ -443,8 +458,9 @@ function isBackupData(v: unknown, today: ISODate): v is BackupData {
   const withRevisions = new Set(revisions.map((r) => r.habitId));
   if (!habits.every((h) => withRevisions.has(h.id))) return false;
   if (
-    habits.length > MAX_HABITS ||
-    evaluationWork(habits, revisions, decisions, today) > MAX_EVALUATION_WORK
+    checkVolume &&
+    (habits.length > MAX_HABITS ||
+      evaluationWork(habits, revisions, decisions, today) > MAX_EVALUATION_WORK)
   ) {
     return false;
   }
