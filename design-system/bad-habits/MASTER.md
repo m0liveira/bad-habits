@@ -194,6 +194,18 @@ Kind, specific, and quiet. The *why* appears at the moments people are most like
 - No exclamation marks except in celebrations. No guilt, no comparisons with other people.
 - All strings go through i18n keys (spec §3). Leave room for Portuguese, which runs about 30% longer, so labels can't depend on fixed widths.
 
+## 7a. Logo
+
+**The drawing:** a forest-green sprout whose two leaves are cheeky horns, with two small paper-coloured eyes, growing out of uneven clay ground that runs edge to edge across the bottom, on paper. The stem starts inside the ground and the ground is drawn over it, so no stem end shows. No text, no outline, flat fills only.
+
+**Colours** (token names, resolved per theme): background `bg`, sprout `primary`, eyes `bg`, ground `miss`. In dark: `#191815`, `#8FB998`, `#191815`, `#CB8D76`. The themed (monochrome) icon is one silhouette, sprout and ground together, with the eyes cut out.
+
+**Grid and safe zone:** the 108-unit Android adaptive icon grid, every edge on a whole unit. Launchers show the central 72 units; the leaves and eyes stay inside the central 66 (a circle of radius 33 around the centre), so no launcher mask cuts them. The ground may bleed to the edges; its top stays inside the 66.
+
+**Files:** the master is `design-system/bad-habits/logo/logo.json` (see its README). `npm run brand:icons` (in `bad-habits/`) renders the SVGs next to it and the app's icon, adaptive icon layers, monochrome icon, splash images and favicon into `bad-habits/assets/`. In the app, `Logo` (`src/features/brand/`) draws it from the same file with `useTheme()` colours: whole (`clip="none"`) or as the native splash shows it (`clip="circle"`: the round launcher window, units 18 to 90, cut to a circle).
+
+**Where it's used:** the launcher icon (adaptive, themed and legacy), the iOS icon, the native splash (a circle of 192dp, `imageWidth` in `app.json`, on `bg`, light and dark images), the animated splash and onboarding.
+
 ## 8. Anti-patterns (do NOT use)
 
 - ❌ Red or alarm styling for misses or slips (`danger` is for Delete only; `error` is for required marks and field errors).

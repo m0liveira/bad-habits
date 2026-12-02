@@ -15,7 +15,7 @@ Source of truth, in this order:
 
 ```
 bad-habits/        the Expo app (package.json, app/, src/, test/, configs); run all npm commands here
-design-system/     design tokens, MASTER.md, contrast.py
+design-system/     design tokens, MASTER.md, contrast.py, logo/ (the logo master and its SVGs)
 docs/              spec, plan, verification checklist, screenshots
 .github/workflows/ CI (runs inside bad-habits/)
 .superpowers/      git-ignored scratch (brainstorm mockups, plan-execution ledger)
@@ -38,6 +38,7 @@ npx jest src/domain/engine/__tests__/periods.test.ts   # one file
 npx jest <path> -t "<name of test>"                      # one test by name
 npx cross-env TZ=Europe/Lisbon npx jest src/domain     # timezone run, as in CI (also America/Sao_Paulo)
 npm run db:generate            # drizzle-kit generate (migrations; never hand-edit drizzle/)
+npm run brand:icons            # renders the logo SVGs and assets/ icons + splash PNGs from logo.json
 npx expo export --platform android   # checks the bundle compiles; may rewrite tsconfig.json, revert that
 ```
 
@@ -58,6 +59,7 @@ Approach A from the spec: **all habit state is recomputed from history.**
 - `src/features/<screen>/` (home, detail, habitForm, logging, moments, completed, settings, share, recap) and the thin route files in `app/` (Expo Router). Each feature keeps its pure view-model in a `*Model.ts` next to the components.
 - `src/backup/`: the backup file (`backupFile.ts`: format, validation, snapshot of every table and the exported settings) and `backupService.ts` (export through the share sheet, pick and read a file, the safety copy behind Restore previous data). Import replaces everything in one `Repository` transaction after full validation, and Delete all is an import of `emptyBackup()`. `applyBackup` keeps mockup habits (ids starting with `MOCK_ID_PREFIX`, `mockIds.ts`) from replacing the safety copy: mockup-only data saves none, and mixed data throws `ProtectedCopyError` while a copy exists (restoring the copy still works). One replacement runs at a time, and the new copy waits as `previous-data.next.json` until the replace commits (`COPY_PENDING_KEY`; never make it a device key).
 - `src/features/share/`: sharing one habit. `sharePayload.ts` builds the fresh-start draft and the `badhabits://share?h=<base64url JSON>` link (QR only up to `QR_MAX_LINK_BYTES`); `ShareSheet` is opened from Detail. `app/share.tsx` reads the link and shows the form in `shared` mode, which runs the normal validation and saves like create.
+- The logo: the master is `design-system/bad-habits/logo/logo.json` (shapes on the 108 adaptive grid, fills as token names; README there). `bad-habits/scripts/renderBrand.mjs` (`npm run brand:icons`, `@resvg/resvg-js`, a devDependency never imported by app code) renders the logo SVGs and every icon and splash PNG in `assets/`; never edit those by hand. `src/features/brand/`: `logoShapes.ts` (shapes with the scheme's colours, the splash geometry, `SPLASH_IMAGE_WIDTH` = `imageWidth` in `app.json`) and `Logo`.
 - `plugins/withDayNightTheme.js`: Expo config plugin that makes the native Android theme DayNight and sets `forceDarkAllowed=false`. Without it Android's expanded dark theme repaints the app (and overrides the in-app Light choice). Native changes need a new EAS build.
 - `src/notifications/`: reminder planning (`plan.ts`), scheduling and sync, the notification categories/actions, the background task and the evening check. `src/i18n/`: every user-facing string. `src/dev/`: development-build tools behind the Developer gallery. `mockData.ts` and `mockHistory.ts` build the mockup data (a whole phone of believable habits dated back from today, as a backup file), which `MockDataButton` loads through `applyBackup`; `NotificationDiagnostics` checks what the phone has scheduled.
 
