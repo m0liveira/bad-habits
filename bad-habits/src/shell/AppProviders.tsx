@@ -8,10 +8,17 @@ import type { StoreApi } from 'zustand';
 import { StoreProvider, type AppState } from '@/state/store';
 import { useDayRollover } from '@/state/useDayRollover';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { useAppNightMode } from '@/theme/useAppNightMode';
 
 /** Keeps `today` fresh for as long as the provider tree is mounted. */
 function DayRollover() {
   useDayRollover();
+  return null;
+}
+
+/** Keeps Android's night mode for the app on the Theme setting (the native splash follows it). */
+function AppNightMode() {
+  useAppNightMode();
   return null;
 }
 
@@ -31,6 +38,7 @@ export function AppProviders({
             <ThemeProvider>
               <BottomSheetModalProvider>
                 <DayRollover />
+                <AppNightMode />
                 {children}
               </BottomSheetModalProvider>
             </ThemeProvider>

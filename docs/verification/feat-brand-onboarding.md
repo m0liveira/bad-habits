@@ -2,7 +2,7 @@
 
 How to run the app and set up the phone: see [README.md](README.md).
 
-**New build needed for the icon and the native splash:** they are native resources, so make a new development build (`npx eas-cli build --profile development --platform android`) and install it over the old one; installing over it keeps your data. Everything else on this list is a JS reload (`npx expo start --dev-client -c`).
+**New build needed for the icon, the native splash and the splash theme:** they are native resources and native code, so make a new development build (`npx eas-cli build --profile development --platform android`) and install it over the old one; installing over it keeps your data. Everything else on this list is a JS reload (`npx expo start --dev-client -c`).
 
 **Protect your real data first:** before anything else, export a backup in Settings and save it **outside the app** (Files or Drive). Onboarding checks use a test install (another phone or emulator) or Settings' replay of the tour, never clearing the storage of the app that holds your habits.
 
@@ -26,7 +26,7 @@ Needs the new development build (the native splash image and its shorter fade). 
 - [ ] Cold start, phone in dark
   - **How:** turn the phone's Dark theme on (quick settings tile) and cold start again. The same, on the dark background with the dark green sprout and dark clay, fading into Today in dark. Screen recording: `brand-splash-dark.mp4`.
 - [ ] The app's Theme set opposite to the phone
-  - **How:** phone in Dark, the app's Settings → Theme on **Light**; cold start. The splash starts dark (it follows the phone, like the native splash), plays, and fades into a light Today with no flash of light before the fade. Then the reverse (phone Light, app Dark). Set Theme back to System afterwards.
+  - **How:** phone in Dark, the app's Settings → Theme on **Light**; cold start (at least once after choosing Light: the splash learns a new Theme from the next launch). With the new build the whole splash, native and animated, is light and fades into a light Today; on an old build (or below Android 12) it starts dark, like the phone, and fades into a light Today with no flash of light before the fade. Then the reverse (phone Light, app Dark). Set Theme back to System afterwards. The **Splash theme** section below checks this in detail.
   - **Also note the status bar icons** (clock, battery) in both cases: while the splash plays they may follow the app's theme rather than the splash (for example dark icons on the dark splash); write down whether they stay readable during the splash, and check that after the fade they suit Today (dark icons on a light Today, light icons on a dark one).
 - [ ] Reduced motion
   - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; cold start. The sprout holds still for half a second, then fades into Today: no widening circle, no growth, no blink. Turn it off again.
@@ -42,6 +42,21 @@ Needs the new development build (the native splash image and its shorter fade). 
   - **How:** with TalkBack on, cold start. Nothing is announced for the splash; the first thing read is on Today.
 - [ ] iOS: a modal at launch may cut it short
   - **How:** only on an iPhone (Expo Go or a build). A full-screen modal opened at launch (the year in review, which opens by itself in its season) is drawn above the splash, so the animation can end early or not show at all. That is expected; just note it if you see it. Everything else on this list is checked on the Pixel.
+
+## Splash theme
+
+Needs the new development build: the app now tells Android its Theme (a small native module), so the native splash follows Settings → Theme instead of the phone. A cold start as in **Splash** above: swipe the app away in Recents (or **Force stop**), then tap the icon.
+
+- [ ] Dark on a light phone
+  - **How:** phone's Dark theme off. In the app, Settings → Theme → **Dark**. Close the app fully, then cold start. From the very first frame the splash is dark (dark background, dark green sprout, dark clay), the animation plays on dark, and Today is dark: no light frame anywhere. Screen recording: `brand-splash-theme-dark.mp4`.
+- [ ] Light on a dark phone
+  - **How:** phone's Dark theme on. Settings → Theme → **Light**. Close fully, cold start. The splash is light (paper, green sprout, clay) from the first frame through to a light Today: no dark frame. Screen recording: `brand-splash-theme-light.mp4`.
+- [ ] Back to Device
+  - **How:** Settings → Theme → **System** (Device). Close fully and cold start with the phone in Dark: a dark splash. Turn the phone's Dark theme off (the app closed), cold start again: a light splash. The app follows the phone again, also when the phone changes while the app is open (toggle the quick settings tile with Today showing: Today switches theme).
+- [ ] Changing the Theme keeps what you typed
+  - **How:** a Theme change is a night-mode change for Android, which must redraw the app, not restart it. (1) In Settings, switch Theme between Light, Dark and System a few times: each time Settings redraws in place, still scrolled where it was, with no restart, white flash or return to Today. (2) With Theme on **System**, open the form to add a habit and type a name and a why (don't save); pull down quick settings and toggle **Dark theme** twice: the form redraws in each theme and everything you typed is still there. Discard the draft afterwards.
+- [ ] Status bar icons
+  - **How:** in each of the three cases above, look at the clock and battery icons during the splash and on Today: dark icons on the light splash and light Today, light icons on the dark splash and dark Today, readable throughout.
 
 ## When onboarding shows
 
