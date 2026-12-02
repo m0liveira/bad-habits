@@ -19,6 +19,15 @@ export function AppStack() {
         name="recap/[year]"
         options={{ presentation: 'fullScreenModal', animation: 'fade' }}
       />
+      {/* First run: a plain root screen; replayed from Settings: a full-screen modal over it. */}
+      <Stack.Screen
+        name="onboarding"
+        options={({ route }) =>
+          (route.params as { mode?: string } | undefined)?.mode === 'replay'
+            ? { presentation: 'fullScreenModal' }
+            : {}
+        }
+      />
     </Stack>
   );
 }

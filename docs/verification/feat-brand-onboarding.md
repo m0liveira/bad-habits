@@ -42,12 +42,12 @@ Needs the new development build (the native splash image and its shorter fade). 
 
 ## When onboarding shows
 
-A JS reload is enough. The onboarding screen is still a placeholder here (a title and **Continue**); its pages come in a later step.
+A JS reload is enough. The pages themselves are checked in **Onboarding** below.
 
 - [ ] Your phone never shows it
   - **How:** on your own phone, with your habits, cold start the updated app (and again a few times, also from a reminder). It opens on Today every time, exactly as before; onboarding never appears. Nothing to do: it was marked seen silently at the first start.
 - [ ] A fresh install shows it once
-  - **How:** on a test install (another phone or an emulator, never your own phone's app), install the build and open it from the icon. After the splash, onboarding shows, with no Today flashing first; the system Back gesture does not reveal Today under it. Tap **Continue**: Today. Force stop and cold start: Today, no onboarding.
+  - **How:** on a test install (another phone or an emulator, never your own phone's app), install the build and open it from the icon. After the splash, onboarding shows, with no Today flashing first. Tap **Skip**: Today. Force stop and cold start: Today, no onboarding.
 - [ ] Killed mid-way shows it again
   - **How:** on the test install after clearing its storage (Settings → Apps → Bad Habits → Storage → **Clear storage**, only on the test install), open it, and while onboarding shows, swipe the app away in Recents. Open it again: onboarding shows again.
 - [ ] From a shared habit it waits
@@ -56,3 +56,32 @@ A JS reload is enough. The onboarding screen is still a placeholder here (a titl
   - **How:** on the test install, after onboarding was seen, add a habit, then Settings → **Delete all data**. Force stop and cold start: Today with no habits, no onboarding.
 - [ ] A restore does not bring it back
   - **How:** on the test install, after onboarding was seen, restore a backup from your phone (Settings → **Import backup**). Cold start: Today with the restored habits, no onboarding.
+
+## Onboarding
+
+A JS reload is enough. Two ways in: **replay** on your own phone (Settings → About → **How Bad Habits works**; it never changes your data or whether onboarding was seen), or a **fresh run** on a test install (another phone or an emulator: Settings → Apps → Bad Habits → Storage → **Clear storage** on that install only, then open it from the icon). Never clear the storage of the app that holds your habits.
+
+- [ ] Each page
+  - **How:** replay it. Four pages in this order: the sprout in its circle with **Small steps, every day.**; a staircase of four steps (the third green with a dot) with **Start smaller than your goal.**; a week of seven day cells, one a hollow clay ring, with **Missing a day is fine.**; a small card with a quote mark and two lines with **Know why it matters.** Each body reads in full under its title. **Skip** sits top right on every page; the dots and **Next** sit at the bottom.
+- [ ] Swipe and Next
+  - **How:** swipe left and right between the pages: each swipe stops on a whole page, and the longer dot moves with you. Then use **Next** from page 1 to page 4: it slides one page at a time. On page 4 there is no Next.
+- [ ] Skip
+  - **How:** on the test install, fresh run: tap **Skip** on page 2. Today shows; force stop and cold start: Today, no onboarding. In a replay, **Skip** (on any page) goes back to Settings.
+- [ ] Back
+  - **How:** fresh run on the test install. On page 3 press the system Back (gesture or button): page 2. Back again: page 1. Back once more: Today, not the home screen (the app stays open), and a cold start shows Today, no onboarding. In a replay, Back on page 1 returns to Settings.
+- [ ] Add your first habit
+  - **How:** fresh run on the test install, go to page 4 and tap **Add your first habit**. The new-habit form opens. Close it without saving (Back or its close): Today, with no habits, and Back from there leaves the app. Cold start: Today, no onboarding. Repeat with a fresh run and save a habit this time: the form closes onto Today showing the new habit.
+- [ ] Not now
+  - **How:** fresh run on the test install, page 4, **Not now**: Today. Cold start: Today, no onboarding.
+- [ ] Notification permission waits
+  - **How:** fresh run on the test install. While onboarding shows, Android's "Allow notifications" dialog does not appear. Leave onboarding (Skip, Not now or Add your first habit): the dialog appears then, once. Allow or deny it as you like; it is not asked again on the next start.
+- [ ] Replay's Done
+  - **How:** on your phone (with habits), replay it and go to page 4: one button, **Done**, and no Add or Not now. **Done** returns to Settings. Your habits and Today are as they were.
+- [ ] Light and dark
+  - **How:** replay with the app's Theme on Light, then on Dark. The drawings, words, dots and buttons are all readable in both; the sprout, staircase, day cells and card take the theme's colours (no light boxes in dark).
+- [ ] Largest font on a small screen
+  - **How:** Settings → Display → **Font size** and **Display size** both at the largest (or a 320dp-wide emulator). Replay: on each page the words can be scrolled up and down inside the page, nothing is cut off at the sides, and **Skip**, the dots and the bottom buttons stay on screen and work. At the normal font on a small phone (360×640dp) nothing needs scrolling.
+- [ ] TalkBack
+  - **How:** TalkBack on, replay. On each page swipe right: **Skip**, then the page read as one stop (title then body), then **Next** (or the page 4 buttons). The drawings and the dots are never a stop. After Next (double tap), TalkBack says "Page 2 of 4", and so on.
+- [ ] Reduced motion
+  - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; replay and tap **Next**: the next page appears at once, with no slide. Swiping still works. Turn it off again.

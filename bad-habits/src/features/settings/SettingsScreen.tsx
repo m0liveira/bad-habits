@@ -80,6 +80,11 @@ export function SettingsScreen() {
           >
             {t('settings.version')} {version}
           </Text>
+          <Button
+            label={t('settings.howItWorks')}
+            tone="secondary"
+            onPress={() => router.push({ pathname: '/onboarding', params: { mode: 'replay' } })}
+          />
           {/* Development builds only: the gallery holds the UI samples and the mockup data. */}
           {__DEV__ ? (
             <Button

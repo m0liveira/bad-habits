@@ -48,6 +48,10 @@ function SharedHabitStub() {
   return <Text>Shared habit</Text>;
 }
 
+function FormStub() {
+  return <Text>Form stub</Text>;
+}
+
 interface Launch {
   habits?: number;
   seen?: boolean;
@@ -87,6 +91,7 @@ async function launch(opts: Launch = {}) {
       '(tabs)/index': CountedHome,
       onboarding: OnboardingRoute,
       share: SharedHabitStub,
+      'habit/new': FormStub,
     },
     opts.route ? { initialUrl: opts.route } : undefined,
   );
@@ -127,10 +132,26 @@ describe('when onboarding shows at launch', () => {
   it('leaving it marks it seen and replaces it with Today', async () => {
     await launch();
     await endSplash();
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
     expect(screen).toHavePathname('/');
     expect(screen.getByText('Today')).toBeTruthy();
     expect(seenSaved()).toBe(true);
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it('Add your first habit opens the form over a fresh Today, and is not shown again', async () => {
+    await launch();
+    await endSplash();
+    for (let i = 0; i < 3; i++) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Add your first habit' }));
+    expect(screen).toHavePathname('/habit/new');
+    expect(seenSaved()).toBe(true);
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/');
+    expect(screen.getByText('Today')).toBeTruthy();
+    expect(homeMounts).toHaveBeenCalledTimes(1);
     expect(router.canGoBack()).toBe(false);
   });
 
@@ -175,14 +196,14 @@ describe('when onboarding shows at launch', () => {
     await endSplash();
     expect(screen).toHavePathname('/share');
     expect(screen.getByText('Shared habit')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
     expect(seenSaved()).toBeUndefined();
   });
 
   it('shows nothing until the launch check answers on a fresh phone', async () => {
     await launch({ stuck: true });
     expect(screen.queryByText('Today')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
     expect(homeMounts).not.toHaveBeenCalled();
     // A check that never answers gives up with the splash: Today, still unseen.
     await endSplash();

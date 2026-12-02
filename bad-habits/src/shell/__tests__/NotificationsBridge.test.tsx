@@ -18,6 +18,11 @@ jest.mock('expo-router', () => ({
   usePathname: () => mockPathname,
 }));
 
+let mockFirstRun = false;
+jest.mock('@/features/onboarding/OnboardingLaunch', () => ({
+  useOnboardingFirstRun: () => mockFirstRun,
+}));
+
 const mocked = jest.mocked(Notifications);
 
 function setup() {
@@ -40,6 +45,7 @@ const response = (actionIdentifier: string, data: Record<string, unknown>, date 
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFirstRun = false;
   mockPathname = '/';
   jest.useFakeTimers();
 });
@@ -69,6 +75,32 @@ describe('NotificationsBridge', () => {
     });
     expect(mocked.getPermissionsAsync).toHaveBeenCalled();
     expect(repo.getSetting(ASKED_KEY)).toBe(true);
+  });
+
+  it('waits until onboarding ends on a fresh phone, then asks', async () => {
+    mockFirstRun = true;
+    const { repo, store } = setup();
+    const { rerender } = await renderWithProviders(
+      <NotificationsBridge store={store} repo={repo} />,
+      { store },
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mocked.getPermissionsAsync).not.toHaveBeenCalled();
+    expect(repo.getSetting(ASKED_KEY)).toBeUndefined();
+    // Still scheduling and listening while onboarding shows.
+    expect(mocked.addNotificationResponseReceivedListener).toHaveBeenCalledTimes(1);
+
+    mockFirstRun = false;
+    await rerender(<NotificationsBridge store={store} repo={repo} />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mocked.getPermissionsAsync).toHaveBeenCalled();
+    expect(repo.getSetting(ASKED_KEY)).toBe(true);
+    // Ending onboarding does not set the listeners up again.
+    expect(mocked.addNotificationResponseReceivedListener).toHaveBeenCalledTimes(1);
   });
 
   it('logs a +1 tapped while the app runs and refreshes the store', async () => {

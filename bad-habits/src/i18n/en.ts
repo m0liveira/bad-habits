@@ -332,6 +332,7 @@ export const en = {
     eveningCheckCaption: 'Only if something is still unlogged.',
     about: 'About',
     version: 'Version',
+    howItWorks: 'How Bad Habits works',
   },
   backup: {
     shareTitle: 'Save or send your backup',
@@ -529,8 +530,23 @@ export const en = {
       "There's no review for this year yet. It opens from Dec 26, once you've shown up on 14 days.",
   },
   onboarding: {
-    title: 'Small steps, every day.',
-    continue: 'Continue',
+    skip: 'Skip',
+    next: 'Next',
+    page: 'Page {{n}} of {{total}}',
+    helloTitle: 'Small steps, every day.',
+    helloBody: 'Bad Habits helps you change gradually, one small step at a time.',
+    levelsTitle: 'Start smaller than your goal.',
+    levelsBody:
+      "Each level asks a little more. When you've kept it up, the app raises the goal, and you choose how far you go.",
+    missesTitle: 'Missing a day is fine.',
+    missesBody:
+      'One miss changes nothing. Only a second in a row counts, and coming back after a miss is noticed. No red, no guilt.',
+    whyTitle: 'Know why it matters.',
+    whyBody:
+      'Each habit carries your reason and an "I am someone who…" line, so the reason is always in front of you.',
+    addFirst: 'Add your first habit',
+    notNow: 'Not now',
+    done: 'Done',
   },
   errors: {
     startupTitle: 'Something went wrong starting the app',
