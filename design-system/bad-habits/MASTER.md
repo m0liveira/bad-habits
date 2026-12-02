@@ -173,6 +173,7 @@ Library: `react-native-reanimated`. Haptics: `expo-haptics`.
 | Quick log | Button scales 0.92 → 1 (spring). Its background fades `primarySoft` → `primary` (220ms, `easing.out`); on Yes/No the ✓ redraws its stroke (200ms from 40ms). Undone fades back in 150ms with the ✓ kept. Nothing on first render. Bar fill animates to its new width with `transform: scaleX` | 180–240ms | `impactAsync(Light)` |
 | Undo / delete log | Reverse fill | 150ms | none |
 | Notice (snackbar) | Enters with opacity 0 → 1 and `translateY` 16 → 0 (220ms, `easing.out`); a timeout or the close button leaves with opacity → 0 and `translateY` → 8 (150ms), then hides. Undo runs at once and the notice leaves without an exit; the swipe fly-out is unchanged. Reduced motion: fades over 120ms, no movement | 220ms enter / 150ms exit | none |
+| Segmented selection (`SlidingPill`) | The selection fill (`surface`, 1px `border`, `radius.sm`) slides behind the labels to the chosen segment (`translateX` and the pill's own width, 180ms, `easing.out`). Placed, not slid, on first render and when the segments resize. Reduced motion: it jumps | 180ms | none |
 | Level up | Sheet slides up, new step on the staircase fills | 300ms enter / 200ms exit | `notificationAsync(Success)` |
 | Finish | Fade-in of journey summary, staircase fills step by step (stagger 60ms) | ≤ 900ms total | `notificationAsync(Success)` |
 | Screen transitions | Platform default stack transitions | — | — |
