@@ -10,6 +10,19 @@ import { createFakeRepository } from '../../../../test/fakeRepository';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import { HomeScreen } from '../HomeScreen';
 
+const mockCardMounts: string[] = [];
+jest.mock('../HabitCard', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const actual = jest.requireActual<typeof import('../HabitCard')>('../HabitCard');
+  const Counted = (p: { habitId: string; host: unknown }) => {
+    React.useEffect(() => {
+      mockCardMounts.push(p.habitId);
+    }, [p.habitId]);
+    return React.createElement(actual.HabitCard, p as never);
+  };
+  return { HabitCard: Counted };
+});
+
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -146,6 +159,13 @@ function singleHabitStore(
 const cardIds = () => screen.getAllByTestId(/^habit-card-/).map((n) => n.props.testID);
 
 beforeEach(() => mockPush.mockClear());
+
+function checkFlossStore(): StoreApi<AppState> {
+  return singleHabitStore(
+    { id: 'floss', name: 'Floss', kind: 'fixed', measure: 'check' },
+    { finalGoal: null, startPercent: null, target: 1, endless: true },
+  );
+}
 
 describe('HomeScreen', () => {
   it("the New habit button uses the quick-log button's shape", async () => {
@@ -845,5 +865,78 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('tab', { name: 'Daily' })).toBeTruthy();
     expect(screen.queryByText(/done$/)).toBeNull();
     expect(screen.queryByText('More energy')).toBeNull();
+  });
+
+  describe('visited tab lists', () => {
+    const dayList = () => screen.getByTestId('home-list-day', { hidden: true });
+    const weekList = () => screen.getByTestId('home-list-week', { hidden: true });
+    const display = (el: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(el.props.style as never)?.display;
+
+    it('keeps a visited tab mounted and hides it', async () => {
+      await renderWithProviders(<HomeScreen />, { store: seededStore() });
+      expect(screen.queryByTestId('home-list-week', { hidden: true })).toBeNull();
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      expect(display(dayList())).toBe('none');
+      expect(display(weekList())).not.toBe('none');
+      expect(screen.queryByTestId('home-list-month', { hidden: true })).toBeNull();
+    });
+
+    it('does not rebuild cards when switching back', async () => {
+      await renderWithProviders(<HomeScreen />, { store: seededStore() });
+      mockCardMounts.length = 0;
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      expect(mockCardMounts.filter((id) => id === 'read')).toHaveLength(0);
+      expect(mockCardMounts.filter((id) => id === 'gym')).toHaveLength(1);
+    });
+
+    it('updates a hidden tab', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      const label = () => screen.getByTestId('quick-log-drinks').props.accessibilityLabel;
+      const before = label();
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      await act(async () => {
+        store.getState().logEntry('drinks', 1);
+      });
+      await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+      expect(label()).not.toBe(before);
+    });
+
+    it('shows a closed group correctly after a switch back', async () => {
+      const store = seededStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      await act(async () => store.getState().toggleGroup('day:build_up'));
+      await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+      expect(screen.queryByTestId('habit-card-read')).toBeNull();
+      expect(screen.getByTestId('group-day:build_up')).toBeTruthy();
+    });
+
+    it('shows one snackbar whatever the tab', async () => {
+      const store = checkFlossStore();
+      await renderWithProviders(<HomeScreen />, { store });
+      await fireEvent.press(screen.getByTestId('quick-log-floss'));
+      await fireEvent.press(screen.getByTestId('quick-log-floss'));
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+      await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+      await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+      expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+    });
+
+    it('shows one level-up sheet whatever the tab', async () => {
+      const store = singleHabitStore(
+        { id: 'h', name: 'Read', createdOn: '2026-11-05' },
+        { effectiveFrom: '2026-11-05', finalGoal: 30 },
+        {
+          logs: dailyLogs('2026-11-05', '2026-11-19', 30, 'h'),
+          clock: { now: () => new Date(2026, 10, 20, 9, 0, 0) },
+        },
+      );
+      await renderWithProviders(<HomeScreen />, { store });
+      expect(screen.getAllByText('Level 2: 12 min a day')).toHaveLength(1);
+    });
   });
 });
