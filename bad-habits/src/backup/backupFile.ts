@@ -1,6 +1,21 @@
 import type { Repository } from '@/data/repository';
-import { MAX_LOG_VALUE } from '@/domain/constants';
-import type { Decision, Habit, LogEntry, Measure, Reminder, Revision } from '@/domain/types';
+import {
+  MAX_LOG_VALUE,
+  START_PERCENT_MAX,
+  START_PERCENT_MIN,
+  maxGoalValue,
+} from '@/domain/constants';
+import { addDays } from '@/domain/engine';
+import type {
+  Decision,
+  Habit,
+  ISODate,
+  LogEntry,
+  Measure,
+  Period,
+  Reminder,
+  Revision,
+} from '@/domain/types';
 import { todayISO } from '@/lib/clock';
 import { ackKey } from '@/state/acknowledgements';
 import type { AppSettings } from '@/state/store';
@@ -105,7 +120,7 @@ export function backupFileName(date: Date): string {
 }
 
 /** Reads and fully validates a backup; nothing it accepts can fail a replace on its shape. */
-export function parseBackup(text: string): ParseResult {
+export function parseBackup(text: string, today: ISODate = todayISO(new Date())): ParseResult {
   if (utf8Length(text) > MAX_BACKUP_BYTES) return { ok: false, reason: 'tooLarge' };
   let raw: unknown;
   try {
@@ -117,7 +132,7 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, reason: 'invalid' };
   }
   if (raw.format > BACKUP_FORMAT) return { ok: false, reason: 'newer' };
-  if (!isTimestamp(raw.exportedAt) || !isBackupData(raw.data)) {
+  if (!isTimestamp(raw.exportedAt) || !isBackupData(raw.data, today)) {
     return { ok: false, reason: 'invalid' };
   }
   const file: BackupFile = {
@@ -200,60 +215,127 @@ const shape =
   (v) =>
     isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]));
 
-const isHabit = shape({
-  id: isStr,
-  name: isStr,
-  icon: isStr,
-  unit: nullable(isStr),
-  // Left out by backups made before the singular existed.
-  unitOne: optional(nullable(isStr)),
-  kind: oneOf('build_up', 'cut_down', 'fixed'),
-  measure: oneOf('check', 'count', 'minutes', 'money'),
-  period: oneOf('day', 'week', 'month'),
-  weekStart: oneOf(0, 1, 2, 3, 4, 5, 6),
-  why: nullable(isStr),
-  identity: nullable(isStr),
-  createdOn: isISODate,
-  status: oneOf('active', 'completed', 'archived'),
-  sortOrder: isInt,
-});
+/** Dates before this, or more than `FUTURE_DAYS` after the import day, are not the app's. */
+export const MIN_DATE = '2000-01-01';
+export const FUTURE_DAYS = 366;
+/** Generous on purpose (the form allows 40 and 20): the point is to refuse megabyte strings. */
+export const TEXT_MAX = { name: 200, unit: 100, long: 1000, icon: 64 } as const;
+/** Ids the app makes are UUIDs or `mock-…`; this also stops path-like ids. */
+export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
-const isRevision = shape({
-  id: isStr,
-  habitId: isStr,
-  effectiveFrom: isISODate,
-  finalGoal: nullable(isInt),
-  startPercent: nullable(isInt),
-  startTarget: nullable(isInt),
-  baseline: nullable(isInt),
-  limit: nullable(isInt),
-  target: nullable(isInt),
-  finalTotal: nullable(isInt),
-  endless: isBool,
-});
+const isId: Check = (v) => typeof v === 'string' && ID_PATTERN.test(v);
+const text =
+  (max: number): Check =>
+  (v) =>
+    typeof v === 'string' && v.length <= max;
+
+/** A real date from `MIN_DATE` to `FUTURE_DAYS` after `today`. */
+const dateUpTo =
+  (today: ISODate): Check =>
+  (v) =>
+    isISODate(v) && (v as string) >= MIN_DATE && (v as string) <= addDays(today, FUTURE_DAYS);
+
+const isHabit = (today: ISODate): Check =>
+  shape({
+    id: isId,
+    name: text(TEXT_MAX.name),
+    icon: text(TEXT_MAX.icon),
+    unit: nullable(text(TEXT_MAX.unit)),
+    // Left out by backups made before the singular existed.
+    unitOne: optional(nullable(text(TEXT_MAX.unit))),
+    kind: oneOf('build_up', 'cut_down', 'fixed'),
+    measure: oneOf('check', 'count', 'minutes', 'money'),
+    period: oneOf('day', 'week', 'month'),
+    weekStart: oneOf(0, 1, 2, 3, 4, 5, 6),
+    why: nullable(text(TEXT_MAX.long)),
+    identity: nullable(text(TEXT_MAX.long)),
+    createdOn: dateUpTo(today),
+    status: oneOf('active', 'completed', 'archived'),
+    sortOrder: isInt,
+  });
+
+const isRevision = (today: ISODate): Check =>
+  shape({
+    id: isId,
+    habitId: isId,
+    effectiveFrom: dateUpTo(today),
+    finalGoal: nullable(isInt),
+    startPercent: nullable(isInt),
+    startTarget: nullable(isInt),
+    baseline: nullable(isInt),
+    limit: nullable(isInt),
+    target: nullable(isInt),
+    finalTotal: nullable(isInt),
+    endless: isBool,
+  });
 
 const isReminderShape = shape({
-  habitId: isStr,
+  habitId: isId,
   enabled: isBool,
   time: isStr,
   daysMask: intIn(0, 0b1111111),
-  whenWhere: nullable(isStr),
+  whenWhere: nullable(text(TEXT_MAX.long)),
 });
 /** A switched-off reminder may keep a half-typed time (the form allows it); one that is on can't. */
 const isReminder: Check = (v) =>
   isReminderShape(v) && (!(v as Obj).enabled || isTime((v as Obj).time));
 
 /** The value is checked against the habit's measure separately, in `isBackupData`. */
-const isLog = shape({ id: isStr, habitId: isStr, date: isISODate, value: isInt, createdAt: isStr });
+const isLog = (today: ISODate): Check =>
+  shape({ id: isId, habitId: isId, date: dateUpTo(today), value: isInt, createdAt: isStr });
 
-const isDecision = shape({
-  id: isStr,
-  habitId: isStr,
-  type: oneOf('level_up_goal', 'keep_guarding', 'completed', 'archived', 'restored'),
-  at: isISODate,
-  payload: nullable(shape({ newFinalGoal: optional(isInt), newFinalTotal: optional(isInt) })),
-  seq: isInt,
-});
+const isDecision = (today: ISODate): Check =>
+  shape({
+    id: isId,
+    habitId: isId,
+    type: oneOf('level_up_goal', 'keep_guarding', 'completed', 'archived', 'restored'),
+    at: dateUpTo(today),
+    payload: nullable(shape({ newFinalGoal: optional(isInt), newFinalTotal: optional(isInt) })),
+    seq: isInt,
+  });
+
+/**
+ * What the app itself can write into a revision, by the habit's kind, measure and period (the form
+ * and the store's level-up). A yes/no ("check") fixed habit keeps its loose rule: the form saves a
+ * fixed shape for it and nothing in the engine loops on it.
+ */
+function isRevisionFor(habit: Obj, revision: Obj): boolean {
+  const measure = habit.measure as Measure;
+  if (habit.kind === 'fixed' && measure === 'check') return true;
+  const max = maxGoalValue(measure, habit.period as Period);
+  const goal = intIn(1, max);
+  if (habit.kind === 'build_up') {
+    const { finalGoal, startPercent, startTarget } = revision;
+    // startTarget is the level reached before a level up or an edit; an edit can lower the final
+    // goal under it, so it only has to fit any goal of the measure (the month is the widest).
+    const startMax = maxGoalValue(measure, 'month');
+    return (
+      goal(finalGoal) &&
+      (startPercent === null || intIn(START_PERCENT_MIN, START_PERCENT_MAX)(startPercent)) &&
+      (startTarget === null || intIn(1, startMax)(startTarget))
+    );
+  }
+  if (habit.kind === 'cut_down') {
+    const { baseline, limit } = revision;
+    return goal(baseline) && intIn(0, max)(limit) && (baseline as number) > (limit as number);
+  }
+  const { target, finalTotal } = revision;
+  return (
+    goal(target) &&
+    (finalTotal === null || (goal(finalTotal) && (finalTotal as number) >= (target as number)))
+  );
+}
+
+/** A level-up payload follows the same caps as the goal it sets. */
+function isPayloadFor(habit: Obj, payload: unknown): boolean {
+  if (payload === null || habit.measure === 'check') return true;
+  const goal = intIn(1, maxGoalValue(habit.measure as Measure, habit.period as Period));
+  const { newFinalGoal, newFinalTotal } = payload as Obj;
+  return (
+    (newFinalGoal === undefined || goal(newFinalGoal)) &&
+    (newFinalTotal === undefined || goal(newFinalTotal))
+  );
+}
 
 /** The values the store reads back, checked as strictly as Settings could have written them. */
 const SETTING_CHECKS: Record<keyof AppSettings, Check> = {
@@ -290,15 +372,15 @@ const listOf = (v: unknown, check: Check): v is Obj[] => Array.isArray(v) && v.e
 const uniqueBy = (rows: Obj[], key: string): boolean =>
   new Set(rows.map((r) => r[key])).size === rows.length;
 
-function isBackupData(v: unknown): v is BackupData {
+function isBackupData(v: unknown, today: ISODate): v is BackupData {
   if (!isObject(v) || !isObject(v.settings)) return false;
   const { habits, revisions, reminders, logs, decisions } = v;
   if (
-    !listOf(habits, isHabit) ||
-    !listOf(revisions, isRevision) ||
+    !listOf(habits, isHabit(today)) ||
+    !listOf(revisions, isRevision(today)) ||
     !listOf(reminders, isReminder) ||
-    !listOf(logs, isLog) ||
-    !listOf(decisions, isDecision)
+    !listOf(logs, isLog(today)) ||
+    !listOf(decisions, isDecision(today))
   ) {
     return false;
   }
@@ -323,6 +405,14 @@ function isBackupData(v: unknown): v is BackupData {
   // evaluate() needs at least one revision per habit.
   const withRevisions = new Set(revisions.map((r) => r.habitId));
   if (!habits.every((h) => withRevisions.has(h.id))) return false;
+  // Goals the engine can't climb (or that no form could save) are refused per habit kind.
+  const habitById = new Map(habits.map((h) => [h.id as string, h]));
+  if (
+    !revisions.every((r) => isRevisionFor(habitById.get(r.habitId as string) as Obj, r)) ||
+    !decisions.every((d) => isPayloadFor(habitById.get(d.habitId as string) as Obj, d.payload))
+  ) {
+    return false;
+  }
   // The same caps the store enforces when a log is entered.
   const measures = new Map(habits.map((h) => [h.id, h.measure as Measure]));
   const logsInRange = logs.every((log) => {

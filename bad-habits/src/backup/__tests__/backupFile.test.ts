@@ -5,7 +5,9 @@ import { selectHabitState } from '@/state/selectors';
 import { createAppStore } from '@/state/store';
 import { makeDecision, makeHabit, makeLog, makeRevision } from '../../../test/factories';
 import { createTestDb } from '../../../test/testDb';
-import { MAX_LOG_VALUE } from '@/domain/constants';
+import { mockBackup } from '@/dev/mockData';
+import { MAX_LOG_VALUE, maxGoalValue } from '@/domain/constants';
+import { addDays } from '@/domain/engine';
 import {
   backupFileName,
   isDeviceSettingKey,
@@ -559,6 +561,150 @@ describe('parseBackup', () => {
   it('measures size in UTF-8 bytes', () => {
     // 7 million 3-byte characters are 21 MB, though the string is only 7 million units long.
     expect(parseBackup('✨'.repeat(7_000_000))).toEqual({ ok: false, reason: 'tooLarge' });
+  });
+});
+
+describe('hostile files', () => {
+  const today = '2026-11-29';
+  let file: BackupFile;
+  beforeEach(() => {
+    file = snapshot(source, exportedAt);
+  });
+
+  /** A copy of the valid file with `edit` applied to its data. */
+  const edited = (edit: (data: BackupFile['data']) => void): string => {
+    const copy = JSON.parse(JSON.stringify(file)) as BackupFile;
+    edit(copy.data);
+    return JSON.stringify(copy);
+  };
+  const rev = (data: BackupFile['data'], id: string) => data.revisions.find((r) => r.id === id)!;
+  const habit = (data: BackupFile['data'], id: string) => data.habits.find((h) => h.id === id)!;
+  const invalid = { ok: false, reason: 'invalid' };
+  const readMax = maxGoalValue('minutes', 'day');
+  const wineMax = maxGoalValue('count', 'week');
+
+  /** Turns the wine habit into a fixed one, with the given revision fields. */
+  const asFixed = (
+    data: BackupFile['data'],
+    measure: 'count' | 'check',
+    fields: Partial<BackupFile['data']['revisions'][number]>,
+  ): void => {
+    habit(data, 'wine').kind = 'fixed';
+    habit(data, 'wine').measure = measure;
+    Object.assign(rev(data, 'rev-wine'), {
+      baseline: null,
+      limit: null,
+      target: 3,
+      finalTotal: null,
+      endless: true,
+      ...fields,
+    });
+  };
+
+  it.each([
+    ['a final goal of 0', (d: BackupFile['data']) => (rev(d, 'rev-read').finalGoal = 0)],
+    ['a negative final goal', (d: BackupFile['data']) => (rev(d, 'rev-read').finalGoal = -1)],
+    [
+      'a final goal over the cap',
+      (d: BackupFile['data']) => (rev(d, 'rev-read').finalGoal = readMax + 1),
+    ],
+    ['a start percent of 0', (d: BackupFile['data']) => (rev(d, 'rev-read').startPercent = 0)],
+    ['a start percent of 110', (d: BackupFile['data']) => (rev(d, 'rev-read').startPercent = 110)],
+    ['a start target of 0', (d: BackupFile['data']) => (rev(d, 'rev-read').startTarget = 0)],
+    [
+      'a start target over the cap',
+      (d: BackupFile['data']) =>
+        (rev(d, 'rev-read').startTarget = maxGoalValue('minutes', 'month') + 1),
+    ],
+    ['a baseline equal to the limit', (d: BackupFile['data']) => (rev(d, 'rev-wine').baseline = 7)],
+    ['a negative limit', (d: BackupFile['data']) => (rev(d, 'rev-wine').limit = -1)],
+    [
+      'a baseline over the cap',
+      (d: BackupFile['data']) => (rev(d, 'rev-wine').baseline = wineMax + 1),
+    ],
+    ['a fixed target of 0', (d: BackupFile['data']) => asFixed(d, 'count', { target: 0 })],
+    [
+      'a final total under the target',
+      (d: BackupFile['data']) => asFixed(d, 'count', { target: 3, finalTotal: 2, endless: false }),
+    ],
+    [
+      'a new final goal of 0',
+      (d: BackupFile['data']) =>
+        (d.decisions.find((x) => x.type === 'level_up_goal')!.payload = { newFinalGoal: 0 }),
+    ],
+    [
+      'a new final goal over the cap',
+      (d: BackupFile['data']) =>
+        (d.decisions.find((x) => x.type === 'level_up_goal')!.payload = {
+          newFinalGoal: readMax + 1,
+        }),
+    ],
+    [
+      'a createdOn before 2000',
+      (d: BackupFile['data']) => (habit(d, 'read').createdOn = '1999-12-31'),
+    ],
+    [
+      'a log dated more than a year ahead',
+      (d: BackupFile['data']) => (d.logs[0].date = addDays(today, 367)),
+    ],
+    ['a 201-character name', (d: BackupFile['data']) => (habit(d, 'read').name = 'a'.repeat(201))],
+    ['a 1,001-character why', (d: BackupFile['data']) => (habit(d, 'read').why = 'a'.repeat(1001))],
+    ['a 65-character icon', (d: BackupFile['data']) => (habit(d, 'read').icon = 'a'.repeat(65))],
+    ['a path-like habit id', (d: BackupFile['data']) => (habit(d, 'read').id = '../settings')],
+    ['a 65-character log habitId', (d: BackupFile['data']) => (d.logs[0].habitId = 'a'.repeat(65))],
+  ])('refuses %s', (_name, edit) => {
+    expect(parseBackup(edited(edit), today)).toEqual(invalid);
+  });
+
+  it('accepts the mockup backup', () => {
+    expect(parseBackup(JSON.stringify(mockBackup(today, {})), today).ok).toBe(true);
+  });
+
+  it('accepts a snapshot round trip', () => {
+    expect(parseBackup(JSON.stringify(file), today).ok).toBe(true);
+  });
+
+  it('accepts a log dated a year ahead of the import day', () => {
+    const text = edited((d) => (d.logs[0].date = addDays(today, 366)));
+    expect(parseBackup(text, today).ok).toBe(true);
+  });
+
+  it('accepts 200-character names and UUID and mock- ids', () => {
+    const text = edited((d) => {
+      habit(d, 'read').name = 'a'.repeat(200);
+      habit(d, 'wine').id = 'mock-wine';
+      for (const rows of [d.revisions, d.logs, d.decisions, d.reminders]) {
+        for (const row of rows) if (row.habitId === 'wine') row.habitId = 'mock-wine';
+      }
+      d.logs[0].id = '123e4567-e89b-12d3-a456-426614174000';
+    });
+    expect(parseBackup(text, today).ok).toBe(true);
+  });
+
+  it('accepts what the app itself writes: a carried start target above a lowered goal', () => {
+    const text = edited((d) => {
+      Object.assign(rev(d, 'rev-read'), { finalGoal: 20, startTarget: 24 });
+    });
+    expect(parseBackup(text, today).ok).toBe(true);
+  });
+
+  it('accepts a cut-down limit of 0 and a yes/no fixed habit', () => {
+    expect(
+      parseBackup(
+        edited((d) => (rev(d, 'rev-wine').limit = 0)),
+        today,
+      ).ok,
+    ).toBe(true);
+    const check = edited((d) => {
+      asFixed(d, 'check', { target: 1 });
+      for (const log of d.logs) if (log.habitId === 'wine') log.value = 1;
+    });
+    expect(parseBackup(check, today).ok).toBe(true);
+  });
+
+  it('accepts a fixed habit with a total at or above its target', () => {
+    const text = edited((d) => asFixed(d, 'count', { target: 3, finalTotal: 3, endless: false }));
+    expect(parseBackup(text, today).ok).toBe(true);
   });
 });
 

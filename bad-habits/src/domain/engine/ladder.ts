@@ -20,16 +20,20 @@ function pushDistinct(levels: number[], value: number): void {
 }
 
 export function buildUpLadder(startTarget: number, finalGoal: number, measure: Measure): number[] {
+  // No positive step to climb with: the goal is the only level (and the loop below can't run away).
+  if (finalGoal <= 0 || startTarget >= finalGoal) return [finalGoal];
+  const start = Math.max(startTarget, 0);
   const step = STEP_RATIO * finalGoal;
   const levels: number[] = [];
-  for (let i = 0; startTarget + i * step < finalGoal - EPSILON; i++) {
-    pushDistinct(levels, Math.min(roundForMeasure(startTarget + i * step, measure), finalGoal));
+  for (let i = 0; start + i * step < finalGoal - EPSILON; i++) {
+    pushDistinct(levels, Math.min(roundForMeasure(start + i * step, measure), finalGoal));
   }
   pushDistinct(levels, finalGoal);
   return levels;
 }
 
 export function cutDownLadder(baseline: number, limit: number, measure: Measure): number[] {
+  if (baseline <= limit) return [limit];
   const step = STEP_RATIO * (baseline - limit);
   const levels: number[] = [];
   for (let i = 1; i <= CUT_DOWN_STEPS; i++) {
