@@ -892,6 +892,20 @@ describe('HomeScreen', () => {
       expect(mockCardMounts.filter((id) => id === 'gym')).toHaveLength(1);
     });
 
+    it('does not re-render a kept list on a tab switch', async () => {
+      const renders = jest.spyOn(SectionList.prototype, 'render');
+      try {
+        await renderWithProviders(<HomeScreen />, { store: seededStore() });
+        await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+        const before = renders.mock.calls.length;
+        await fireEvent.press(screen.getByRole('tab', { name: /^Daily/ }));
+        await fireEvent.press(screen.getByRole('tab', { name: /^Weekly/ }));
+        expect(renders.mock.calls.length).toBe(before);
+      } finally {
+        renders.mockRestore();
+      }
+    });
+
     it('updates a hidden tab', async () => {
       const store = seededStore();
       await renderWithProviders(<HomeScreen />, { store });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -92,7 +92,12 @@ export function HomeScreen() {
     if (focused) setLevelUpShown(false);
   }
   const amountMeasure = amountFor ? bundles[amountFor]?.habit.measure : undefined;
-  const addHabit = () => router.push('/habit/new');
+  // Stable, so the kept tab lists (memoized) do not re-render on a tab switch.
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  });
+  const addHabit = useCallback(() => routerRef.current.push('/habit/new'), []);
   const noHabits = allIds.length === 0;
 
   return (
