@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { isRunningInExpoGo } from 'expo';
 import * as SplashScreen from 'expo-splash-screen';
 import { SPLASH_TIMING, SplashOverlay } from '@/features/brand/SplashOverlay';
+import { SplashGone } from '@/features/brand/splashGone';
 import { OnboardingLaunch } from '@/features/onboarding/OnboardingLaunch';
 import { AppProviders } from '@/shell/AppProviders';
 import { AppStack } from '@/shell/AppStack';
@@ -32,13 +33,16 @@ export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
   return (
     <AppProviders store={store}>
-      <StartupGate store={store} migrations={migrations} fonts={fonts} onHandOver={setHandOver}>
-        <OnboardingLaunch store={store}>
-          <NotificationsBridge store={store} repo={repo} />
-          <RecapAutoOpen store={store} repo={repo} />
-          <AppStack />
-        </OnboardingLaunch>
-      </StartupGate>
+      {/* Onboarding's first page waits under the splash until it has gone. */}
+      <SplashGone.Provider value={splashDone}>
+        <StartupGate store={store} migrations={migrations} fonts={fonts} onHandOver={setHandOver}>
+          <OnboardingLaunch store={store}>
+            <NotificationsBridge store={store} repo={repo} />
+            <RecapAutoOpen store={store} repo={repo} />
+            <AppStack />
+          </OnboardingLaunch>
+        </StartupGate>
+      </SplashGone.Provider>
       {/* Drawn from the first render, so it is already under the native splash when that goes. */}
       {/* Over the error screen it only holds briefly and crossfades. */}
       {!splashDone && (

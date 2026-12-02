@@ -27,7 +27,7 @@ Needs the new development build (the native splash image and its shorter fade). 
   - **How:** turn the phone's Dark theme on (quick settings tile) and cold start again. The same, on the dark background with the dark green sprout and dark clay, fading into Today in dark. Screen recording: `brand-splash-dark.mp4`.
 - [ ] The app's Theme set opposite to the phone
   - **How:** phone in Dark, the app's Settings → Theme on **Light**; cold start (at least once after choosing Light: the splash learns a new Theme from the next launch). With the new build the whole splash, native and animated, is light and fades into a light Today; on an old build (or below Android 12) it starts dark, like the phone, and fades into a light Today with no flash of light before the fade. Then the reverse (phone Light, app Dark). Set Theme back to System afterwards. The **Splash theme** section below checks this in detail.
-  - **Also note the status bar icons** (clock, battery) in both cases: while the splash plays they may follow the app's theme rather than the splash (for example dark icons on the dark splash); write down whether they stay readable during the splash, and check that after the fade they suit Today (dark icons on a light Today, light icons on a dark one).
+  - **Also note the status bar icons** (clock, battery) in both cases: with the new build on Android 12+ they suit the splash and Today alike (dark icons on light, light icons on dark), as checked in **Splash theme** below; on an old build or below Android 12, check at least that after the fade they suit Today.
 - [ ] Reduced motion
   - **How:** Settings → Accessibility → Color and motion → **Remove animations** on; cold start. The sprout holds still for half a second, then fades into Today: no widening circle, no growth, no blink. Turn it off again.
 - [ ] A tap skips
@@ -57,6 +57,10 @@ Needs the new development build: the app now tells Android its Theme (a small na
   - **How:** a Theme change is a night-mode change for Android, which must redraw the app, not restart it. (1) In Settings, switch Theme between Light, Dark and System a few times: each time Settings redraws in place, still scrolled where it was, with no restart, white flash or return to Today. (2) With Theme on **System**, open the form to add a habit and type a name and a why (don't save); pull down quick settings and toggle **Dark theme** twice: the form redraws in each theme and everything you typed is still there. Discard the draft afterwards.
 - [ ] Status bar icons
   - **How:** in each of the three cases above, look at the clock and battery icons during the splash and on Today: dark icons on the light splash and light Today, light icons on the dark splash and dark Today, readable throughout.
+- [ ] Status bar icons after a Theme change in the open app
+  - **How:** with the app open on Settings, switch Theme between Light, Dark and System (with the phone in the other theme). Each time, the clock and battery icons switch at once with the app: dark icons on light, light icons on dark, never light on light or dark on dark. With the app on Light, open the year in review if one is listed (Settings → **Year in review** → **Your 2026**): its icons stay light while it shows, and close it to see them follow the app's theme again.
+
+A Theme change reaches the native splash from the next cold start: the open app follows at once, but the still first frame of the splash shows the new Theme only once the app has been closed fully and opened again.
 
 ## When onboarding shows
 

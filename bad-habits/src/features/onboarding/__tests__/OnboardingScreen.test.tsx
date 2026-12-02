@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Dimensions, ScrollView, StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import type { Repository } from '@/data/repository';
+import { SplashGone } from '@/features/brand/splashGone';
 import { AppProviders } from '@/shell/AppProviders';
 import { AppStack } from '@/shell/AppStack';
 import { initI18n } from '@/i18n';
@@ -75,6 +77,8 @@ function pressBack(): boolean {
 }
 
 let repo: Repository;
+/** `end()` ends the splash in a test opened with `splashGone: false`. */
+const splash = { end: () => {} };
 
 async function open(opts: {
   mode: 'first' | 'replay';
@@ -82,6 +86,8 @@ async function open(opts: {
   seen?: boolean;
   /** Replay: stay on Settings instead of pressing How Bad Habits works. */
   stay?: boolean;
+  /** The app's root provides the splash as still showing (a first run, under the splash). */
+  splashGone?: boolean;
 }) {
   initI18n();
   repo = createFakeRepository();
@@ -89,11 +95,26 @@ async function open(opts: {
   if (opts.seen) repo.setSetting(ONBOARDING_SEEN_KEY, true);
   const store = createAppStore(repo, clock);
   store.getState().init();
-  const Root = () => (
-    <AppProviders store={store}>
-      <AppStack />
-    </AppProviders>
-  );
+  const Root =
+    opts.splashGone === undefined
+      ? () => (
+          <AppProviders store={store}>
+            <AppStack />
+          </AppProviders>
+        )
+      : () => {
+          const [gone, setGone] = useState(opts.splashGone!);
+          useEffect(() => {
+            splash.end = () => setGone(true);
+          }, []);
+          return (
+            <AppProviders store={store}>
+              <SplashGone.Provider value={gone}>
+                <AppStack />
+              </SplashGone.Provider>
+            </AppProviders>
+          );
+        };
   await renderRouter(
     {
       _layout: Root,
@@ -231,6 +252,23 @@ describe('OnboardingScreen', () => {
     }
     const timing = jest.spyOn(Reanimated, 'withTiming');
     await press('Next');
+    expect(timing.mock.calls.some(([to]) => to === 1)).toBe(true);
+  });
+
+  it('on a first run, page 1 waits for the splash to go before it plays', async () => {
+    await open({ mode: 'first', splashGone: false });
+    // Still the current page for screen readers.
+    expect([0, 1, 2, 3].map(shown)).toEqual([true, false, false, false]);
+    expect(mockArtActive).toEqual([false, false, false, false]);
+    for (const i of [0, 1, 2, 3]) {
+      const words = StyleSheet.flatten(
+        screen.getByTestId(`onboarding-words-${i}`, hidden).props.style,
+      );
+      expect(words.opacity).toBe(0);
+    }
+    const timing = jest.spyOn(Reanimated, 'withTiming');
+    await act(async () => splash.end());
+    expect(mockArtActive).toEqual([true, false, false, false]);
     expect(timing.mock.calls.some(([to]) => to === 1)).toBe(true);
   });
 

@@ -103,11 +103,22 @@ describe('SplashOverlay', () => {
     },
   );
 
-  it('follows the phone, not the theme set in the app: a dark phone starts dark', async () => {
+  it("follows the activity's night mode, not the app's palette: a dark one starts dark", async () => {
     mockScheme = 'dark';
     await renderOverlay({ appScheme: 'light', ready: false });
     const style = StyleSheet.flatten(overlay()!.props.style);
     expect(style.backgroundColor).toBe(palettes.dark.bg);
+  });
+
+  it('keeps its first colours when the night mode changes mid-splash', async () => {
+    mockScheme = 'light';
+    const { rerender } = await renderOverlay({ ready: false });
+    // The app's own night mode is applied while the splash shows (first launch of a new build).
+    mockScheme = 'dark';
+    await rerender(false);
+    expect(StyleSheet.flatten(overlay()!.props.style).backgroundColor).toBe(palettes.light.bg);
+    expect(byId('splash-window').props.stroke.payload).toBe(processColor(palettes.light.bg));
+    expect(byId('splash-ground').props.fill.payload).toBe(processColor(palettes.light.miss));
   });
 
   it('extends the ground to every edge of the stage', async () => {

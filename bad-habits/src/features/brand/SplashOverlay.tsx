@@ -103,9 +103,11 @@ const paths = (shapes: LogoShape[]) =>
   shapes.map((s) => <Path key={s.id} testID={`splash-${s.id}`} d={s.d} fill={s.color} />);
 
 /**
- * The animated splash, over the whole app from the first render. Its first frame is the native
- * splash (the phone's light or dark, not the app's theme; the logo's round window at the native
- * size, centred on the window), held until `ready` (the native splash is hidden). Then, on a plain
+ * The animated splash, over the whole app from the first render. Its first frame is what Android
+ * drew as the native splash: light or dark as the activity's night mode was at the first render
+ * (the app's Theme on Android 12+, which tells Android the app's own night mode; else the phone's),
+ * kept for the whole splash; the logo's round window at the native size, centred on the window.
+ * It is held until `ready` (the native splash is hidden). Then, on a plain
  * launch, about a second: the circle opens until the ground runs across the screen, the sprout
  * grows a little and blinks, and the overlay fades into the app. A tap skips it; it lets touches
  * through while fading. Nothing plays after a notification tap or a link, or when mounted again in
@@ -132,7 +134,10 @@ export function SplashOverlay({
     onDoneRef.current = onDone;
   });
   const reduced = useMotion().reduced || brief;
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  // Frozen at the first render: the app's night mode can be applied while the splash shows (the
+  // first launch of a new build), and the overlay must not change palettes mid-splash.
+  const live = useColorScheme();
+  const [scheme] = useState<'light' | 'dark'>(live === 'dark' ? 'dark' : 'light');
   const stage = splashStage(useWindowDimensions(), Dimensions.get('screen'));
 
   const open = useSharedValue<number>(WINDOW_RADIUS);

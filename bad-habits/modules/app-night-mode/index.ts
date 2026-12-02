@@ -14,7 +14,8 @@ const native = requireOptionalNativeModule<AppNightModeNative>('AppNightMode');
  * Tells Android the app's own night mode, so the native splash, the status bar and system dialogs
  * of the next launch follow the app's Theme instead of the phone (Android 12+, API 31:
  * `UiModeManager.setApplicationNightMode`; 'system' follows the phone again). A no-op without the
- * native module and below API 31. Can throw if the native call fails: callers log it.
+ * native module and below API 31. The native side catches its own failures, so only converting
+ * the argument could throw; the hook's try/catch is a safety net.
  */
 export function setAppNightMode(mode: AppNightMode): void {
   native?.setAppNightMode(mode);

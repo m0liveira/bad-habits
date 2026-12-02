@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   BackHandler,
@@ -19,6 +19,7 @@ import Animated, {
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SplashGone } from '@/features/brand/splashGone';
 import { useAppStore } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -40,6 +41,7 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
   const motion = useMotion();
+  const splashGone = useContext(SplashGone);
   const router = useRouter();
   const { width } = useWindowDimensions();
   const markSeen = useAppStore((s) => s.markOnboardingSeen);
@@ -155,6 +157,9 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
           const title = t(p.title);
           const body = t(p.body);
           const current = i === page;
+          // Under the splash (a first run) page 1 waits for it to go before it plays; screen
+          // readers still take it as the current page.
+          const active = splashGone && current;
           return (
             <View
               key={p.title}
@@ -180,11 +185,11 @@ export function OnboardingScreen({ mode }: { mode: 'first' | 'replay' }) {
                   importantForAccessibility="no-hide-descendants"
                   style={{ height: ART_SIZE, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <p.Art active={current} hold={hold} />
+                  <p.Art active={active} hold={hold} />
                 </View>
                 <EaseIn
                   testID={`onboarding-words-${i}`}
-                  page={{ active: current, hold }}
+                  page={{ active, hold }}
                   delay={ONBOARDING_MOTION.words.at}
                   duration={ONBOARDING_MOTION.words.length}
                   dy={space.sm}
