@@ -50,14 +50,16 @@ export function Staircase(p: {
   const { t } = useTranslation();
   const { colors, radius, space } = useTheme();
   const { ladder, levelIndex, kind, measure } = p.state;
-  const scale = useSharedValue(1);
-  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  // The pop is a vertical scale from the bar's base, so the step grows upward and never past the
+  // screen's right edge.
+  const popY = useSharedValue(1);
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: popY.get() }] }));
   const doPop = !!p.animate && !!p.pop && !motion.reduced;
   const steps = ladder.length;
   const enterMs = motion.enter;
   useEffect(() => {
     if (!doPop) return;
-    scale.set(
+    popY.set(
       withDelay(
         staircaseFillMs(steps, enterMs),
         withSequence(withSpring(POP_SCALE, POP_SPRING), withSpring(1, POP_SPRING)),
@@ -70,6 +72,13 @@ export function Staircase(p: {
   // Every bar stands in a frame as tall as the tallest bar, so the bars share one floor even when
   // a label below wraps to two lines ("30 pages", "€1,000" at a large font).
   const floor = space['2xl'] + (ladder.length - 1) * space.lg;
+  // The dot is a sibling of the bar, not a child: a child would be squashed by the pop's scaleY.
+  // It rides the bar's top instead: the top moves by (scaleY - 1) × the bar's height.
+  const hereHeight =
+    space['2xl'] + (kind === 'cut_down' ? ladder.length - 1 - levelIndex : levelIndex) * space.lg;
+  const dotStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -hereHeight * (popY.get() - 1) }],
+  }));
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingTop: dot }}
@@ -84,9 +93,11 @@ export function Staircase(p: {
           level: i + 1,
           target: withUnit,
         });
+        const barHeight = space['2xl'] + rank * space.lg;
         const bar = {
           alignSelf: 'stretch' as const,
-          height: space['2xl'] + rank * space.lg,
+          height: barHeight,
+          transformOrigin: 'bottom' as const,
           borderRadius: radius.sm,
           backgroundColor: here
             ? colors.primary
@@ -115,13 +126,14 @@ export function Staircase(p: {
                     : undefined
                 }
                 style={here && doPop ? [bar, popStyle] : bar}
-              >
-                {here ? (
-                  <View
-                    testID="step-dot"
-                    style={{
+              />
+              {here ? (
+                <Animated.View
+                  testID="step-dot"
+                  style={[
+                    {
                       position: 'absolute',
-                      top: -(dot - DOT_RING),
+                      top: floor - barHeight - (dot - DOT_RING),
                       alignSelf: 'center',
                       width: dot,
                       height: dot,
@@ -129,10 +141,11 @@ export function Staircase(p: {
                       borderWidth: DOT_RING,
                       borderColor: colors.bg,
                       backgroundColor: colors.primary,
-                    }}
-                  />
-                ) : null}
-              </Animated.View>
+                    },
+                    dotStyle,
+                  ]}
+                />
+              ) : null}
             </View>
             <Text
               variant="caption"

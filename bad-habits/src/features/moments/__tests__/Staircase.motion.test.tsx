@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { FadeIn } from 'react-native-reanimated';
 import { evaluate } from '@/domain/engine';
@@ -83,6 +84,14 @@ describe('Staircase animation', () => {
         [1, POP_SPRING],
       ]);
       expect(screen.getByTestId(`step-${s.levelIndex}`)).toBeTruthy();
+    });
+
+    it('pops upward from the base', async () => {
+      mockReduced = false;
+      await renderWithProviders(<Staircase state={state} currency="EUR" animate pop />);
+      const bar = StyleSheet.flatten(screen.getByTestId(`step-${state.levelIndex}`).props.style);
+      expect(bar.transformOrigin).toBe('bottom');
+      expect(bar.transform).toEqual([{ scaleY: 1 }]);
     });
 
     it('has the agreed spring', () => {
