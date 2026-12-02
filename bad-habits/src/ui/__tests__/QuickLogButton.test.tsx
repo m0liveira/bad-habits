@@ -1,9 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { AppState, Platform, StyleSheet } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { palettes, radius, size, space } from '@/theme/tokens';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { HOLD_CANCEL_SLOP, HOLD_START_MS } from '../holdCount';
+import { easeOut } from '../motion';
 import { QuickLogButton } from '../QuickLogButton';
 
 type Point = { x: number; y: number };
@@ -38,6 +40,12 @@ jest.mock('react-native-gesture-handler', () => {
     Gesture: { Pan: () => chain },
   };
 });
+
+let mockReduced = false;
+jest.mock('../motion', () => ({
+  ...jest.requireActual<typeof import('../motion')>('../motion'),
+  useMotion: () => ({ reduced: mockReduced, enter: 300, exit: 200, log: 220 }),
+}));
 
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 
@@ -83,6 +91,68 @@ describe('QuickLogButton', () => {
     );
     expect(screen.getByTestId('icon-plus', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('icon-check', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe('QuickLogButton motion', () => {
+  const quick = (glyph: 'check' | 'plus', done: boolean) => (
+    <QuickLogButton glyph={glyph} done={done} onPress={jest.fn()} accessibilityLabel="Log" />
+  );
+  let withTiming: jest.SpyInstance;
+  let withDelay: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockReduced = false;
+    withTiming = jest.spyOn(Reanimated, 'withTiming');
+    withDelay = jest.spyOn(Reanimated, 'withDelay');
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('does not animate on mount', async () => {
+    await renderWithProviders(quick('check', true));
+    expect(withTiming).not.toHaveBeenCalled();
+    expect(withDelay).not.toHaveBeenCalled();
+    expect(screen.getByTestId('icon-check', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('fills and draws the check when it becomes done', async () => {
+    const view = await renderWithProviders(quick('check', false));
+    await view.rerender(quick('check', true));
+    expect(withTiming.mock.calls).toContainEqual([1, { duration: 220, easing: easeOut }]);
+    expect(withDelay.mock.calls).toContainEqual([40, expect.anything()]);
+    expect(withTiming.mock.calls).toContainEqual([0, { duration: 200, easing: easeOut }]);
+  });
+
+  it('fills without a check draw on a plus button', async () => {
+    const view = await renderWithProviders(quick('plus', false));
+    await view.rerender(quick('plus', true));
+    expect(withTiming.mock.calls).toEqual([[1, { duration: 220, easing: easeOut }]]);
+    expect(withDelay).not.toHaveBeenCalled();
+    expect(screen.getByTestId('icon-plus', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('fades back in 150ms when undone, keeping the check drawn', async () => {
+    const view = await renderWithProviders(quick('check', true));
+    await view.rerender(quick('check', false));
+    expect(withTiming.mock.calls).toEqual([[0, { duration: 150, easing: easeOut }]]);
+    expect(withDelay).not.toHaveBeenCalled();
+  });
+
+  it('retargets when undone during the fill', async () => {
+    const view = await renderWithProviders(quick('check', false));
+    await view.rerender(quick('check', true));
+    await view.rerender(quick('check', false));
+    expect(withTiming.mock.lastCall).toEqual([0, { duration: 150, easing: easeOut }]);
+  });
+
+  it('crossfades in 120ms with reduced motion', async () => {
+    mockReduced = true;
+    const view = await renderWithProviders(quick('check', false));
+    await view.rerender(quick('check', true));
+    const calls = withTiming.mock.calls;
+    expect(calls).toContainEqual([1, expect.objectContaining({ duration: 120 })]);
+    expect(calls.every(([, config]) => config.duration === 120)).toBe(true);
+    expect(withDelay).not.toHaveBeenCalled();
   });
 });
 
