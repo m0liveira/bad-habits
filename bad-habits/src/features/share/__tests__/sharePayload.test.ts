@@ -194,6 +194,17 @@ describe('share link', () => {
     expect(readShareParam(b64({ v: 1, ...draft, unitOne }))).toBeNull();
   });
 
+  it('refuses a draft with text over the import caps, and takes it at the caps', () => {
+    const at = (over: Partial<HabitDraft>) => readShareParam(b64({ v: 1, ...draft, ...over }));
+    expect(at({ why: 'a'.repeat(20_001) })).toBeNull();
+    expect(at({ identity: 'a'.repeat(20_001) })).toBeNull();
+    expect(at({ name: 'a'.repeat(201) })).toBeNull();
+    expect(at({ unit: 'a'.repeat(101) })).toBeNull();
+    expect(at({ unitOne: 'a'.repeat(101) })).toBeNull();
+    expect(at({ reminder: { ...draft.reminder, whenWhere: 'a'.repeat(20_001) } })).toBeNull();
+    expect(at({ why: 'a'.repeat(20_000) })).not.toBeNull();
+  });
+
   it('keeps reading a link with keys this build does not know', () => {
     expect(readShareParam(b64({ v: 1, ...draft, later: 'x' }))).toMatchObject(draft);
   });

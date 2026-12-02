@@ -19,6 +19,7 @@ Android menu names below are from a Pixel. If a path differs on your Android ver
 | `feat/polish-settings` | [feat-polish-settings.md](feat-polish-settings.md) |
 | `feat/brand-onboarding` | [feat-brand-onboarding.md](feat-brand-onboarding.md) |
 | `feat/motion-polish` | [feat-motion-polish.md](feat-motion-polish.md) |
+| `fix/pre-apk` | [fix-pre-apk.md](fix-pre-apk.md) |
 
 A new feature branch adds its own `docs/verification/<branch-name>.md` (slashes become dashes) and a row here; it does not edit another branch's checklist.
 

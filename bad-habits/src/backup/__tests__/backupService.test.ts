@@ -378,3 +378,45 @@ describe.each([
     expect((await previousData(repo))?.file.data.logs.map((l) => l.id)).toContain('late');
   });
 });
+
+describe('a phone holding more data than the volume budget for outside files', () => {
+  /** 100 daily habits from 2000: far over the budget a picked file is held to. */
+  const heavyPhone = (): void => {
+    repo = createRepository(createTestDb());
+    for (let i = 0; i < 100; i++) {
+      const id = `heavy-${i}`;
+      repo.createHabit(
+        makeHabit({ id, name: id, createdOn: '2000-01-01', sortOrder: i }),
+        makeRevision({ id: `rev-${id}`, habitId: id, effectiveFrom: '2000-01-01' }),
+        null,
+      );
+    }
+  };
+
+  it('a file with the same data is still refused when picked', async () => {
+    heavyPhone();
+    pickFile(JSON.stringify(snapshot(repo, now)));
+    expect(await pickBackup()).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('can still import a small file', async () => {
+    heavyPhone();
+    expect(await applyBackup(repo, other, now)).toEqual({ savedPrevious: true });
+    expect(habitIds()).toEqual(['other']);
+  });
+
+  it('can still delete all', async () => {
+    heavyPhone();
+    expect(await applyBackup(repo, emptyBackup(now), now)).toEqual({ savedPrevious: true });
+    expect(habitIds()).toEqual([]);
+  });
+
+  it('can still restore the previous data', async () => {
+    heavyPhone();
+    await applyBackup(repo, other, now);
+    const copy = await previousData(repo);
+    expect(copy?.file.data.habits).toHaveLength(100);
+    await applyBackup(repo, copy!.file, now, { restoringPrevious: true });
+    expect(habitIds()).toHaveLength(100);
+  });
+});

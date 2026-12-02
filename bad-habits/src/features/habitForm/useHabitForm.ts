@@ -53,7 +53,11 @@ export function useHabitForm(initial: HabitDraft) {
   const allErrors = useMemo<DraftErrors>(() => {
     const errors = validateDraft(draft);
     // A switched-off reminder keeps its time but never blocks saving.
-    if (!draft.reminder.enabled) delete errors['reminder.time'];
+    if (!draft.reminder.enabled) {
+      delete errors['reminder.time'];
+      // Its field is hidden; the store keeps no over-long when/where of a reminder that is off.
+      delete errors['reminder.whenWhere'];
+    }
     return errors;
   }, [draft]);
 

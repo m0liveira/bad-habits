@@ -129,6 +129,16 @@ describe('SlidingText', () => {
     expect(moving()).not.toBeNull();
   });
 
+  it('does not slide while the box reports a width of 0', async () => {
+    const repeat = jest.spyOn(Reanimated, 'withRepeat');
+    await renderWithProviders(<SlidingText>{LONG}</SlidingText>);
+    await measured(400, 0);
+    expect(repeat).not.toHaveBeenCalled();
+    expect(moving()).toBeNull();
+    await layout('sliding-box', 120);
+    expect(repeat).toHaveBeenCalledTimes(1);
+  });
+
   it('never moves a name that fits', async () => {
     const repeat = jest.spyOn(Reanimated, 'withRepeat');
     await renderWithProviders(<SlidingText>Read</SlidingText>);

@@ -50,6 +50,20 @@ describe('cutDownLadder', () => {
   });
 });
 
+describe('ladders without a positive step', () => {
+  it('build up returns the goal alone instead of looping', () => {
+    expect(buildUpLadder(-100, -1, 'count')).toEqual([-1]);
+    expect(buildUpLadder(5, 0, 'count')).toEqual([0]);
+  });
+  it('build up does not loop from an absurdly low start', () => {
+    expect(buildUpLadder(-1e12, 10, 'count')).toEqual([0, 2, 4, 6, 8, 10]);
+  });
+  it('cut down returns the limit alone', () => {
+    expect(cutDownLadder(3, 3, 'count')).toEqual([3]);
+    expect(cutDownLadder(2, 5, 'count')).toEqual([5]);
+  });
+});
+
 describe('ladderFor', () => {
   it('rounds the .5 boundary up for a 70% start', () => {
     const rev = makeRevision({ finalGoal: 45, startPercent: 70 });

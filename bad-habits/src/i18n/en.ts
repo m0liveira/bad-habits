@@ -564,6 +564,7 @@ export const en = {
     targetPositive: 'Enter a target above zero.',
     finalTotalAboveTarget: 'The final total should be above your daily target.',
     timeInvalid: 'Pick a time like 21:00.',
+    textTooLong: 'Try a shorter text.',
     amountInvalid: 'Enter an amount above zero.',
     amountTooLarge: "That's more than one entry can hold. Try a smaller number.",
     goalTooLarge: "That's more than the app can track. Try a smaller number.",

@@ -108,7 +108,7 @@ describe.each(CASES)('mockup data on $today, weeks from day $weekStart', (c) => 
   const year = parseISO(today).y;
 
   it('is a valid backup', () => {
-    expect(parseBackup(JSON.stringify(mock().file)).ok).toBe(true);
+    expect(parseBackup(JSON.stringify(mock().file), today).ok).toBe(true);
   });
 
   it('nothing is dated after today or before its habit', () => {

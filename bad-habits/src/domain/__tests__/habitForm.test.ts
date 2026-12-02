@@ -89,6 +89,26 @@ describe('validateDraft', () => {
     expect(validateDraft({ ...read30, name: 'x'.repeat(40) }).name).toBeUndefined();
   });
 
+  it('caps the why, the identity and the when/where at 2,000 characters', () => {
+    const long = (n: number) => 'x'.repeat(n);
+    const reminder = (whenWhere: string) => ({ ...read30.reminder, whenWhere });
+    expect(validateDraft({ ...read30, why: long(2001) }).why).toBe('textTooLong');
+    expect(validateDraft({ ...read30, identity: long(2001) }).identity).toBe('textTooLong');
+    expect(validateDraft({ ...read30, reminder: reminder(long(2001)) })['reminder.whenWhere']).toBe(
+      'textTooLong',
+    );
+    // trim() keeps zero-width spaces, so they count.
+    expect(validateDraft({ ...read30, why: '​'.repeat(2001) }).why).toBe('textTooLong');
+    expect(
+      validateDraft({
+        ...read30,
+        why: long(2000),
+        identity: long(2000),
+        reminder: reminder(long(2000)),
+      }),
+    ).toEqual({});
+  });
+
   it('the question mark is a valid icon', () => {
     expect(validateDraft({ ...read30, icon: 'unknown' })).toEqual({});
   });

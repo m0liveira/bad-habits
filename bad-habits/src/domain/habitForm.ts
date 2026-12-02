@@ -51,11 +51,16 @@ export type DraftErrorKey =
   | 'targetPositive'
   | 'finalTotalAboveTarget'
   | 'timeInvalid'
-  | 'goalTooLarge';
+  | 'goalTooLarge'
+  | 'textTooLong';
 
-export type DraftErrors = Partial<Record<keyof HabitDraft | 'reminder.time', DraftErrorKey>>;
+export type DraftErrors = Partial<
+  Record<keyof HabitDraft | 'reminder.time' | 'reminder.whenWhere', DraftErrorKey>
+>;
 
 export const NAME_MAX_LENGTH = 40;
+/** The longest why, identity or when/where; the backup import accepts far more (20,000). */
+export const LONG_TEXT_MAX_LENGTH = 2000;
 export const UNIT_MAX_LENGTH = 20;
 const WEEKS_PER_MONTH = 4.345;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -135,6 +140,12 @@ export function validateDraft(d: HabitDraft): DraftErrors {
         errors[field] = 'goalTooLarge';
       }
     }
+  }
+
+  if (d.why.trim().length > LONG_TEXT_MAX_LENGTH) errors.why = 'textTooLong';
+  if (d.identity.trim().length > LONG_TEXT_MAX_LENGTH) errors.identity = 'textTooLong';
+  if (d.reminder.whenWhere.trim().length > LONG_TEXT_MAX_LENGTH) {
+    errors['reminder.whenWhere'] = 'textTooLong';
   }
 
   if (!isValidTime(d.reminder.time)) errors['reminder.time'] = 'timeInvalid';

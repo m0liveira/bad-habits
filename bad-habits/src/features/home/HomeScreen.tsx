@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import type { Kind, Period } from '@/domain/types';
@@ -11,24 +11,20 @@ import { useDeletedNotice } from '@/features/logging/useDeletedNotice';
 import { recordLog, type LogHost } from '@/features/logging/useLogAction';
 import { formatISODate } from '@/lib/format';
 import { useScreenFocused } from '@/lib/useScreenFocused';
-import { groupKey } from '@/state/homeGroups';
 import { useAppStore, useStoreApi } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { EmptyPage } from '@/ui/EmptyPage';
 import { EmptyState } from '@/ui/EmptyState';
-import { GroupHeader } from '@/ui/GroupHeader';
-import { useBottomSpace } from '@/ui/useBottomSpace';
 import { Screen } from '@/ui/Screen';
-import { ScrollFade } from '@/ui/ScrollFade';
 import { SegmentedTabs } from '@/ui/SegmentedTabs';
 import { SlidingText } from '@/ui/SlidingText';
 import { Snackbar } from '@/ui/Snackbar';
 import { Text } from '@/ui/Text';
 import { Touchable } from '@/ui/Touchable';
-import { HabitCard } from './HabitCard';
 import { isDone } from './homeModel';
-import { groupHomeTab, tabCount } from './homeTabs';
+import { tabCount } from './homeTabs';
+import { HomeTabList } from './HomeTabList';
 
 const PERIODS: Period[] = ['day', 'week', 'month'];
 const TAB_KEYS = {
@@ -36,27 +32,6 @@ const TAB_KEYS = {
   week: 'home.tabWeekly',
   month: 'home.tabMonthly',
 } as const;
-const EMPTY_KEYS = {
-  day: 'home.emptyTabTitle_day',
-  week: 'home.emptyTabTitle_week',
-  month: 'home.emptyTabTitle_month',
-} as const;
-const KIND_KEYS = {
-  build_up: 'home.kindBuildUp',
-  cut_down: 'home.kindCutDown',
-  fixed: 'home.kindFixed',
-} as const;
-
-interface Section {
-  key: string;
-  kind: Kind;
-  trailing?: string;
-  closed: boolean;
-  /** The first heading has no gap above it; every later one has `space['2xl']`, open or closed. */
-  first: boolean;
-  /** Empty while the group is closed. */
-  data: string[];
-}
 
 /** "My habits": a fixed header with period tabs over the tab's habits under kind headings. */
 export function HomeScreen() {
@@ -64,13 +39,17 @@ export function HomeScreen() {
   const router = useRouter();
   const store = useStoreApi();
   const { colors, size, space, radius } = useTheme();
-  const bottomSpace = useBottomSpace();
   const ids = useAppStore(selectHomeSections);
   const bundles = useAppStore((s) => s.bundles);
   const today = useAppStore((s) => s.today);
   const currency = useAppStore((s) => s.settings.currency);
-  const closedGroups = useAppStore((s) => s.closedGroups);
   const [tab, setTab] = useState<Period>('day');
+  // Tabs seen so far stay mounted (hidden), so going back to one rebuilds nothing.
+  const [visited, setVisited] = useState<Period[]>(['day']);
+  const changeTab = (next: Period) => {
+    setTab(next);
+    setVisited((v) => (v.includes(next) ? v : [...v, next]));
+  };
   const { showNotice, onDeleted, noticeId, snackbar } = useDeletedNotice();
   const [amountFor, setAmountFor] = useState<string | null>(null);
   const host = useMemo<LogHost>(
@@ -103,30 +82,6 @@ export function HomeScreen() {
       })),
     [ids, kinds, met, t],
   );
-  const sections = useMemo<Section[]>(
-    () =>
-      groupHomeTab(ids[tab], kinds, met).map(({ kind, ids: data }, index) => {
-        const closed = closedGroups.includes(groupKey(tab, kind));
-        // Cut-down habits are never met, so their heading has no count; closed, it says how many.
-        const trailing =
-          kind === 'cut_down'
-            ? closed
-              ? t('home.kindCount', { count: data.length })
-              : undefined
-            : t('home.kindDone', { done: data.filter((id) => met[id]).length, total: data.length });
-        // Keyed by tab and kind, so a tab switch never reuses another group's header.
-        return {
-          key: groupKey(tab, kind),
-          kind,
-          trailing,
-          closed,
-          first: index === 0,
-          data: closed ? [] : data,
-        };
-      }),
-    [ids, tab, kinds, met, closedGroups, t],
-  );
-
   const levelUpId = usePendingLevelUpId(allIds);
   const focused = useScreenFocused();
   // At most one level-up sheet per visit to Home; the next waits for the next focus.
@@ -137,7 +92,12 @@ export function HomeScreen() {
     if (focused) setLevelUpShown(false);
   }
   const amountMeasure = amountFor ? bundles[amountFor]?.habit.measure : undefined;
-  const addHabit = () => router.push('/habit/new');
+  // Stable, so the kept tab lists (memoized) do not re-render on a tab switch.
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  });
+  const addHabit = useCallback(() => routerRef.current.push('/habit/new'), []);
   const noHabits = allIds.length === 0;
 
   return (
@@ -168,7 +128,7 @@ export function HomeScreen() {
           <SegmentedTabs<Period>
             tabs={tabs}
             value={tab}
-            onChange={setTab}
+            onChange={changeTab}
             accessibilityLabel={t('home.tabsLabel')}
           />
         )}
@@ -183,43 +143,25 @@ export function HomeScreen() {
               action={<Button label={t('home.addFirst')} onPress={addHabit} />}
             />
           </EmptyPage>
-        ) : sections.length === 0 ? (
-          <EmptyPage>
-            <EmptyState
-              illustration="journal"
-              title={t(EMPTY_KEYS[tab])}
-              body={t('home.emptyTabBody')}
-              action={<Button label={t('home.addHabit')} onPress={addHabit} />}
-            />
-          </EmptyPage>
         ) : (
-          <ScrollFade bleed={space.xl} testID="home-header-fade">
-            <SectionList
-              sections={sections}
-              keyExtractor={(id) => id}
-              renderSectionHeader={({ section }) => (
-                <View
-                  testID={`group-${groupKey(tab, section.kind)}`}
-                  style={{ marginTop: section.first ? 0 : space['2xl'] }}
-                >
-                  <GroupHeader
-                    title={t(KIND_KEYS[section.kind])}
-                    trailing={section.trailing}
-                    closed={section.closed}
-                    onToggle={() => store.getState().toggleGroup(groupKey(tab, section.kind))}
-                  />
-                </View>
-              )}
-              renderItem={({ item }) => <HabitCard habitId={item} host={host} />}
-              ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
-              stickySectionHeadersEnabled={false}
-              contentContainerStyle={{
-                paddingTop: space.xl,
-                paddingBottom: bottomSpace,
-              }}
-              showsVerticalScrollIndicator={false}
-            />
-          </ScrollFade>
+          PERIODS.filter((x) => visited.includes(x)).map((period) => (
+            <View
+              key={period}
+              testID={`home-list-${period}`}
+              style={period === tab ? styles.fill : styles.hidden}
+              importantForAccessibility={period === tab ? 'auto' : 'no-hide-descendants'}
+              accessibilityElementsHidden={period !== tab}
+            >
+              <HomeTabList
+                tab={period}
+                ids={ids[period]}
+                kinds={kinds}
+                met={met}
+                host={host}
+                onAdd={addHabit}
+              />
+            </View>
+          ))
         )}
       </View>
       <AmountSheet
@@ -246,4 +188,5 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  hidden: { flex: 1, display: 'none' },
 });

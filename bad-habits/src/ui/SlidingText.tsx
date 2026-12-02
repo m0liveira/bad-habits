@@ -68,7 +68,9 @@ export function SlidingText(p: {
   const { children, variant, color, style } = p;
   const { fontScale } = useWindowDimensions();
   const { reduced } = useMotion();
-  const [boxWidth, setBoxWidth] = useState<number | null>(null);
+  const [reportedWidth, setBoxWidth] = useState<number | null>(null);
+  // A hidden list can report a width of 0: that is not a measurement, so nothing slides.
+  const boxWidth = reportedWidth === 0 ? null : reportedWidth;
   const [measured, setMeasured] = useState<{ key: string; width: number } | null>(null);
   // A width only counts for the text and font size it was measured with; the key also remounts
   // the measuring copy, so it reports even when the new width equals the old one.

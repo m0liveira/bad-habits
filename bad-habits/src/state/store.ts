@@ -7,6 +7,7 @@ import {
   draftToRevisionFields,
   emptyDraft,
   isValidTime,
+  LONG_TEXT_MAX_LENGTH,
   type HabitDraft,
 } from '@/domain/habitForm';
 import { draftUnitOne } from '@/domain/units';
@@ -202,13 +203,17 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
     });
 
     /** A switched-off reminder may hold a half-typed time; it is stored as the default instead. */
-    const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => ({
-      habitId,
-      enabled: draft.reminder.enabled,
-      time: isValidTime(draft.reminder.time) ? draft.reminder.time : emptyDraft.reminder.time,
-      daysMask: draft.reminder.daysMask,
-      whenWhere: draft.reminder.whenWhere.trim() || null,
-    });
+    const reminderFromDraft = (habitId: string, draft: HabitDraft): Reminder => {
+      const whenWhere = draft.reminder.whenWhere.trim();
+      return {
+        habitId,
+        enabled: draft.reminder.enabled,
+        time: isValidTime(draft.reminder.time) ? draft.reminder.time : emptyDraft.reminder.time,
+        daysMask: draft.reminder.daysMask,
+        // The form refuses an over-long one while the reminder is on; a hidden one is dropped.
+        whenWhere: whenWhere && whenWhere.length <= LONG_TEXT_MAX_LENGTH ? whenWhere : null,
+      };
+    };
 
     const decisionOf = (
       habitId: string,
