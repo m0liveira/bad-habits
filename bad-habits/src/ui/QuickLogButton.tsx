@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
-import { Plus } from 'lucide-react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   interpolateColor,
@@ -21,7 +20,6 @@ import { Text } from './Text';
 import { Touchable } from './Touchable';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-const AnimatedPlus = Animated.createAnimatedComponent(Plus);
 
 /**
  * The log button on a habit: a 44dp rounded square (48dp touch target through `hitSlop`) with "+"
@@ -80,7 +78,7 @@ export function QuickLogButton(p: {
     backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.primarySoft, colors.primary]),
   }));
   const glyphColor = (v: number) => interpolateColor(v, [0, 1], [colors.primary, colors.onPrimary]);
-  const plusProps = useAnimatedProps(() => ({ color: glyphColor(progress.get()) }));
+  const plusProps = useAnimatedProps(() => ({ stroke: glyphColor(progress.get()) }));
   const checkProps = useAnimatedProps(() => ({
     stroke: glyphColor(progress.get()),
     strokeDashoffset: dashOffset.get(),
@@ -223,12 +221,19 @@ export function QuickLogButton(p: {
                 />
               </Svg>
             ) : (
-              <AnimatedPlus
-                testID="icon-plus"
-                size={size.icon}
-                strokeWidth={1.75}
-                animatedProps={plusProps}
-              />
+              <Svg testID="icon-plus" width={size.icon} height={size.icon} viewBox="0 0 24 24">
+                {['M5 12h14', 'M12 5v14'].map((d) => (
+                  <AnimatedPath
+                    key={d}
+                    d={d}
+                    fill="none"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    animatedProps={plusProps}
+                  />
+                ))}
+              </Svg>
             )}
           </Touchable>
         </Animated.View>

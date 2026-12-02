@@ -1,6 +1,6 @@
 import { duration } from '@/theme/tokens';
 
-/** Length of the check path `M20 6 9 17l-5-5` in its 24-unit view box (11 * sqrt(2) + 4 * sqrt(2) ~ 21.2, rounded up). */
+/** Length of the check path `M20 6 9 17l-5-5` in its 24-unit view box: 11√2 + 5√2 ~ 22.6, rounded up. */
 export const CHECK_LENGTH = 23;
 /** The check starts drawing this long after the fill starts. */
 export const CHECK_DELAY_MS = 40;
