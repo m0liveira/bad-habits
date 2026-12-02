@@ -18,6 +18,7 @@ function setup(opts: {
   migrations: { success: boolean; error?: Error };
   fonts?: { loaded: boolean; error: Error | null };
   initThrows?: boolean;
+  onHandOver?: () => void;
 }) {
   const store = createAppStore(createFakeRepository(), clock);
   const realInit = store.getState().init;
@@ -28,7 +29,12 @@ function setup(opts: {
     },
   } as Partial<AppState>);
   return renderWithProviders(
-    <StartupGate store={store} migrations={opts.migrations} fonts={opts.fonts ?? okFonts}>
+    <StartupGate
+      store={store}
+      migrations={opts.migrations}
+      fonts={opts.fonts ?? okFonts}
+      onHandOver={opts.onHandOver}
+    >
       <Text>child</Text>
     </StartupGate>,
     { store },
@@ -42,6 +48,19 @@ describe('StartupGate', () => {
     await setup({ migrations: { success: true } });
     expect(await screen.findByText('child')).toBeTruthy();
     expect(SplashScreen.hideAsync).toHaveBeenCalled();
+  });
+
+  it('tells the splash overlay when it hides the native splash, not before', async () => {
+    const pending = jest.fn();
+    await setup({ migrations: { success: false }, onHandOver: pending });
+    expect(pending).not.toHaveBeenCalled();
+    const ready = jest.fn();
+    await setup({ migrations: { success: true }, onHandOver: ready });
+    await screen.findAllByText('child');
+    expect(ready).toHaveBeenCalledTimes(1);
+    const failed = jest.fn();
+    await setup({ migrations: { success: false, error: new Error('x') }, onHandOver: failed });
+    expect(failed).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the splash while migrations are pending', async () => {

@@ -173,6 +173,7 @@ Library: `react-native-reanimated`. Haptics: `expo-haptics`.
 | Level up | Sheet slides up, new step on the staircase fills | 300ms enter / 200ms exit | `notificationAsync(Success)` |
 | Finish | Fade-in of journey summary, staircase fills step by step (stagger 60ms) | ≤ 900ms total | `notificationAsync(Success)` |
 | Screen transitions | Platform default stack transitions | — | — |
+| Splash (cold start only, `SplashOverlay`) | Starts on the native splash's picture (phone's light/dark, 192dp circle, centred on the window) and holds while the native splash fades above it; then the circle opens (a `bg` ring's radius in the SVG) until the ground runs across the screen, the sprout grows from its foot (scale 1.05 × 1.12, drawn at the grown size so it stays sharp), one blink, and the overlay fades into the app in its own theme. A tap skips; touches pass through while it fades. None after a notification tap or a link. Reduced motion: 500ms hold, then the crossfade | 200ms hold, 600ms open, ≈1.2s to the 300ms fade | none |
 
 - Exits are faster than enters. Animate `transform` and `opacity` only, never layout width or height.
 - **Reduced motion:** with `useReducedMotion()` (Reanimated) or `AccessibilityInfo.isReduceMotionEnabled`, replace all of the above with a 120ms opacity crossfade and jump to the final state. Haptics stay.
