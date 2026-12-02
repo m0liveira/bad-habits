@@ -16,8 +16,11 @@ Android menu names below are from a Pixel. If a path differs on your Android ver
 | `feat/polish-form` | [feat-polish-form.md](feat-polish-form.md) |
 | `feat/polish-today` | [feat-polish-today.md](feat-polish-today.md) |
 | `feat/polish-detail` | [feat-polish-detail.md](feat-polish-detail.md) |
+| `feat/polish-settings` | [feat-polish-settings.md](feat-polish-settings.md) |
 
 A new feature branch adds its own `docs/verification/<branch-name>.md` (slashes become dashes) and a row here; it does not edit another branch's checklist.
+
+Older checklists name seed buttons in the Developer gallery. They are now **Load mockup data (replaces your data)**: **Practice guitar** replaces the habit that just levelled up, **Push-ups** the one that just finished, and **Read** and **Coffee** the past year's.
 
 Other notes: [notes.md](notes.md) (the author's UI notes from the first device run).
 

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { previousData, pickBackup } from '@/backup/backupService';
+import { pickBackup, ProtectedCopyError, ReplacementRunningError } from '@/backup/backupService';
 import type { BackupFile } from '@/backup/backupFile';
+import { dataKind } from '@/backup/mockIds';
 import { todayISO } from '@/lib/clock';
 import { formatISODate } from '@/lib/format';
 import { useAppStore } from '@/state/store';
@@ -10,12 +12,15 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Text } from '@/ui/Text';
+import { DeleteAllRow } from './DeleteAllRow';
 
 interface Pending {
   file: BackupFile;
   habits: number;
   entries: number;
   exportedAt: string;
+  /** The file is the safety copy itself, not a picked one. */
+  restoringPrevious: boolean;
 }
 interface Previous {
   exportedAt: string;
@@ -25,41 +30,83 @@ interface Previous {
 const dateOf = (iso: string) =>
   formatISODate(todayISO(new Date(iso)), { month: 'short', day: 'numeric' });
 
-/** Export, import and restore-previous-data, with a typed confirmation before anything is replaced. */
+/** What to tell the person about an action that failed. */
+export function failureKey(e: unknown) {
+  if (e instanceof ProtectedCopyError) return 'backup.protected';
+  if (e instanceof ReplacementRunningError) return 'backup.running';
+  console.warn('Could not finish the action on your data.', e);
+  return 'backup.failed';
+}
+
+/**
+ * The rows of the Your data card: export, import, restore-previous-data and delete-all-data, with a
+ * typed confirmation before anything is replaced or deleted. The safety copy is read again whenever
+ * the Settings tab is shown, when Restore previous data is pressed and after every replacement.
+ */
 export function BackupSection() {
   const { t } = useTranslation();
   const { space } = useTheme();
+  const pathname = usePathname();
   const exportBackup = useAppStore((s) => s.exportBackup);
   const applyBackup = useAppStore((s) => s.applyBackup);
-  // The safety copy is only written when the phone has habits; the copy must not promise one otherwise.
-  const hasHabits = useAppStore((s) => Object.keys(s.bundles).length > 0);
+  const deleteAllData = useAppStore((s) => s.deleteAllData);
+  const previousData = useAppStore((s) => s.previousData);
+  const kind = useAppStore((s) => dataKind(Object.keys(s.bundles)));
+  const replacements = useAppStore((s) => s.replacements);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [previous, setPrevious] = useState<Previous | null>(null);
   const [message, setMessage] = useState('');
+  // Set at once, where `busy` waits for a render: a second press in between must not run.
+  const running = useRef(false);
+  const lastRead = useRef(0);
 
+  /** Reads the safety copy; of reads that overlap, only the latest is kept. */
+  const readPrevious = useCallback(async () => {
+    const read = ++lastRead.current;
+    const found = await previousData();
+    if (read === lastRead.current) setPrevious(found);
+    return found;
+  }, [previousData]);
+
+  // Adjusted while rendering: what the message says may be untrue by the next visit.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (pathname !== seenPath) {
+    setSeenPath(pathname);
+    if (pathname === '/settings') setMessage('');
+  }
+
+  // Tab screens stay mounted, and another screen may have replaced the data meanwhile, or may end
+  // a replacement only after this one is shown again.
   useEffect(() => {
-    let alive = true;
-    void previousData().then((p) => {
-      if (alive) setPrevious(p);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (pathname === '/settings') void readPrevious();
+  }, [pathname, replacements, readPrevious]);
 
-  /** Runs one export or import at a time; the buttons are off until it ends. */
+  /** Runs one action at a time; the buttons are off until it ends. */
   const guarded = async (action: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
     setMessage('');
     setBusy(true);
     try {
       await action();
-    } catch {
-      setMessage(t('backup.failed'));
+    } catch (e) {
+      setMessage(t(failureKey(e)));
     } finally {
+      running.current = false;
       setBusy(false);
     }
   };
+
+  /** Runs a replacement and reads the copy again even when it fails: it may be another one by then. */
+  const replace = (
+    action: () => Promise<{ savedPrevious: boolean }>,
+    done: { saved: string; notSaved: string },
+  ) =>
+    guarded(async () => {
+      const { savedPrevious } = await action().finally(readPrevious);
+      setMessage(savedPrevious ? done.saved : done.notSaved);
+    });
 
   const onImport = () =>
     guarded(async () => {
@@ -69,31 +116,48 @@ export function BackupSection() {
         setMessage(t(`backup.${result.reason}`));
         return;
       }
-      setPending({ file: result.file, ...result.summary });
+      setPending({ file: result.file, ...result.summary, restoringPrevious: false });
     });
 
-  const onRestorePrevious = () => {
-    if (!previous) return;
-    const { habits, logs } = previous.file.data;
-    setPending({
-      file: previous.file,
-      habits: habits.length,
-      entries: logs.length,
-      exportedAt: previous.exportedAt,
+  const onRestorePrevious = () =>
+    guarded(async () => {
+      const found = await readPrevious();
+      if (!found) {
+        setMessage(t('backup.previousGone'));
+        return;
+      }
+      const { habits, logs } = found.file.data;
+      setPending({
+        file: found.file,
+        habits: habits.length,
+        entries: logs.length,
+        exportedAt: found.exportedAt,
+        restoringPrevious: true,
+      });
     });
-  };
 
   const onConfirm = () => {
     const target = pending;
     setPending(null);
     if (!target) return;
-    void guarded(async () => {
-      const { savedPrevious } = await applyBackup(target.file);
-      setPrevious(await previousData());
-      setMessage(t(savedPrevious ? 'backup.restored' : 'backup.restoredEmpty'));
-    });
+    void replace(
+      () =>
+        target.restoringPrevious
+          ? applyBackup(target.file, { restoringPrevious: true })
+          : applyBackup(target.file),
+      { saved: t('backup.restored'), notSaved: t('backup.restoredEmpty') },
+    );
   };
 
+  const onDeleteAll = () =>
+    void replace(deleteAllData, {
+      saved: t('backup.deleted'),
+      notSaved: t('backup.deletedNoCopy'),
+    });
+
+  // As in `applyBackup`: an empty phone and mockup data save no copy, nor does restoring the copy
+  // over mockup and own habits together. The text must not promise one then.
+  const savesCopy = kind === 'real' || (kind === 'mixed' && !pending?.restoringPrevious);
   const summary = pending
     ? t('backup.summary', {
         habits: t('backup.habits', { count: pending.habits }),
@@ -104,14 +168,9 @@ export function BackupSection() {
 
   return (
     <View style={{ gap: space.md }}>
-      <View>
-        <Text variant="label" accessibilityRole="header">
-          {t('backup.title')}
-        </Text>
-        <Text variant="caption" color="inkMuted">
-          {t('backup.caption')}
-        </Text>
-      </View>
+      <Text variant="caption" color="inkMuted">
+        {t('backup.caption')}
+      </Text>
       <Button
         label={t('backup.export')}
         tone="secondary"
@@ -130,20 +189,22 @@ export function BackupSection() {
             label={t('backup.restorePrevious')}
             tone="secondary"
             disabled={busy}
-            onPress={onRestorePrevious}
+            onPress={() => void onRestorePrevious()}
           />
           <Text variant="caption" color="inkMuted">
             {t('backup.restorePreviousCaption', { date: dateOf(previous.exportedAt) })}
           </Text>
         </View>
       ) : null}
+      {/* Never two confirmations at once: an open Replace dialog counts as busy. */}
+      <DeleteAllRow busy={busy || pending !== null} onConfirm={onDeleteAll} />
       <View accessibilityLiveRegion="polite">
         {message ? <Text variant="caption">{message}</Text> : null}
       </View>
       <ConfirmDialog
         open={pending !== null}
         title={t('backup.confirmTitle')}
-        body={t(hasHabits ? 'backup.confirmBody' : 'backup.confirmBodyEmpty', { summary })}
+        body={t(savesCopy ? 'backup.confirmBody' : 'backup.confirmBodyEmpty', { summary })}
         cancelLabel={t('backup.cancel')}
         confirmLabel={t('backup.confirmAction')}
         destructive

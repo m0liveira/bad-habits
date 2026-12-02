@@ -1,5 +1,5 @@
 import type { ComponentRef, RefObject } from 'react';
-import type { View } from 'react-native';
+import { PixelRatio, Platform, type View } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { t } from 'i18next';
 import { captureRef } from 'react-native-view-shot';
@@ -18,10 +18,12 @@ export async function shareCardImage(
     share: Sharing.shareAsync,
   },
 ): Promise<void> {
+  // view-shot takes the size in pixels on Android and in points on iOS.
+  const unit = Platform.OS === 'ios' ? PixelRatio.get() : 1;
   const uri = await deps.capture(ref, {
     format: 'png',
-    width: SHARE_IMAGE.width,
-    height: SHARE_IMAGE.height,
+    width: SHARE_IMAGE.width / unit,
+    height: SHARE_IMAGE.height / unit,
     result: 'tmpfile',
   });
   await deps.share(uri, { mimeType: 'image/png', dialogTitle: t('recap.share') });

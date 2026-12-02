@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { Recap, RecapTopHabit } from '@/domain/recap';
-import { formatAmount, formatAmountUnit, formatISODate, unitName } from '@/lib/format';
+import { formatAmount, formatAmountUnit, formatISODate, groupNumber, unitName } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { recapColors } from '@/theme/tokens';
 
@@ -38,7 +38,7 @@ const shortDate = (iso: string): string => formatISODate(iso, { month: 'short', 
 /** A grouped count with its unit ("2,140 pages"); other measures use the app formatter. */
 function totalText(top: RecapTopHabit, currency: AppSettings['currency'], t: TFunction): string {
   if (top.measure !== 'count') return formatAmountUnit(top.total, top.measure, currency, null, t);
-  const amount = top.total.toLocaleString('en');
+  const amount = groupNumber(top.total);
   const unit = unitName(top.total, top.unit, top.unitOne);
   return unit ? t('common.amountWithUnit', { amount, unit }) : amount;
 }
@@ -145,7 +145,13 @@ export function recapCards(r: Recap, t: TFunction, currency: AppSettings['curren
       kind: 'growth',
       overline: t('recap.growthOverline'),
       bigValue: g.levels,
-      line: t('recap.growth', { count: g.levels, name: g.name, from: fmt(g.from), to: fmt(g.to) }),
+      line: t('recap.growth', {
+        count: g.levels,
+        name: g.name,
+        from: fmt(g.from),
+        to: fmt(g.to),
+        context: g.period,
+      }),
       ladder: { from: g.from, to: g.to, levels: g.levels },
     });
   }

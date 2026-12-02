@@ -1,23 +1,46 @@
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
+import { usePathname } from 'expo-router';
 import { act } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { StoreApi } from 'zustand';
 import type { Repository } from '@/data/repository';
 import { addDays } from '@/domain/engine/periods';
+import { autoShownKey } from '@/state/recapShown';
 import { createAppStore, type AppState } from '@/state/store';
 import { createFakeRepository } from '../../../../test/fakeRepository';
 import { makeHabit, makeLog, makeRevision } from '../../../../test/factories';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
-import { autoOpenYear, autoShownKey, isShareLink } from '../autoOpen';
+import { autoOpenYear, isShareLink } from '../autoOpen';
+import { RecapStory } from '../RecapStory';
 import { useRecapAutoOpen } from '../useRecapAutoOpen';
 
 const mockPush = jest.fn();
 let mockPathname = '/';
 jest.mock('expo-router', () => ({
   router: { push: (url: string) => mockPush(url) },
-  usePathname: () => mockPathname,
+  usePathname: () =>
+    jest.requireActual<typeof import('react')>('react').useSyncExternalStore(
+      (notify: () => void) => {
+        mockPathListeners.add(notify);
+        return () => mockPathListeners.delete(notify);
+      },
+      () => mockPathname,
+    ),
 }));
+const mockPathListeners = new Set<() => void>();
+
+const mockBuildRecap = jest.fn();
+jest.mock('@/domain/recap', () => {
+  const actual = jest.requireActual<typeof import('@/domain/recap')>('@/domain/recap');
+  return {
+    ...actual,
+    buildRecap: (...args: Parameters<typeof actual.buildRecap>) => {
+      mockBuildRecap();
+      return actual.buildRecap(...args);
+    },
+  };
+});
 
 let now = new Date(2026, 11, 28, 9, 0, 0);
 const clock = { now: () => now };
@@ -198,5 +221,186 @@ describe('useRecapAutoOpen', () => {
     await mount(store, repo);
     expect(mockPush).not.toHaveBeenCalled();
     expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+  });
+
+  describe('when the person comes back to a tab', () => {
+    /** The route changes and the deferred push, if any, runs. */
+    async function goTo(path: string) {
+      await act(async () => {
+        mockPathname = path;
+        mockPathListeners.forEach((notify) => notify());
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0);
+      });
+    }
+
+    const byNotification = () =>
+      jest
+        .mocked(Notifications.getLastNotificationResponse)
+        .mockReturnValueOnce({} as Notifications.NotificationResponse);
+
+    it('opens when the person returns to a tab that day', async () => {
+      now = new Date(2026, 11, 25, 23, 0, 0);
+      const { repo, store } = setup();
+      await mount(store, repo);
+      await goTo('/habit/x');
+      await rollOverToDec26(store);
+      await goTo('/habit/x/edit');
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+
+      await goTo('/');
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith('/recap/2026');
+      expect(repo.getSetting(autoShownKey(2026))).toBe(true);
+    });
+
+    it('switching tabs never opens it twice', async () => {
+      byNotification();
+      const { repo, store } = setup();
+      await mount(store, repo);
+      for (const path of ['/completed', '/settings', '/', '/completed']) await goTo(path);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('launch by a notification opens nothing until the person comes back to a tab', async () => {
+      byNotification();
+      const { repo, store } = setup();
+      await mount(store, repo);
+      // The tap's own screen is pushed over Today.
+      await goTo('/habit/x');
+      expect(mockPush).not.toHaveBeenCalled();
+      await goTo('/');
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['over Today', '/'],
+      ['as the first route', '/share'],
+    ])(
+      'launch by a share link %s opens nothing until the person comes back to a tab',
+      async (_name, first) => {
+        initialURL = 'badhabits://share?h=eyJ2IjoxfQ';
+        mockPathname = first;
+        const { repo, store } = setup();
+        await mount(store, repo);
+        await goTo('/share');
+        expect(mockPush).not.toHaveBeenCalled();
+        await goTo('/');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('a tab passed through while the launch route settles does not count', async () => {
+      initialURL = 'badhabits://share?h=eyJ2IjoxfQ';
+      mockPathname = '';
+      const { repo, store } = setup();
+      await mount(store, repo);
+      for (const path of ['/', '/share']) {
+        await act(async () => {
+          mockPathname = path;
+          mockPathListeners.forEach((notify) => notify());
+        });
+      }
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+    });
+
+    it('a year without a review opens nothing', async () => {
+      byNotification();
+      const { repo, store } = setup(13);
+      await mount(store, repo);
+      await goTo('/habit/x');
+      await goTo('/');
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(repo.getSetting(autoShownKey(2026))).toBeUndefined();
+    });
+
+    it("closing the review doesn't reopen it", async () => {
+      byNotification();
+      const { repo, store } = setup();
+      await mount(store, repo);
+      await goTo('/habit/x');
+      await goTo('/');
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      await goTo('/recap/2026');
+      await goTo('/');
+      await goTo('/settings');
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    /** The app: the check, and the story while its route is open, by hand or by itself. */
+    function App(p: { store: StoreApi<AppState>; repo: Repository }) {
+      const year = /^\/recap\/(\d{4})$/.exec(usePathname())?.[1];
+      return createElement(
+        Fragment,
+        null,
+        createElement(Probe, p),
+        year ? createElement(RecapStory, { year: Number(year), onClose: () => undefined }) : null,
+      );
+    }
+
+    it("closing a review opened by hand doesn't open it again", async () => {
+      // Nothing to review at launch; then a backup is restored on Settings.
+      const { repo, store } = setup(0);
+      mockPathname = '/settings';
+      await renderWithProviders(createElement(App, { store, repo }), { store });
+      await goTo('/settings');
+      for (let i = 0; i < 40; i++) repo.addLog(makeLog(addDays('2026-01-05', i), 30));
+      await act(async () => store.getState().init());
+
+      await goTo('/recap/2026');
+      expect(repo.getSetting(autoShownKey(2026))).toBe(true);
+      await goTo('/settings');
+      await goTo('/');
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('a review opened by hand before the first check is not opened at the next launch', async () => {
+      const { repo, store } = setup();
+      const story = await renderWithProviders(
+        createElement(RecapStory, { year: 2026, onClose: () => undefined }),
+        { store },
+      );
+      await act(async () => undefined);
+      await story.unmount();
+      await mount(store, repo);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('a push that goes nowhere is not tried again', async () => {
+      // The launch push is lost: the path never changes.
+      const { repo, store } = setup();
+      await mount(store, repo);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      await goTo('/habit/x');
+      await goTo('/');
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('builds the recap only when a review could open', async () => {
+      byNotification();
+      const { repo, store } = setup();
+      await mount(store, repo);
+      mockBuildRecap.mockClear();
+      await goTo('/habit/x');
+      expect(mockBuildRecap).not.toHaveBeenCalled();
+      await goTo('/');
+      expect(mockBuildRecap).toHaveBeenCalledTimes(1);
+      // Already shown.
+      await goTo('/settings');
+      expect(mockBuildRecap).toHaveBeenCalledTimes(1);
+
+      // Out of season.
+      now = new Date(2026, 5, 15, 9, 0, 0);
+      const june = setup();
+      await mount(june.store, june.repo);
+      await goTo('/completed');
+      expect(mockBuildRecap).toHaveBeenCalledTimes(1);
+    });
   });
 });

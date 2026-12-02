@@ -23,13 +23,14 @@ import type {
   Revision,
   Weekday,
 } from '@/domain/types';
-import { applyBackup, exportBackup } from '@/backup/backupService';
-import type { BackupFile } from '@/backup/backupFile';
+import { applyBackup, exportBackup, previousData } from '@/backup/backupService';
+import { emptyBackup, type BackupFile } from '@/backup/backupFile';
 import type { HabitBundle, Repository } from '@/data/repository';
 import { todayISO, type Clock } from '@/lib/clock';
 import { uuid } from '@/lib/uuid';
 import { CLOSED_GROUPS_KEY, groupKey, yearGroupKey } from './homeGroups';
 import { ackKey, type Acknowledgement } from './acknowledgements';
+import { autoShownKey } from './recapShown';
 import { selectHabitState } from './selectors';
 
 export interface AppSettings {
@@ -53,8 +54,10 @@ export interface AppState {
   settings: AppSettings;
   /** What has already been shown per habit, keyed by habit id. */
   acks: Record<string, Acknowledgement>;
-  /** Home groups the person closed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
+  /** Groups the person closed, on Home and in Completed (`groupKey`s and `yearGroupKey`s). Device-local: never part of the settings or a backup. */
   closedGroups: readonly string[];
+  /** How often `applyBackup` has replaced the data in this run: text typed before it is out of date. */
+  replacements: number;
   /** Closes a group (a Home `groupKey` or a shelf `yearGroupKey`), or opens it when it is closed. */
   toggleGroup(key: string): void;
   init(): void;
@@ -84,13 +87,23 @@ export interface AppState {
   restartHabit(habitId: string, draft: HabitDraft): void;
   setSetting<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void;
   acknowledge(habitId: string, ack: Acknowledgement): void;
+  /** The review of `year` was shown in its season: it no longer opens by itself. */
+  markRecapShown(year: number): void;
   /** Opens the share sheet with a backup of everything. */
   exportBackup(): Promise<void>;
   /**
    * Replaces all data with the backup (safety copy first), then reloads everything. `savedPrevious`
-   * is false when the phone had no habits, so no safety copy was written.
+   * is false when no safety copy was written: the phone had no habits or only mockup ones, or the
+   * copy itself was restored over mixed data.
    */
-  applyBackup(file: BackupFile): Promise<{ savedPrevious: boolean }>;
+  applyBackup(
+    file: BackupFile,
+    opts?: { restoringPrevious?: boolean },
+  ): Promise<{ savedPrevious: boolean }>;
+  /** The safety copy behind Restore previous data, or null when there is none to restore. */
+  previousData(): Promise<{ exportedAt: string; file: BackupFile } | null>;
+  /** Deletes habits and history and resets the settings, through `applyBackup`. */
+  deleteAllData(): Promise<{ savedPrevious: boolean }>;
 }
 
 const SETTING_KEYS = Object.keys(defaultSettings) as (keyof AppSettings)[];
@@ -247,6 +260,7 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
       settings: defaultSettings,
       acks: {},
       closedGroups: [],
+      replacements: 0,
 
       toggleGroup(key) {
         const closed = get().closedGroups;
@@ -561,13 +575,23 @@ export function createAppStore(repo: Repository, clock: Clock): StoreApi<AppStat
         set((s) => ({ acks: { ...s.acks, [habitId]: ack } }));
       },
 
+      markRecapShown(year) {
+        repo.setSetting(autoShownKey(year), true);
+      },
+
       exportBackup: () => exportBackup(repo, clock.now()),
 
-      async applyBackup(file) {
-        const result = await applyBackup(repo, file, clock.now());
+      previousData: () => previousData(repo),
+
+      async applyBackup(file, opts) {
+        const result = await applyBackup(repo, file, clock.now(), opts);
         get().init();
+        // After the reload, so a field that starts over reads the new settings.
+        set((s) => ({ replacements: s.replacements + 1 }));
         return result;
       },
+
+      deleteAllData: () => get().applyBackup(emptyBackup(clock.now())),
     };
   });
 }

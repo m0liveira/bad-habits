@@ -6,6 +6,7 @@ import {
   formatAmount,
   formatAmountUnit,
   formatISODate,
+  groupNumber,
   parseAmountInput,
   singularOf,
   unitName,
@@ -21,6 +22,15 @@ describe('unitName', () => {
     expect(unitName(1, 'glasses', ' glass ')).toBe('glass');
     expect(unitName(2, 'pages', 'page')).toBe('pages');
     expect(unitName(1, '  ', 'page')).toBeUndefined();
+  });
+});
+
+describe('groupNumber', () => {
+  it('groups thousands with commas', () => {
+    expect(groupNumber(0)).toBe('0');
+    expect(groupNumber(999)).toBe('999');
+    expect(groupNumber(1234)).toBe('1,234');
+    expect(groupNumber(1234567)).toBe('1,234,567');
   });
 });
 

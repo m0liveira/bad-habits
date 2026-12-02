@@ -309,9 +309,14 @@ export const en = {
     journey_other: '{{start}} → {{final}} · {{from}} – {{to}} · {{count}} days',
     restart: 'Restart',
     restore: 'Restore',
+    restartNamed: 'Restart {{name}}',
+    restoreNamed: 'Restore {{name}}',
   },
   settings: {
     title: 'Settings',
+    preferences: 'Preferences',
+    reminders: 'Reminders',
+    yourData: 'Your data',
     currency: 'Currency',
     currencies: { EUR: '€ EUR', USD: '$ USD', GBP: '£ GBP', BRL: 'R$ BRL' },
     weekStart: 'Week starts on',
@@ -330,7 +335,6 @@ export const en = {
   },
   backup: {
     shareTitle: 'Save or send your backup',
-    title: 'Backup',
     caption: 'All habits, history and settings',
     export: 'Export backup',
     import: 'Import backup',
@@ -343,7 +347,7 @@ export const en = {
     summary: '{{habits}}, {{entries}}, exported {{date}}',
     confirmTitle: 'Replace everything with this backup?',
     confirmBody:
-      '{{summary}}. This replaces all the habits, history and settings on this phone. Your current data is saved first, so you can restore it from Settings.',
+      '{{summary}}. This replaces all the habits, history and settings on this phone. Your current data is saved first, so you can restore it from Settings. It replaces any earlier copy.',
     confirmBodyEmpty:
       '{{summary}}. This replaces all the habits, history and settings on this phone.',
     typedLabel: 'Type "replace" to confirm',
@@ -357,6 +361,21 @@ export const en = {
     restored: 'Backup restored. Your previous data is saved on this phone.',
     restoredEmpty: 'Backup restored.',
     failed: 'Something went wrong and nothing was changed. Try again.',
+    running: 'Another change is still running. Try again in a moment.',
+    protected:
+      'Your data is in Restore previous data, and mockup habits are still here. Restore it, or delete the mockup habits, then try again. Nothing was changed.',
+    previousGone: "The saved copy can't be read right now. Nothing was changed.",
+    deleteAll: 'Delete all data',
+    deleteTitle: 'Delete all data?',
+    deleteBody:
+      'This deletes all habits and history, and resets settings. A copy is saved on this phone first, so you can bring it back with Restore previous data. It replaces any earlier copy.',
+    deleteBodyNoCopy:
+      'This deletes all habits and history, and resets settings. This is mockup data, so no copy is saved.',
+    deleteTypedLabel: 'Type "delete" to confirm',
+    deleteTypedWord: 'delete',
+    deleteAction: 'Delete',
+    deleted: 'Everything was deleted. A copy is saved on this phone.',
+    deletedNoCopy: 'Everything was deleted.',
   },
   share: {
     card: 'Share this habit',
@@ -436,6 +455,7 @@ export const en = {
   recap: {
     settingsTitle: 'Year in review',
     settingsYear: 'Your {{year}}',
+    earlierYears: 'Earlier years',
     introOverline: 'Your year',
     introOverlineSince: 'Since {{date}}',
     intro: 'Your {{year}} in habits',
@@ -467,8 +487,12 @@ export const en = {
     limit_one: 'day within your limit: {{names}}.',
     limit_other: 'days within your limit: {{names}}.',
     growthOverline: 'How far it grew',
-    growth_one: 'level up on {{name}}, from {{from}} to {{to}}.',
-    growth_other: 'level ups on {{name}}, from {{from}} to {{to}}.',
+    growth_day_one: 'level up on {{name}}, from {{from}} to {{to}} a day.',
+    growth_day_other: 'level ups on {{name}}, from {{from}} to {{to}} a day.',
+    growth_week_one: 'level up on {{name}}, from {{from}} to {{to}} a week.',
+    growth_week_other: 'level ups on {{name}}, from {{from}} to {{to}} a week.',
+    growth_month_one: 'level up on {{name}}, from {{from}} to {{to}} a month.',
+    growth_month_other: 'level ups on {{name}}, from {{from}} to {{to}} a month.',
     monthOverline: 'Your best month',
     month_one: 'day in {{month}}, your strongest month.',
     month_other: 'days in {{month}}, your strongest month.',

@@ -88,6 +88,16 @@ export function snapshot(repo: Repository, exportedAt: Date): BackupFile {
   };
 }
 
+/** A backup with nothing in it: restoring it deletes everything and resets the settings. */
+export function emptyBackup(now: Date): BackupFile {
+  return {
+    app: 'bad-habits',
+    format: BACKUP_FORMAT,
+    exportedAt: now.toISOString(),
+    data: { habits: [], revisions: [], reminders: [], logs: [], decisions: [], settings: {} },
+  };
+}
+
 /** `bad-habits-backup-YYYY-MM-DD.json`, on the phone's local calendar. */
 export function backupFileName(date: Date): string {
   return `bad-habits-backup-${todayISO(date)}.json`;

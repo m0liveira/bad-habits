@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { StoreApi } from 'zustand';
 import { selectHabitState, selectHomeSections } from '@/state/selectors';
@@ -64,6 +64,17 @@ function storeWith(opts: { completed?: boolean; archived?: boolean }): StoreApi<
 
 describe('CompletedScreen', () => {
   beforeEach(() => mockPush.mockClear());
+
+  it('shows the empty page when all data is deleted while it is mounted', async () => {
+    const store = storeWith({ completed: true, archived: true });
+    await renderWithProviders(<CompletedScreen />, { store });
+    expect(screen.getByText('Read')).toBeTruthy();
+    await act(async () => {
+      await store.getState().deleteAllData();
+    });
+    expect(screen.queryByText('Read')).toBeNull();
+    expect(screen.getByText('Finished habits will rest here.')).toBeTruthy();
+  });
 
   it('shows a finished habit with its journey and why', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ completed: true }) });
@@ -141,12 +152,12 @@ describe('CompletedScreen', () => {
       'Read, 6 → 30 min · Nov 5 – Jan 27 · 84 days, To be someone who reads',
     );
     // VoiceOver hides the children of an accessible element: the button must not be one of them.
-    expect(within(card).queryByRole('button', { name: 'Restart' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Restart Read' })).toBeNull();
     await fireEvent.press(card);
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenLastCalledWith('/habit/read');
     mockPush.mockClear();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restart' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restart Read' }));
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/habit/new',
@@ -154,17 +165,28 @@ describe('CompletedScreen', () => {
     });
   });
 
+  it('Restart and Restore say which habit', async () => {
+    await renderWithProviders(<CompletedScreen />, {
+      store: storeWith({ completed: true, archived: true }),
+    });
+    expect(screen.getByRole('button', { name: 'Restart Read' })).toBeTruthy();
+    expect(screen.getByText('Restart')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
+    expect(screen.getByRole('button', { name: 'Restore Gym' })).toBeTruthy();
+    expect(screen.getByText('Restore')).toBeTruthy();
+  });
+
   it('the whole archived card opens the habit and Restore is a separate button', async () => {
     await renderWithProviders(<CompletedScreen />, { store: storeWith({ archived: true }) });
     await fireEvent.press(screen.getByRole('tab', { name: /^Archived/ }));
     const card = screen.getByTestId('completed-card-gym');
     expect(card).toHaveAccessibleName('Gym');
-    expect(within(card).queryByRole('button', { name: 'Restore' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Restore Gym' })).toBeNull();
     await fireEvent.press(card);
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenLastCalledWith('/habit/gym');
     mockPush.mockClear();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore Gym' }));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.queryByTestId('completed-card-gym')).toBeNull();
   });

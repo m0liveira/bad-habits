@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -15,6 +15,7 @@ import { formatAmount } from '@/lib/format';
 import type { AppSettings } from '@/state/store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { recapColors } from '@/theme/tokens';
+import { CrispSvg } from '@/ui/CrispSvg';
 import { HabitIcon } from '@/ui/HabitIcon';
 import { useMotion } from '@/ui/motion';
 import { Text } from '@/ui/Text';
@@ -48,7 +49,14 @@ function useCountUp(target: number | null, animate: boolean): number | null {
 }
 
 /** A soft translucent circle that drifts back and forth behind the card. */
-function Shape(p: { size: number; top: number; left: number; drift: number; animate: boolean }) {
+function Shape(p: {
+  size: number;
+  top: number;
+  left: number;
+  drift: number;
+  scale: number;
+  animate: boolean;
+}) {
   const t = useSharedValue(0);
   useEffect(() => {
     if (p.animate) {
@@ -72,9 +80,13 @@ function Shape(p: { size: number; top: number; left: number; drift: number; anim
       pointerEvents="none"
       style={[{ position: 'absolute', top: p.top, left: p.left }, style]}
     >
-      <Svg width={p.size} height={p.size}>
-        <Circle cx={r} cy={r} r={r} fill={recapColors.shape} opacity={SHAPE_OPACITY} />
-      </Svg>
+      <CrispSvg size={p.size} scale={p.scale}>
+        {(drawn) => (
+          <Svg width={drawn} height={drawn} viewBox={`0 0 ${p.size} ${p.size}`}>
+            <Circle cx={r} cy={r} r={r} fill={recapColors.shape} opacity={SHAPE_OPACITY} />
+          </Svg>
+        )}
+      </CrispSvg>
     </Animated.View>
   );
 }
@@ -116,14 +128,21 @@ function Steps(p: { levels: number; animate: boolean }) {
  * The whole card reads as one sentence (`card.a11y`). With reduced motion it shows its final state.
  *
  * `variant="share"` is the still image for sharing: the final state at once, laid out in the
- * given `frame` instead of the window, with `footer` along the bottom.
+ * given `frame` instead of the window, with `footer` below the content. Its text ignores the
+ * phone's font size, so the image is the same on every phone.
  */
 export function RecapCardView(p: {
   card: RecapCard;
   currency: AppSettings['currency'];
   variant?: 'story' | 'share';
-  frame?: { width: number; height: number };
+  /** `scale` is how much larger or smaller the frame is drawn. */
+  frame?: { width: number; height: number; scale: number };
   footer?: string;
+  /**
+   * Space kept clear above and below for controls drawn over the card. The content then sits
+   * between them, centred when it fits and scrolling when it does not.
+   */
+  reserve?: { top: number; bottom: number };
 }) {
   const { card } = p;
   const motion = useMotion();
@@ -132,8 +151,60 @@ export function RecapCardView(p: {
   const { space, size } = useTheme();
   const screenSize = useWindowDimensions();
   const { width, height } = p.frame ?? screenSize;
+  const scale = p.frame?.scale ?? 1;
   const value = useCountUp(card.bigValue, animate);
   const big = value === null ? card.big : formatAmount(value, 'count', p.currency);
+  const body = (
+    <>
+      {card.icon ? (
+        <HabitIcon icon={card.icon} size="lg" tile={false} tint={recapColors.ink} scale={scale} />
+      ) : null}
+      <Text variant="overline" allowFontScaling={!share} style={ink}>
+        {card.overline}
+      </Text>
+      {big !== null ? (
+        <Text
+          variant="display"
+          numeric
+          allowFontScaling={!share}
+          style={[ink, { fontSize: size.recapNumber, lineHeight: size.recapNumberLine }]}
+        >
+          {big}
+        </Text>
+      ) : null}
+      {card.ladder ? <Steps levels={card.ladder.levels} animate={animate} /> : null}
+      <Text variant="title" allowFontScaling={!share} style={ink}>
+        {card.line}
+      </Text>
+      {card.compare ? (
+        <View style={{ gap: space.sm, marginTop: space.md }}>
+          {card.compare.map((row) => (
+            <View
+              key={row.label}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingVertical: space.sm,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderColor: recapColors.shape,
+              }}
+            >
+              <Text variant="body" allowFontScaling={!share} style={[ink, { flex: 1 }]}>
+                {row.label}
+              </Text>
+              <Text variant="body" numeric allowFontScaling={!share} style={ink}>
+                {row.last}
+              </Text>
+              <Text variant="heading" numeric allowFontScaling={!share} style={ink}>
+                {row.now}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: card.color, overflow: 'hidden' }]}>
       <Shape
@@ -141,6 +212,7 @@ export function RecapCardView(p: {
         top={-width * 0.2}
         left={width * 0.45}
         drift={space['3xl']}
+        scale={scale}
         animate={animate}
       />
       <Shape
@@ -148,6 +220,7 @@ export function RecapCardView(p: {
         top={height * 0.6}
         left={-width * 0.25}
         drift={-space['2xl']}
+        scale={scale}
         animate={animate}
       />
       <Animated.View
@@ -160,64 +233,42 @@ export function RecapCardView(p: {
         }
         accessible
         accessibilityLabel={card.a11y}
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          paddingHorizontal: space['2xl'],
-          gap: space.lg,
-        }}
+        style={
+          p.reserve
+            ? { flex: 1, paddingTop: p.reserve.top, paddingBottom: p.reserve.bottom }
+            : [
+                { justifyContent: 'center', paddingHorizontal: space['2xl'], gap: space.lg },
+                // The share text keeps its height, so it can't spill over the footer below it.
+                share ? { flexGrow: 1, flexShrink: 0 } : { flex: 1 },
+              ]
+        }
       >
-        {card.icon ? (
-          <HabitIcon icon={card.icon} size="lg" tile={false} tint={recapColors.ink} />
-        ) : null}
-        <Text variant="overline" style={ink}>
-          {card.overline}
-        </Text>
-        {big !== null ? (
-          <Text
-            variant="display"
-            numeric
-            style={[ink, { fontSize: size.recapNumber, lineHeight: size.recapNumberLine }]}
+        {p.reserve ? (
+          <ScrollView
+            testID="recap-last-scroll"
+            // The card's own label already reads the text; this keeps it from being read twice.
+            importantForAccessibility="no-hide-descendants"
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'center',
+              paddingHorizontal: space['2xl'],
+              gap: space.lg,
+            }}
           >
-            {big}
-          </Text>
-        ) : null}
-        {card.ladder ? <Steps levels={card.ladder.levels} animate={animate} /> : null}
-        <Text variant="title" style={ink}>
-          {card.line}
-        </Text>
-        {card.compare ? (
-          <View style={{ gap: space.sm, marginTop: space.md }}>
-            {card.compare.map((row) => (
-              <View
-                key={row.label}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.md,
-                  paddingVertical: space.sm,
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderColor: recapColors.shape,
-                }}
-              >
-                <Text variant="body" style={[ink, { flex: 1 }]}>
-                  {row.label}
-                </Text>
-                <Text variant="body" numeric style={ink}>
-                  {row.last}
-                </Text>
-                <Text variant="heading" numeric style={ink}>
-                  {row.now}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
+            {body}
+          </ScrollView>
+        ) : (
+          body
+        )}
       </Animated.View>
       {p.footer ? (
         <Text
           variant="overline"
-          style={[ink, { position: 'absolute', bottom: space['2xl'], left: space['2xl'] }]}
+          allowFontScaling={!share}
+          style={[
+            ink,
+            { paddingTop: space.lg, paddingBottom: space['2xl'], paddingHorizontal: space['2xl'] },
+          ]}
         >
           {p.footer}
         </Text>

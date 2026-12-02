@@ -225,6 +225,13 @@ describe('planNotifications', () => {
     expect(evenings(plan([phone], { now: at(20) }))).toEqual([]);
   });
 
+  it('an empty phone plans nothing', () => {
+    for (const now of [at(9), at(21, 30), at(23)]) {
+      expect(plan([], { now })).toEqual([]);
+      expect(dueEveningId(inputs([], { now }))).toBeNull();
+    }
+  });
+
   it("names tonight's check as due once its time has passed, while a habit is left", () => {
     const due = (bundles: HabitBundle[], opts: Opts) => dueEveningId(inputs(bundles, opts));
     const met = read([makeLog(today, 30, 'read')]);

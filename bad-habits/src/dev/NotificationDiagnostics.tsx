@@ -56,6 +56,24 @@ export function NotificationDiagnostics() {
     setBusy(false);
   };
 
+  // An empty plan goes through the app's own queue, so it can't overlap a sync that is running.
+  const deleteAll = async () => {
+    setBusy(true);
+    const line = await step('Delete all scheduled', async () => {
+      // Only for the list: a phone that can't be read is still cleared.
+      const before = await Notifications.getAllScheduledNotificationsAsync().catch(() => null);
+      await syncNotifications([]);
+      const left = await Notifications.getAllScheduledNotificationsAsync();
+      return [
+        `${before?.length ?? 'unknown number'} found, ${left.length} left`,
+        ...(before ?? []).map((n) => `• ${n.identifier}: ${n.content.title ?? 'no title'}`),
+        'Your habits’ reminders come back when you leave the app and come back.',
+      ].join('\n');
+    });
+    setLines([line]);
+    setBusy(false);
+  };
+
   const run = async () => {
     setBusy(true);
     const out: string[] = [];
@@ -88,6 +106,14 @@ export function NotificationDiagnostics() {
         return 'sent';
       }),
     );
+    // Before the 60 s test: it cancels everything that is not in the plan.
+    out.push(
+      await step('Apply the app schedule', async () => {
+        const plan = planFromState(store.getState(), new Date(), t);
+        await syncNotifications(plan);
+        return `${plan.length} planned`;
+      }),
+    );
     out.push(
       await step('Schedule one in 60 s', async () => {
         await ensureNotificationPermission();
@@ -100,13 +126,6 @@ export function NotificationDiagnostics() {
           },
         });
         return 'scheduled';
-      }),
-    );
-    out.push(
-      await step('Apply the app schedule', async () => {
-        const plan = planFromState(store.getState(), new Date(), t);
-        await syncNotifications(plan);
-        return `${plan.length} planned`;
       }),
     );
     out.push(
@@ -133,6 +152,12 @@ export function NotificationDiagnostics() {
         tone="secondary"
         disabled={busy}
         onPress={() => void compare()}
+      />
+      <Button
+        label="Delete all scheduled notifications"
+        tone="danger"
+        disabled={busy}
+        onPress={() => void deleteAll()}
       />
       {lines.map((line, i) => (
         <Text key={i} variant="caption" selectable>

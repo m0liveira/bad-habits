@@ -46,7 +46,7 @@ Semantic names only. Every pair below was checked against WCAG 2.x: text needs �
 | `behind` | `#A06C18` | `#D6A24A` | Bar fill when behind pace (non-text) | 3.4 / 5.5 on track |
 | `behindText` | `#865A12` | `#E0B160` | "Behind pace" text | 5.7 / 8.1 on surface |
 | `miss` | `#A0644E` | `#CB8D76` | Miss markers (hollow ring), cut-down over-limit fill. Soft clay, never alarm red. | 4.47 / 5.8 on surface |
-| `danger` | `#A63A2B` | `#E37E6C` | **Only** destructive actions (Delete habit, delete log) | 6.1 / 5.7 on surface |
+| `danger` | `#A63A2B` | `#E37E6C` | **Only** destructive actions (Delete habit, delete log, Delete all data) | 6.1 / 5.7 on surface |
 | `error` | `#A5554A` | `#E89A8C` | Required marks and field errors: the softer red; `danger` stays for destructive actions | 5.0 / 7.2 on surface |
 | `scrim` | `rgba(27,24,20,0.45)` | `rgba(0,0,0,0.6)` | Behind sheets and dialogs | — |
 
@@ -54,7 +54,7 @@ Rules:
 - State is never shown by color alone. Pace has a tick mark on the bar, and the numbers under it ("10 / 6 min", "8 left today") say where the period stands; the words never say "behind". Calendar states have distinct shapes (§5). Done shows a ✓ glyph.
 - No pure `#000` / `#FFF` backgrounds. No glass effects, and no gradients except the header fade (§4).
 - The dark theme is its own palette, not an inverted light one. Re-check contrast whenever a token changes (the script is in §9).
-- Annual recap cards are theme-independent colour blocks (`recapColor` in `tokens.json`, not part of the light/dark palettes): one ink (`#FBF8F2`) on four card colours that cycle, each checked at 4.5 by `contrast.py`. The `shape` token is the same cream, drawn at low opacity as decoration only, so it is not checked.
+- Annual recap cards are theme-independent colour blocks (`recapColor` in `tokens.json`, not part of the light/dark palettes): one ink (`#FBF8F2`) on four card colours that cycle, each checked at 4.5 by `contrast.py`. The `shape` token is the same cream, drawn at low opacity as decoration only, so it is not checked. On the last card the top-right × becomes a replay arrow ("Watch again") and Done and Share stack full width at the bottom; on that card only the text sits between the top controls and the buttons, each with a gap, centred when it fits and scrolling when it does not, and only the left third is a tap area (a tap goes back, a vertical drag does not); the scrolling area is the space between the reserves, so text never runs under the controls.
 - Every icon is a line icon from one vector set: **Lucide** (`lucide-react-native`), 1.75 stroke, 24dp. That covers structural icons (tabs, add, back, edit) and habit icons, which come from the curated set in `src/domain/icons.ts` and are drawn by `HabitIcon`. Habits have no emoji; "?" is a valid choice and the default.
 
 ## 2. Typography
@@ -110,7 +110,7 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dia
 - **Header fade** (`ScrollFade`): content scrolling up under the top edge fades into `bg` over a short eased band (20dp). Nothing is faded at rest, touches pass through, and an empty state has no fade.
 - **One-line titles** (`SlidingText`): habit names and screen, sheet and form titles stay on one line. A title that doesn't fit ends in "…" and, after a pause, slides calmly to its end and back; one that fits never moves. With reduced motion it stays at "…". Screen readers get the full text once.
 - **Loading:** reads are local SQLite and near-instant. Show skeleton cards only if a load passes 300ms, and never show a blank screen.
-- **Confirm destructive actions:** confirm before Delete habit with the app's own `ConfirmDialog` ("Delete this habit?", Cancel, and Delete in `danger`), never the system `Alert`. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
+- **Confirm destructive actions:** confirm before Delete habit with the app's own `ConfirmDialog` ("Delete this habit?", Cancel, and Delete in `danger`), never the system `Alert`. **Delete all data** (Settings, the last row of Your data, a `danger` button, off with no habits) also asks for the word "delete" and says whether a copy is saved first. Deleting a log is undoable with a 5s "Undo" snackbar instead of a dialog (less friction).
 - **Feedback on success:** every log gives visual confirmation (check animation plus updated numbers) and a light haptic. Never log silently.
 
 ## 5. Components
@@ -126,6 +126,8 @@ Elevation: cards are flat (`surface` plus a 1dp `border`). Bottom sheets and dia
 **Section header**: `overline` in `inkMuted`, with an optional count on the right ("1 / 2 done" on Home, "4 / 14 good days" for Next level). On Home the heading is a button that closes and opens its group: a chevron right after the title points down when open and right when closed (instant with reduced motion), the target is 48dp, and a closed Cut down group says how many it holds ("2 habits"). The gap between groups stays `2xl` open or closed.
 
 **Segmented tabs** (`SegmentedTabs`): the segmented control used as tabs, on `surfaceSunken`. Home uses Daily / Weekly / Monthly; Completed uses Completed / Archived.
+
+**Titled card** (`FormGroup`): a `Card` with an `overline` title in `inkMuted` (a header for screen readers) and its fields below. The habit form and Settings (Preferences, Reminders, Year in review, Your data, About) use it; a card's own rows carry no second title.
 
 **Snackbar** (`Snackbar`): `surface`, 1dp `border`, `md` radius and the nav bar's lift; an `ink` message, a `primary` text action (Undo) and an `inkMuted` × to dismiss. It floats above the nav bar on tab screens and above the gesture area elsewhere. It hides after 5s, on × or on a swipe sideways or down; none of those runs the action. A screen shows one at a time: a new notice replaces the old one (and its Undo). A log that isn't allowed says so in it ("That day cannot be logged.").
 

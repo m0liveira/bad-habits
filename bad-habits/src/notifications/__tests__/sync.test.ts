@@ -111,12 +111,64 @@ describe('startNotificationSync', () => {
     const remove = jest.fn();
     beforeEach(() => {
       remove.mockClear();
+      RNAppState.currentState = 'active';
       jest.spyOn(RNAppState, 'addEventListener').mockImplementation((_type, listener) => {
-        changeTo = listener as (status: AppStateStatus) => void;
+        changeTo = (status) => {
+          RNAppState.currentState = status;
+          (listener as (s: AppStateStatus) => void)(status);
+        };
         return { remove } as unknown as ReturnType<typeof RNAppState.addEventListener>;
       });
     });
-    afterEach(() => jest.restoreAllMocks());
+    afterEach(() => {
+      jest.restoreAllMocks();
+      RNAppState.currentState = 'active';
+    });
+
+    it('syncs a change that comes in the background at once, one run after the other', async () => {
+      const { store, sync, stop } = setup();
+      const id = store.getState().createHabit(read);
+      await flush();
+      changeTo('background');
+      let finish = () => {};
+      sync.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+      store.getState().archive(id);
+      await flush(0);
+      expect(sync).toHaveBeenCalledTimes(2);
+      expect(sync.mock.calls[1][0]).toEqual([]);
+      store.getState().createHabit({ ...read, name: 'Walk' });
+      await flush(0);
+      expect(sync).toHaveBeenCalledTimes(2);
+      finish();
+      await flush(0);
+      expect(sync).toHaveBeenCalledTimes(3);
+      expect(sync.mock.calls[2][0].some((n) => n.kind === 'reminder')).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+      stop();
+    });
+
+    it('waits for changes to settle again after the return', async () => {
+      const { store, sync, stop } = setup();
+      await flush();
+      changeTo('background');
+      changeTo('active');
+      store.getState().createHabit(read);
+      await flush(499);
+      expect(sync).toHaveBeenCalledTimes(1);
+      await flush(1);
+      expect(sync).toHaveBeenCalledTimes(2);
+      stop();
+    });
+
+    it('still waits before the first sync when it starts in the background', async () => {
+      RNAppState.currentState = 'background';
+      const { sync, stop } = setup();
+      await flush(499);
+      expect(sync).not.toHaveBeenCalled();
+      await flush(1);
+      expect(sync).toHaveBeenCalledTimes(1);
+      stop();
+    });
 
     it('syncs a pending change at once when the app leaves the foreground', async () => {
       const { store, sync, stop } = setup();
@@ -293,6 +345,36 @@ describe('startNotificationSync', () => {
         for (const id of Object.keys(store.getState().bundles)) store.getState().logEntry(id, 30);
         await flush();
         expect(phone.has(tonight)).toBe(false);
+        stop();
+      });
+
+      it('Delete all data leaves nothing scheduled, the due evening check included', async () => {
+        const { store, stop } = await duePending();
+        expect(phone.size).toBeGreaterThan(2);
+        const deleted = store.getState().deleteAllData();
+        await flush();
+        expect(await deleted).toEqual({ savedPrevious: true });
+        expect(phone.size).toBe(0);
+        stop();
+      });
+
+      it('Delete all data is synced at once when the app is left right after it', async () => {
+        const { store, stop } = await duePending();
+        await store.getState().deleteAllData();
+        changeTo('background');
+        await flush(0);
+        expect(phone.size).toBe(0);
+        stop();
+      });
+
+      it('Delete all data that ends after the app was left leaves nothing scheduled', async () => {
+        const { store, stop } = await duePending();
+        changeTo('background');
+        await store.getState().deleteAllData();
+        // Android runs no timers now, and the app may not come back for days.
+        await flush(0);
+        expect(phone.size).toBe(0);
+        expect(jest.getTimerCount()).toBe(0);
         stop();
       });
 
