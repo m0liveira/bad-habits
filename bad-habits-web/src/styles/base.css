@@ -93,5 +93,5 @@ h3 {
 h3 {
   font-size: var(--type-heading-size);
   line-height: var(--type-heading-line);
-  font-weight: 600;
+  font-weight: var(--type-title-weight);
 }

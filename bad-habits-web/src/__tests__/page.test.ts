@@ -60,6 +60,11 @@ describe('the product page', () => {
     expect(css).toContain('scroll-margin-top');
   });
 
+  it('takes every font size from a variable, never a raw number', () => {
+    expect(css).toMatch(/font-size:\s*var\(/);
+    expect(css.match(/font-size:\s*[\d.]/g)).toBeNull();
+  });
+
   it('links every Download button straight to the APK', () => {
     const downloads = all('a').filter((a) =>
       ['Download', 'Download for Android'].includes(text(a)),
@@ -120,6 +125,13 @@ describe('the product page', () => {
     expect(all('#faq details:last-of-type ol > li')).toHaveLength(3);
   });
 
+  it('gives the same install steps in the FAQ and the closing band', () => {
+    const steps = (selector: string) => all(`${selector} .install-steps > li`).map(text);
+    const faq = steps('#faq');
+    expect(faq).toHaveLength(3);
+    expect(steps('#download')).toEqual(faq);
+  });
+
   it('keeps the download count empty and hidden until the script fills it', () => {
     const counts = all('[data-download-count]');
     expect(counts).toHaveLength(2);
@@ -137,10 +149,14 @@ describe('the product page', () => {
     expect(all('h2').map(text)).not.toContain('Built with care');
     const footer = doc.querySelector('footer.site-footer')!;
     const readme = [...footer.querySelectorAll('a')].find((a) => text(a) === 'Built in the open');
-    expect(readme?.getAttribute('href')).toBe(`${LINKS.repo}#readme`);
+    expect(readme?.getAttribute('href')).toBe(LINKS.readme);
     const release = [...footer.querySelectorAll('a')].find((a) => text(a) === 'Latest release');
     expect(release?.getAttribute('href')).toBe(LINKS.releases);
     expect(footer.querySelector(`a[href="${LINKS.repo}"]`)).not.toBeNull();
+    expect(readme?.getAttribute('data-link')).toBe('readme');
+    const license = [...footer.querySelectorAll('a')].find((a) => text(a) === 'MIT license');
+    expect(license?.getAttribute('href')).toBe(LINKS.license);
+    expect(license?.getAttribute('data-link')).toBe('license');
     expect(text(footer)).toContain('MIT');
   });
 

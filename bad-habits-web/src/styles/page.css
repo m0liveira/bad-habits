@@ -8,11 +8,31 @@
   --gutter: var(--space-xl);
   --topbar-height: 64px;
   --section-pad: 88px;
+  --hero-pad-top: 48px;
+  --hero-phones-gap: 48px;
+  --column-gap: var(--space-4xl);
+  --touch-target: 48px;
+  --touch-target-small: 44px;
+  --bar-blur: 12px;
 
   --hero-title-size: 42px;
   --title-size: 30px;
   --lede-size: 17px;
   --text-size: 17px;
+  --small-text-size: 15px;
+  --brand-size: 19px;
+  --question-size: 19px;
+  --step-title-size: 20px;
+  --step-title-line: 28px;
+  --toggle-glyph-size: 24px;
+
+  --brand-mark-height: 26px;
+  --icon-tile: 40px;
+  --icon-glyph: 22px;
+  --step-marker: 36px;
+  --list-marker: 26px;
+  --card-min: 196px;
+  --install-width: 600px;
 
   --phone-hero-center: 196px;
   --phone-hero-side: 156px;
@@ -30,14 +50,17 @@
 @media (min-width: 900px) {
   :root {
     --gutter: var(--space-3xl);
-    --section-pad: 136px;
+    --section-pad: 112px;
+    --hero-pad-top: 72px;
+    --hero-phones-gap: 56px;
+    --column-gap: 96px;
     --hero-title-size: 72px;
     --title-size: 44px;
     --lede-size: 20px;
     --text-size: 18px;
     --phone-hero-center: 300px;
     --phone-hero-side: 256px;
-    --phone-band: 300px;
+    --phone-band: 320px;
     --phone-bezel: 8px;
     --phone-radius: 36px;
   }
@@ -97,11 +120,11 @@ main section[id],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-2xl);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  font-size: 15px;
+  font-size: var(--small-text-size);
   line-height: var(--type-label-line);
   font-weight: 600;
   text-decoration: none;
@@ -137,7 +160,7 @@ main section[id],
 }
 
 .button-small {
-  min-height: 44px;
+  min-height: var(--touch-target-small);
   padding: 0 var(--space-xl);
   font-size: var(--type-label-size);
 }
@@ -149,8 +172,8 @@ main section[id],
   top: 0;
   z-index: 50;
   background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(12px);
-  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(var(--bar-blur));
+  backdrop-filter: saturate(1.4) blur(var(--bar-blur));
 }
 
 /* The hairline shows once the page has scrolled (JS adds .is-scrolled). */
@@ -183,13 +206,13 @@ main section[id],
 }
 
 .brand-mark svg {
-  height: 26px;
+  height: var(--brand-mark-height);
   width: auto;
 }
 
 .brand-name {
   font-family: Lora, Georgia, 'Times New Roman', serif;
-  font-size: 19px;
+  font-size: var(--brand-size);
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -258,7 +281,7 @@ main section[id],
 /* Hero */
 
 .hero {
-  padding-top: clamp(48px, 9vw, 112px);
+  padding-top: var(--hero-pad-top);
   text-align: center;
 }
 
@@ -289,7 +312,10 @@ main section[id],
   margin-top: var(--space-3xl);
 }
 
-/* The meta line. The count is placed out of flow, so it appearing moves nothing. */
+/*
+ * The meta line. The count sits out of flow on its own centred line below, inside the space the
+ * next block's margin already leaves, so it appearing moves nothing and the line stays centred.
+ */
 
 .meta {
   margin-top: var(--space-xl);
@@ -305,26 +331,11 @@ main section[id],
 
 .meta-count {
   position: absolute;
-  top: 0;
-  left: 100%;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.meta-count::before {
-  content: '\00a0·\00a0';
-}
-
-@media (max-width: 559px) {
-  .meta-count {
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  .meta-count::before {
-    content: none;
-  }
 }
 
 /* The fan: the side phones rest lowered, rotated and tucked behind the front one. */
@@ -333,7 +344,7 @@ main section[id],
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  margin-top: clamp(56px, 7vw, 80px);
+  margin-top: var(--hero-phones-gap);
   height: calc(var(--phone-hero-center) * 1.45);
   overflow-y: clip;
   padding-top: var(--space-sm);
@@ -398,7 +409,7 @@ main section[id],
 @media (min-width: 900px) {
   .band-inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 96px;
+    gap: var(--column-gap);
     align-items: center;
     text-align: left;
   }
@@ -426,7 +437,7 @@ main section[id],
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--card-min), 1fr));
   gap: var(--space-lg);
   margin-top: var(--space-4xl);
   text-align: left;
@@ -440,9 +451,9 @@ main section[id],
 }
 
 .card-icon {
-  width: 40px;
-  height: 40px;
-  padding: 9px;
+  width: var(--icon-tile);
+  height: var(--icon-tile);
+  padding: calc((var(--icon-tile) - var(--icon-glyph)) / 2);
   border-radius: var(--radius-sm);
   background: var(--color-primarySoft);
   fill: none;
@@ -458,7 +469,7 @@ main section[id],
 
 .card p {
   margin-top: var(--space-sm);
-  font-size: 15px;
+  font-size: var(--small-text-size);
   line-height: 1.55;
   color: var(--color-inkMuted);
 }
@@ -488,26 +499,26 @@ main section[id],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--step-marker);
+  height: var(--step-marker);
   border-radius: var(--radius-pill);
   background: var(--color-primarySoft);
   color: var(--color-primary);
   font-family: Lora, Georgia, 'Times New Roman', serif;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--type-why-size);
+  font-weight: var(--type-title-weight);
 }
 
 .step h3 {
   margin-top: var(--space-lg);
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--step-title-size);
+  line-height: var(--step-title-line);
 }
 
 .step p {
   margin-top: var(--space-sm);
   max-width: 34ch;
-  font-size: 16px;
+  font-size: var(--type-body-size);
   line-height: 1.6;
   color: var(--color-inkMuted);
 }
@@ -542,10 +553,10 @@ main section[id],
   align-items: center;
   justify-content: space-between;
   gap: var(--space-lg);
-  min-height: 48px;
+  min-height: var(--touch-target);
   padding-block: var(--space-xl);
   font-family: Lora, Georgia, 'Times New Roman', serif;
-  font-size: 19px;
+  font-size: var(--question-size);
   line-height: 1.35;
   font-weight: 500;
   cursor: pointer;
@@ -560,7 +571,7 @@ main section[id],
   content: '+';
   flex: none;
   font-family: system-ui, sans-serif;
-  font-size: 24px;
+  font-size: var(--toggle-glyph-size);
   font-weight: 300;
   line-height: 1;
   color: var(--color-inkMuted);
@@ -573,7 +584,7 @@ main section[id],
 .answer {
   max-width: 60ch;
   padding-bottom: var(--space-2xl);
-  font-size: 16px;
+  font-size: var(--type-body-size);
   line-height: 1.65;
   color: var(--color-inkMuted);
 }
@@ -585,7 +596,7 @@ main section[id],
 @media (min-width: 900px) {
   .faq-inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    gap: 96px;
+    gap: var(--column-gap);
     align-items: start;
   }
 }
@@ -601,8 +612,8 @@ main section[id],
 .install-steps li {
   counter-increment: install;
   position: relative;
-  padding-left: 40px;
-  min-height: 26px;
+  padding-left: calc(var(--list-marker) + var(--space-md));
+  min-height: var(--list-marker);
 }
 
 .install-steps li::before {
@@ -613,8 +624,8 @@ main section[id],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--list-marker);
+  height: var(--list-marker);
   border-radius: var(--radius-pill);
   background: var(--color-primarySoft);
   color: var(--color-primary);
@@ -650,7 +661,7 @@ main section[id],
 
 .install {
   width: 100%;
-  max-width: 600px;
+  max-width: var(--install-width);
   margin-top: var(--space-4xl);
   padding: var(--space-3xl);
   background: var(--color-bg);
@@ -664,7 +675,7 @@ main section[id],
 }
 
 .install .install-steps {
-  font-size: 15px;
+  font-size: var(--small-text-size);
   line-height: 1.6;
   color: var(--color-inkMuted);
 }
@@ -702,7 +713,7 @@ main section[id],
 .footer-nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch-target-small);
 }
 
 .footer-nav a:hover,

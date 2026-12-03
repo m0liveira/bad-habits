@@ -13,6 +13,11 @@ describe('config', () => {
     expect(LINKS.repo).toBe('https://github.com/m0liveira/bad-habits');
   });
 
+  it('links the README and the license', () => {
+    expect(LINKS.readme).toBe('https://github.com/m0liveira/bad-habits#readme');
+    expect(LINKS.license).toBe('https://github.com/m0liveira/bad-habits/blob/main/LICENSE');
+  });
+
   it('serves the site from the project path', () => {
     expect(SITE_URL).toBe('https://m0liveira.github.io/bad-habits/');
     expect(SITE_URL.endsWith('/bad-habits/')).toBe(true);
