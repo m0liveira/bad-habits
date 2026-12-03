@@ -13,10 +13,19 @@ It must look like the app (the Calm journal look), and use scroll-driven paralla
 
 ## Goals
 
-1. **Three scroll stories, in this order** (chosen by the author from mockups):
-   - **A. The sprout grows (hero).** The logo's sprout is the hero image. As you scroll through the hero, its leaves unfold from the stem and layers of ground (paper, soft green, the clay ground of the logo) slide at different speeds. The headline, a short subline, **Download for Android** and **View on GitHub** are visible from the first paint, without scrolling.
-   - **C. Climb the staircase (ideas).** A sticky staircase, styled like the app's level staircase (`Staircase` on Detail and Finish: muted green bars, the reached bar carries a dot, future bars in `primarySoft`), fills one bar per step of scroll. Each bar brings in one idea with a short paragraph: **Start small** (build up, cut down, fixed target), **Never miss twice** (forgiving miss rules), **Keep your why in view**, **Level up when you're ready** (levels and the Finish moment), **Yours, offline** (no account, no network, backups you own). When the last bar fills, it pops once (grows upward, like Finish).
-   - **B. Floating phones (screens).** Real app screenshots in phone frames, at three depths, moving at different speeds as you scroll: Today, a habit's Detail with its staircase, Finish, the year recap, and dark mode. Each has a one-line caption.
+1. **One continuous film, scrubbed by the scroll.** The author asked that the scrolling feel like watching a video: cohesive, not a stack of separate effects. So the page is one sticky stage driven by one master timeline, with three scenes in the order the author chose (A, C, B). Each scene hands off to the next through a shared shape, so there is never a hard cut:
+   - **A. The sprout grows (opening shot).** The logo's sprout stands on its clay ground. The headline, a short subline, **Download for Android** and **View on GitHub** are visible from the first paint, without scrolling. As the scroll begins, the leaves unfold from the stem and hill layers drift at different speeds, a slow camera push-in.
+   - **Handoff A → C:** the camera drops toward the ground and the clay ground line flattens into the baseline of the staircase. The sprout's stem grows into its first bar.
+   - **C. Climb the staircase (ideas).** The staircase is styled like the app's level staircase (`Staircase` on Detail and Finish: muted green bars, the reached bar carries a dot, future bars in `primarySoft`). It fills one bar per beat of scroll, and each bar brings in one idea with a short paragraph:
+     - **Start small:** build up, cut down, fixed target.
+     - **Never miss twice:** forgiving miss rules.
+     - **Keep your why in view.**
+     - **Level up when you're ready:** levels and the Finish moment.
+     - **Yours, offline:** no account, no network, backups you own.
+     When the last bar fills, it pops once (grows upward, like Finish).
+   - **Handoff C → B:** the staircase shrinks into the frame of a phone and lands exactly on the staircase inside the Finish screenshot (`finish.png` shows the same 5-bar staircase), so the drawn staircase becomes the real app.
+   - **B. Floating phones (screens).** That phone pulls back and others join it at three depths, moving at different speeds: Today (light and dark), a habit's Detail, Level up / Finish, and the year recap. Each has a one-line caption. The last move is the recap's colour washing gently over the stage and settling into the paper of the closing section.
+   - **One rhythm throughout:** one easing family and the same scrub smoothing for every scene (the visuals catch up with a short, consistent lag; scrolling itself stays native); no element animates on its own timer except the staircase's single pop. Thin chapter marks at the top (like the year recap's story progress) show where you are in the film; they are decorative, not controls.
 2. **Built with care (portfolio section):** a short, plain list of what's under the hood (Expo / React Native, TypeScript strict, SQLite with Drizzle, a pure engine that recomputes every state from history, thousands of tests with coverage gates, CI, a token-driven design system with a contrast check), with a link to the repo and to the README.
 3. **Download section and footer:** the APK button again, the version wording, how to install a downloaded APK on Android (allow installs from the browser), "Android only for now", the GitHub link, the MIT license line.
 4. **Matches the app exactly:** colours, type and the logo come from the design system's own files (below), not copied by hand. Light and dark follow the visitor's system setting.
@@ -67,13 +76,14 @@ It must look like the app (the Calm journal look), and use scroll-driven paralla
 ## Decided with the author
 
 - Audience: both people who might install it and portfolio readers.
-- Scroll stories A (hero), C (ideas), B (screens), in that order.
+- Scroll stories A (hero), C (ideas), B (screens), in that order, played as one cohesive scroll-driven "video".
+- Screenshots: the author's fresh ones in `docs/screenshots/`, taken with the mockup data.
 - Stack option 1 (Vite + TypeScript + GSAP).
 - Folder `bad-habits-web/` at the root; GitHub Pages later.
 
 ## Calls made by Claude (open to correction)
 
-- **Screenshots:** the author takes fresh ones on the Pixel with the mockup data loaded (Developer → Load mockup data, after saving a real backup) and puts them in `bad-habits-web/public/screens/`. Fixed spec so nothing shifts when they arrive: portrait 1080 × 2400 (the Pixel's 9:20), cropped to the app (no status bar needed), exported as WebP at 1080 and 540 wide, named `today`, `detail`, `finish`, `recap` (light) and `today-dark`. Until then the build ships drawn placeholders of the same size and names (paper cards with the screen's name) so the page works. The checklist names the shots.
+- **Screenshots:** the author took fresh ones from the mockup data (1280 × 2856 PNG in `docs/screenshots/`, which is git-ignored). A site script (`npm run screens`, using `sharp` as a devDependency) copies the chosen ones, crops away the phone's status bar and home indicator (they show the time and other apps' notification icons), and writes WebP at 1× and 2× into `bad-habits-web/public/screens/`, which is committed. The page uses: `today-light`, `today-dark`, `detail`, `detail-dark`, `level-up`, `finish` and one or two recap cards (`recap-1`, plus one more chosen for colour). The phone frame's aspect ratio follows the cropped size, and every image has explicit width and height.
 - **Copy:** drafted by Claude in the app's voice (kind, never shaming, plain); the author edits it.
 - **Version wording:** "Latest release" with a link to the releases page, rather than a hard-coded version number, so a new release needs no site change. No GitHub API call at runtime.
 - **"Thousands of tests":** stated as a rounded number from the app's last full run (2,667 tests in 112 suites at `73e2d87`, so "2,600+"), kept in the config module next to the links.
