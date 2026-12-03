@@ -9,8 +9,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { loadDownloadCount, showDownloadCount } from './downloads';
 import { startMotion, type MotionHandle } from './motion';
 import { initSections } from './sections';
+import { watchTopbar } from './topbar';
 
 initSections();
+watchTopbar(document);
 
 // Motion follows the reduced-motion setting, even when it changes while the page is open.
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

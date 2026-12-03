@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { build } from 'vite';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startMotion } from '../index';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PENDING, startMotion } from '../index';
 
 const source = readFileSync(join(__dirname, '../../../index.html'), 'utf8');
-const body = source.slice(source.indexOf('<body>') + 6, source.indexOf('<script'));
+const body = source.slice(source.indexOf('<body>') + 6, source.lastIndexOf('<script'));
 
 // Only transform and opacity: no layout, no paint-heavy properties.
 const ALLOWED = new Set(['x', 'y', 'xPercent', 'yPercent', 'scale', 'rotation', 'opacity']);
@@ -38,7 +38,8 @@ const SETTINGS = new Set([
 let handle: { kill(): void } | null = null;
 
 beforeEach(() => {
-  document.documentElement.className = '';
+  // As the head script leaves it on a page that allows motion.
+  document.documentElement.className = PENDING;
   document.body.innerHTML = body;
 });
 
@@ -73,8 +74,28 @@ describe('startMotion', () => {
     handle = startMotion(document, { reduced: true });
     expect(handle).toBeNull();
     expect(document.documentElement.classList.contains('motion')).toBe(false);
+    expect(document.documentElement.classList.contains(PENDING)).toBe(false);
     expect(ScrollTrigger.getAll()).toHaveLength(0);
     expect(document.querySelectorAll('main [style], header [style]')).toHaveLength(0);
+  });
+
+  it('releases the hold on the hero as the entrance starts', () => {
+    handle = startMotion(document, { reduced: false });
+    expect(document.documentElement.classList.contains(PENDING)).toBe(false);
+    const h1 = document.querySelector<HTMLElement>('#hero h1')!;
+    expect(h1.style.opacity).toBe('0');
+  });
+
+  it('leaves a hero that is already showing alone, and still runs the rest', () => {
+    // The hold is gone: its fallback fired before the script arrived, or this is a restart.
+    document.documentElement.classList.remove(PENDING);
+    handle = startMotion(document, { reduced: false });
+    const inHero = allTweens().filter((t) =>
+      t.targets().some((el) => el instanceof Element && el.closest('#hero')),
+    );
+    expect(inHero.every((t) => !t.vars.opacity && !('rotation' in t.vars))).toBe(true);
+    expect(document.querySelectorAll('#hero .hero-copy [style]')).toHaveLength(0);
+    expect(ScrollTrigger.getAll().filter((t) => t.vars.scrub)).toHaveLength(1);
   });
 
   it('reveals each band, the cards and the steps once, from 80% down the viewport', () => {
@@ -176,39 +197,84 @@ describe('startMotion', () => {
     }
   });
 
-  it('toggles the top bar after the first scroll', () => {
-    handle = startMotion(document, { reduced: false });
-    const bar = ScrollTrigger.getAll().find((t) => t.vars.start === 8);
-    expect(bar).toBeDefined();
-    const topbar = document.querySelector('.topbar')!;
-    bar!.vars.onToggle!({ isActive: true } as ScrollTrigger);
-    expect(topbar.classList.contains('is-scrolled')).toBe(true);
-    bar!.vars.onToggle!({ isActive: false } as ScrollTrigger);
-    expect(topbar.classList.contains('is-scrolled')).toBe(false);
-  });
-
   it('puts the static page back exactly on kill', () => {
     handle = startMotion(document, { reduced: false });
     for (const t of allTweens()) t.progress(0.5);
-    document.querySelector('.topbar')!.classList.add('is-scrolled');
     handle!.kill();
     handle = null;
     expect(document.documentElement.classList.contains('motion')).toBe(false);
-    expect(document.querySelector('.is-scrolled')).toBeNull();
     expect(document.querySelectorAll('main [style], header [style]')).toHaveLength(0);
     expect(ScrollTrigger.getAll()).toHaveLength(0);
   });
 });
 
-describe('without JavaScript', () => {
+type HeadEnv = { matches: boolean; timers: Array<() => void>; classes: Set<string> };
+
+/** Runs the head script against a fake page. */
+function runHeadScript(code: string, matches: boolean): HeadEnv {
+  const env: HeadEnv = { matches, timers: [], classes: new Set() };
+  const root = {
+    classList: {
+      add: (c: string) => env.classes.add(c),
+      remove: (c: string) => env.classes.delete(c),
+    },
+  };
+  const matchMedia = () => ({ matches });
+  new Function('window', 'document', 'matchMedia', 'setTimeout', code)(
+    { matchMedia },
+    { documentElement: root },
+    matchMedia,
+    (fn: () => void, ms: number) => {
+      expect(ms).toBeLessThanOrEqual(3000);
+      env.timers.push(fn);
+    },
+  );
+  return env;
+}
+
+describe('the built page', () => {
   const outDir = mkdtempSync(join(tmpdir(), 'bh-motion-'));
   afterAll(() => rmSync(outDir, { recursive: true, force: true }));
+  let html = '';
 
-  it('hides nothing in the built page', async () => {
+  beforeAll(async () => {
     await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true } });
-    const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+    html = readFileSync(join(outDir, 'index.html'), 'utf8');
+  }, 60_000);
+
+  it('hides nothing without JavaScript', () => {
     expect(html).not.toMatch(/style="[^"]*opacity:\s*0/);
     expect(html).not.toMatch(/style="[^"]*visibility:\s*hidden/);
-    expect(html).not.toMatch(/class="[^"]*\bmotion\b/);
-  }, 60_000);
+    expect(html).not.toMatch(/class="[^"]*\bmotion/);
+  });
+
+  it('holds the hero in the head only when motion is allowed, and lets it go on its own', () => {
+    const head = html.slice(0, html.indexOf('</head>'));
+    const scripts = [...head.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const code = scripts.find((c) => c.includes(PENDING));
+    expect(code).toBeDefined();
+
+    const allowed = runHeadScript(code!, true);
+    expect([...allowed.classes]).toEqual([PENDING]);
+    expect(allowed.timers).toHaveLength(1);
+    allowed.timers[0]();
+    expect(allowed.classes.size).toBe(0);
+
+    const reduced = runHeadScript(code!, false);
+    expect(reduced.classes.size).toBe(0);
+    expect(reduced.timers).toHaveLength(0);
+  });
+
+  it('hides only the hero copy (not the count) and the hero phones while held', () => {
+    const css = readdirSync(join(outDir, 'assets'))
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => readFileSync(join(outDir, 'assets', f), 'utf8'))
+      .join('\n');
+    const rules = [...css.matchAll(/([^{}]*\.motion-pending[^{}]*)\{([^}]*)\}/g)];
+    expect(rules).toHaveLength(1);
+    const [, selector, body] = rules[0];
+    expect(selector).toContain('.hero-copy>:not(.meta)');
+    expect(selector).toContain('.hero-phones .phone');
+    expect(body.trim()).toBe('opacity:0');
+  });
 });

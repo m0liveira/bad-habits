@@ -389,6 +389,15 @@ main section[id],
   transform: rotate(6deg);
 }
 
+/*
+ * Before the motion script starts (a head script sets this, motion allowed only), the hero waits
+ * hidden so it never paints and then blanks. The count line stays. JS off: never set.
+ */
+html.motion-pending .hero-copy > :not(.meta),
+html.motion-pending .hero-phones .phone {
+  opacity: 0;
+}
+
 /* Feature bands */
 
 .band {

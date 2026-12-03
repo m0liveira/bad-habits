@@ -31,6 +31,18 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Hides the hero until the motion script starts its entrance, so it never shows and then
+      // blanks. Only with motion allowed, and never for long: the hero comes back on its own.
+      (function (root) {
+        if (!window.matchMedia || !matchMedia('(prefers-reduced-motion: no-preference)').matches)
+          return;
+        root.classList.add('motion-pending');
+        setTimeout(function () {
+          root.classList.remove('motion-pending');
+        }, 2500);
+      })(document.documentElement);
+    </script>
   </head>
   <body>
     <a class="skip" href="#download">Skip to download</a>

@@ -13,23 +13,35 @@ export interface MotionHandle {
   kill(): void;
 }
 
+/** Set by the inline script in index.html's head. */
+export const PENDING = 'motion-pending';
 const EASE = 'power3.out';
 const REVEAL_START = 'top 80%';
 const STAGGER = 0.06;
 const RISE = 24;
 const REVEAL_DURATION = 0.6;
 const FAN_DURATION = 0.8;
-const SCROLLED_AT = 8;
 
-/** Starts the page's motion, or returns null (changing nothing) when motion is reduced. */
+/**
+ * Starts the page's motion, or returns null when motion is reduced (then it only releases the head
+ * script's hold on the hero).
+ */
 export function startMotion(root: Document, opts: { reduced: boolean }): MotionHandle | null {
-  if (opts.reduced) return null;
   const html = root.documentElement;
-  const topbar = root.querySelector('.topbar');
+  // The head script's hold on the hero. While it's on, nothing has shown the hero yet, so the
+  // entrance can play; once gone (its fallback fired, or a restart) the hero stays as it is.
+  const entrance = html.classList.contains(PENDING);
+  if (opts.reduced) {
+    html.classList.remove(PENDING);
+    return null;
+  }
   html.classList.add('motion');
+  // Released before the tweens read their end states (opacity 1 from the CSS); nothing paints
+  // in between, and the entrance sets its start states inline in this same task.
+  html.classList.remove(PENDING);
 
   const ctx = gsap.context(() => {
-    heroEntrance(root);
+    if (entrance) heroEntrance(root);
     heroDrift(root);
     root.querySelectorAll('.band').forEach(bandReveal);
     for (const [group, items] of [
@@ -39,21 +51,12 @@ export function startMotion(root: Document, opts: { reduced: boolean }): MotionH
       const el = root.querySelector(group);
       if (el) groupReveal(el, el.querySelectorAll(items));
     }
-    if (topbar) {
-      ScrollTrigger.create({
-        start: SCROLLED_AT,
-        // Past the bottom of the page, so the bar stays marked at the very end too.
-        end: () => ScrollTrigger.maxScroll(window) + 1,
-        onToggle: (self) => topbar.classList.toggle('is-scrolled', self.isActive),
-      });
-    }
   });
 
   return {
     kill() {
       ctx.revert();
       html.classList.remove('motion');
-      topbar?.classList.remove('is-scrolled');
     },
   };
 }
