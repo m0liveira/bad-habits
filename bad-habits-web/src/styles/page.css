@@ -493,7 +493,7 @@ html.film .phone {
 }
 
 html.film .phone[data-depth='near'] {
-  --phone-width: 50vw;
+  --phone-width: 46vw;
   z-index: 3;
 }
 html.film .phone[data-depth='mid'] {
@@ -501,29 +501,33 @@ html.film .phone[data-depth='mid'] {
   z-index: 2;
 }
 html.film .phone[data-depth='far'] {
-  --phone-width: 36vw;
+  --phone-width: 38vw;
   z-index: 1;
 }
 
-/* Where each phone rests when the scene starts; the film then drifts them up by depth. */
+/*
+ * Where each phone rests when the scene starts; the film then drifts them up by depth.
+ * On a phone they float in two columns that never overlap sideways; in each column the
+ * faster phone starts above the slower one, so the gaps (and the captions) only open up.
+ */
 html.film .phone:nth-child(1) {
-  left: 27%;
-  top: 62%;
+  left: 25%;
+  top: 52%;
 }
 html.film .phone:nth-child(2) {
-  left: 70%;
-  top: 88%;
+  left: 75%;
+  top: 76%;
 }
 html.film .phone:nth-child(3) {
-  left: 30%;
-  top: 100%;
+  left: 25%;
+  top: 102%;
 }
 html.film .phone:nth-child(4) {
-  left: 64%;
-  top: 30%;
+  left: 75%;
+  top: 24%;
 }
 html.film .phone:nth-child(5) {
-  left: 68%;
+  left: 75%;
   top: 112%;
 }
 
@@ -558,37 +562,38 @@ html.film .phone:nth-child(5) {
   }
 
   html.film #scene-phones .scene-copy > * {
-    max-width: 340px;
+    max-width: min(340px, 36vw);
   }
 
+  /* Widths scale with the window so neighbours (and their captions) never overlap sideways. */
   html.film .phone[data-depth='near'] {
-    --phone-width: 220px;
+    --phone-width: min(220px, 17vw);
   }
   html.film .phone[data-depth='mid'] {
-    --phone-width: 188px;
+    --phone-width: min(188px, 14.5vw);
   }
   html.film .phone[data-depth='far'] {
-    --phone-width: 160px;
+    --phone-width: min(160px, 12.4vw);
   }
 
   html.film .phone:nth-child(1) {
-    left: 48%;
+    left: 46%;
     top: 42%;
   }
   html.film .phone:nth-child(2) {
-    left: 63%;
+    left: 64%;
     top: 88%;
   }
   html.film .phone:nth-child(3) {
     left: 79%;
-    top: 68%;
+    top: 80%;
   }
   html.film .phone:nth-child(4) {
     left: 72%;
     top: 16%;
   }
   html.film .phone:nth-child(5) {
-    left: 91%;
+    left: 92%;
     top: 84%;
   }
 }

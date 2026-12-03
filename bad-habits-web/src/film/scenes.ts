@@ -165,14 +165,14 @@ export function measure(cast: Cast): Geometry {
     dot,
     hero,
     stairsTo,
-    phoneDrift: H * (wide ? 1 : 1.25),
+    phoneDrift: H * (wide ? 1 : 1.6),
   };
 }
 
 type Geo = () => Geometry;
 
-/** Starting poses: what the film shows before the first scroll. */
-export function setStage(cast: Cast, geo: Geo): void {
+/** Starting poses that don't depend on the layout. */
+export function setStage(cast: Cast): void {
   const { sprout, stairs, phones } = cast;
   gsap.set(sprout.leaves[0], { transformOrigin: '100% 100%', rotation: 28, scale: 0.55 });
   gsap.set(sprout.leaves[1], { transformOrigin: '0% 100%', rotation: -28, scale: 0.55 });
@@ -184,20 +184,38 @@ export function setStage(cast: Cast, geo: Geo): void {
 
   gsap.set(stairs.scene, { opacity: 0 });
   gsap.set(stairs.fills, { transformOrigin: '50% 100%', scaleY: 0 });
-  gsap.set(stairs.dot, { opacity: 0, x: () => geo().dot[0].x, y: () => geo().dot[0].y });
+  gsap.set(stairs.dot, { opacity: 0 });
   gsap.set(stairs.ideas, { opacity: 0, y: 24 });
   gsap.set(stairs.group, { transformOrigin: '0 0' });
 
   gsap.set(phones.copy, { opacity: 0, y: 24 });
   gsap.set(phones.items, { opacity: 0 });
-  gsap.set(phones.items[phones.hero], {
-    transformOrigin: '0 0',
-    x: () => geo().hero.x,
-    y: () => geo().hero.y,
-    scale: () => geo().hero.scale,
-  });
+  gsap.set(phones.items[phones.hero], { transformOrigin: '0 0' });
   gsap.set(phones.captions[phones.hero], { opacity: 0 });
   gsap.set(cast.washes, { opacity: 0 });
+}
+
+/**
+ * Starting poses that do depend on the layout. They live in the timeline at 0 and render
+ * immediately, so a refresh (resize) re-measures them along with every later tween.
+ */
+export function setMeasuredPoses(tl: gsap.core.Timeline, cast: Cast, geo: Geo): void {
+  const { stairs, phones } = cast;
+  tl.set(
+    stairs.dot,
+    { x: () => geo().dot[0].x, y: () => geo().dot[0].y, immediateRender: true },
+    0,
+  );
+  tl.set(
+    phones.items[phones.hero],
+    {
+      x: () => geo().hero.x,
+      y: () => geo().hero.y,
+      scale: () => geo().hero.scale,
+      immediateRender: true,
+    },
+    0,
+  );
 }
 
 /** A: the leaves unfold, the hills drift at their depths, the camera pushes in. */
@@ -246,6 +264,7 @@ export function toStairs(tl: gsap.core.Timeline, cast: Cast, geo: Geo): void {
   // The staircase comes up behind the grown stem, then the opening shot leaves.
   tl.to(stairs.scene, { opacity: 1, duration: d * 0.3, ease: EASE }, at + d * 0.55);
   tl.to(stairs.fills[0], { scaleY: 1, duration: d * 0.3, ease: EASE }, at + d * 0.55);
+  tl.to(sprout.stem, { opacity: 0, duration: d * 0.1, ease: EASE }, at + d * 0.7);
   tl.to(sprout.scene, { opacity: 0, duration: d * 0.15, ease: EASE }, at + d * 0.85);
 }
 

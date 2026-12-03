@@ -121,6 +121,53 @@ describe('startFilm', () => {
     expect(document.querySelector('.film-wash, .stair-fill, .chapter-fill')).toBeNull();
   });
 
+  it('puts the static page back exactly on kill', () => {
+    const loading = [...document.querySelectorAll('.phone img')].map((img) =>
+      img.getAttribute('loading'),
+    );
+    handle = startFilm(document, { reduced: false });
+    // Play it through, so the pop and every tween have written their styles.
+    theTimeline().progress(1);
+    handle!.kill();
+    handle = null;
+    const stage = document.querySelector('#stage')!;
+    for (const el of [stage, ...stage.querySelectorAll('*')]) {
+      for (const attr of ['style', 'transform', 'data-svg-origin']) {
+        expect(el.hasAttribute(attr), `${el.tagName}#${el.id}.${el.className} ${attr}`).toBe(false);
+      }
+    }
+    expect(
+      [...document.querySelectorAll('.phone img')].map((img) => img.getAttribute('loading')),
+    ).toEqual(loading);
+  });
+
+  it('keeps the phone shots lazy until the film reaches the staircase', () => {
+    handle = startFilm(document, { reduced: false });
+    const imgs = [...document.querySelectorAll('.phone img')];
+    expect(imgs.every((img) => img.getAttribute('loading') === 'lazy')).toBe(true);
+    const tl = theTimeline();
+    tl.progress(tl.labels.stairs / tl.duration() + 0.01);
+    expect(imgs.every((img) => img.getAttribute('loading') === 'eager')).toBe(true);
+  });
+
+  it('re-measures the starting poses when the layout changes', () => {
+    handle = startFilm(document, { reduced: false });
+    const stage = document.querySelector<HTMLElement>('#stage')!;
+    const hero = [...document.querySelectorAll('.phone')].find((li) =>
+      li.querySelector('img[src*="finish"]'),
+    )!;
+    const before = Number(gsap.getProperty(hero, 'x'));
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!;
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this === stage ? 1000 : (width.get!.call(this) as number);
+    });
+    ScrollTrigger.refresh();
+    // The hero phone is centred on the stage, so its start x follows the stage's width.
+    expect(Number(gsap.getProperty(hero, 'x'))).toBeCloseTo(before + 500, 0);
+  });
+
   it('animates only transform and opacity', () => {
     handle = startFilm(document, { reduced: false });
     const tweens = theTimeline()

@@ -8,6 +8,7 @@ import {
   STAIRS_DUR,
   measure,
   phonesScene,
+  setMeasuredPoses,
   setStage,
   sproutScene,
   stairsScene,
@@ -23,6 +24,15 @@ export interface FilmHandle {
 }
 
 const SCRUB = 0.6;
+
+/** Attributes GSAP (and the film) may leave on an element; kill() restores them. */
+const SAVED_ATTRS = ['style', 'transform', 'data-svg-origin', 'loading'] as const;
+
+/** The stage and everything in it. */
+function filmTargets(root: Document): Element[] {
+  const stage = need<HTMLElement>(root, '#stage');
+  return [stage, ...stage.querySelectorAll('*')];
+}
 
 function need<T extends Element>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
@@ -59,7 +69,6 @@ function castFrom(doc: Document): { cast: Cast; added: HTMLElement[] } {
     0,
     items.findIndex((item) => item.querySelector('img')?.getAttribute('src')?.includes('finish')),
   );
-  items.forEach((item) => item.querySelector('img')?.setAttribute('loading', 'eager'));
 
   const washes: [HTMLElement, HTMLElement] = [
     make(stage, 'film-wash film-wash-recap'),
@@ -114,9 +123,19 @@ export function startFilm(root: Document, motion: { reduced: boolean }): FilmHan
   const html = root.documentElement;
   html.classList.add('film');
 
+  // What the film writes on the page, so kill() can put the static page back exactly.
+  const saved = filmTargets(root).map(
+    (el) => [el, ...SAVED_ATTRS.map((a) => el.getAttribute(a))] as const,
+  );
+
   const { cast, added } = castFrom(root);
   const chapterFills = addChapterFills(root);
   added.push(...chapterFills);
+
+  // The phone shots stay lazy at first; they load once the film reaches the staircase,
+  // well before the phones show (lazy loading can't see them inside the clipped stage).
+  const images = cast.phones.items.flatMap((item) => [...item.querySelectorAll('img')]);
+  const loadPhones = () => images.forEach((img) => (img.loading = 'eager'));
 
   let cached: Geometry | null = null;
   const geo = () => (cached ??= measure(cast));
@@ -126,7 +145,7 @@ export function startFilm(root: Document, motion: { reduced: boolean }): FilmHan
   ScrollTrigger.addEventListener('refreshInit', forget);
 
   const ctx = gsap.context(() => {
-    setStage(cast, geo);
+    setStage(cast);
 
     const tl = gsap.timeline({
       defaults: { ease: EASE },
@@ -158,6 +177,7 @@ export function startFilm(root: Document, motion: { reduced: boolean }): FilmHan
       });
     };
 
+    setMeasuredPoses(tl, cast, geo);
     sproutScene(tl, cast, geo);
     toStairs(tl, cast, geo);
     stairsScene(tl, cast, geo, pop);
@@ -166,6 +186,7 @@ export function startFilm(root: Document, motion: { reduced: boolean }): FilmHan
     toDownload(tl, cast);
 
     const stairsAt = DUR.sprout + DUR.toStairs;
+    tl.call(loadPhones, [], stairsAt);
     const phonesAt = stairsAt + STAIRS_DUR + DUR.toPhones;
     chapterMarks(
       tl,
@@ -185,6 +206,13 @@ export function startFilm(root: Document, motion: { reduced: boolean }): FilmHan
       ScrollTrigger.removeEventListener('refreshInit', forget);
       ctx.revert();
       added.forEach((el) => el.remove());
+      for (const [el, ...values] of saved) {
+        SAVED_ATTRS.forEach((attr, i) => {
+          const value = values[i];
+          if (value === null) el.removeAttribute(attr);
+          else el.setAttribute(attr, value);
+        });
+      }
       html.classList.remove('film');
     },
   };
