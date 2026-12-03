@@ -391,9 +391,10 @@ main section[id],
 
 /*
  * Before the motion script starts (a head script sets this, motion allowed only), the hero waits
- * hidden so it never paints and then blanks. The count line stays. JS off: never set.
+ * hidden (the meta line with it, so it never paints alone) so it never paints and then blanks.
+ * Released by the entrance or, at the latest, the head script's timer. JS off: never set.
  */
-html.motion-pending .hero-copy > :not(.meta),
+html.motion-pending .hero-copy > *,
 html.motion-pending .hero-phones .phone {
   opacity: 0;
 }
@@ -734,6 +735,12 @@ html.motion-pending .hero-phones .phone {
   color: var(--color-ink);
   font-weight: 500;
   text-decoration: none;
+}
+
+.footer-note a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .footer-nav a {

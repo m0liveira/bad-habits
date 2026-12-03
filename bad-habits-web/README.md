@@ -20,7 +20,7 @@ Short and once-only; only `transform` and `opacity` move, with one easing family
 
 ## The download count
 
-The hero and the closing band can show "1,234 downloads". The browser makes one request, `GET https://api.github.com/repos/m0liveira/bad-habits/releases?per_page=100`, and sums `download_count` over the assets named exactly `bad-habits.apk` in every release. The count shows only from 100 up. It stays hidden while loading and on any failure: an error, a 4 s timeout, or the rate limit (60 requests an hour per IP). The answer is cached in `sessionStorage` (`bh.downloads`) for 10 minutes. The count's space is reserved, so nothing shifts when it appears.
+The hero and the closing band can show "1,234 downloads". The browser makes one request, `GET https://api.github.com/repos/m0liveira/bad-habits/releases?per_page=100`, and sums `download_count` over the assets named exactly `bad-habits.apk` in every release. The count shows only from 100 up. It stays hidden while loading and on any failure: an error, a 4 s timeout, or the rate limit (60 requests an hour per IP). The answer is cached in `sessionStorage` (`bh.downloads`) for 10 minutes. The count sits out of flow on its own centred line under the meta line, in the space the next block's margin already leaves, so nothing shifts when it appears.
 
 ## Commands
 

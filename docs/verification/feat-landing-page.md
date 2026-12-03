@@ -26,7 +26,7 @@ Run the list on desktop Chrome (a laptop browser) and on the Pixel. The site is 
 
 - [ ] 5. Hero entrance
   - **How:** reload with the top of the page in view.
-  - **See:** the text fades up first, then the two side phones fan out from behind the front one. It plays once, in about a second, and you can scroll straight away: the page is never held up and the text is readable as soon as it appears.
+  - **See:** the text fades up first, then the two side phones fan out from behind the front one. It plays once, in about 1.2 seconds, and you can scroll straight away: the page is never held up and the text is readable as soon as it appears.
 - [ ] 6. Hero drift
   - **How:** scroll down slowly past the hero.
   - **See:** the side phones drift slightly apart and down. It is small and nothing else is scroll-driven.
@@ -70,7 +70,7 @@ Run the list on desktop Chrome (a laptop browser) and on the Pixel. The site is 
   - **How:** load the page with the real data (below 100 downloads today).
   - **See:** no count in the hero or the closing band, and no gap where it would be.
 - [ ] 18. Shown at 100 and above (laptop)
-  - **How:** open DevTools, Console, run `sessionStorage.setItem('bh.downloads', JSON.stringify({ total: 1234, at: Date.now() }))` and reload. The page uses this cached value for 10 minutes instead of asking GitHub.
+  - **How:** open DevTools, Console, run `sessionStorage.setItem('bh.downloads', JSON.stringify({ total: 1234, at: Date.now() }))` and reload. Run it in the same tab as the page (sessionStorage is per tab; a command run in another tab or window has no effect). The page uses this cached value for 10 minutes instead of asking GitHub.
   - **See:** `1,234 downloads` shows centred under the meta line in the hero and in the closing band, and nothing else on the page moves when it appears.
 - [ ] 18b. Hidden again below 100
   - **How:** run the same command with `total: 99` and reload, then `total: 100` and reload.

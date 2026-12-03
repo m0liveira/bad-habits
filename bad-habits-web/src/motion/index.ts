@@ -63,8 +63,8 @@ export function startMotion(root: Document, opts: { reduced: boolean }): MotionH
 
 /** The copy fades up, then the side phones fan out from behind the front one. */
 function heroEntrance(root: Document): void {
-  // The meta line carries the download count, which motion never hides.
-  const copy = root.querySelectorAll('.hero-copy > :not(.meta)');
+  // The meta line fades with the rest; the count inside it only ever ends fully visible.
+  const copy = root.querySelectorAll('.hero-copy > *');
   const center = root.querySelector<HTMLElement>('.hero-phones .phone[data-pos="center"]');
   const sides = root.querySelectorAll<HTMLElement>(
     '.hero-phones .phone[data-pos="left"], .hero-phones .phone[data-pos="right"]',

@@ -172,16 +172,24 @@ describe('startMotion', () => {
     expect(from.vars.ease).toBe('power3.out');
   });
 
-  it('never hides the download count or the top bar links', () => {
+  it('only fades the count with its meta line, and never touches the top bar links', () => {
     handle = startMotion(document, { reduced: false });
     const targets = allTweens()
       .flatMap((t) => t.targets())
       .filter((el): el is Element => el instanceof Element);
     expect(targets.length).toBeGreaterThan(8);
     for (const el of targets) {
-      expect(el.closest('.meta, .topbar'), el.className).toBeNull();
-      expect(el.querySelector('[data-download-count], .topbar a')).toBeNull();
+      expect(el.closest('[data-download-count], .topbar'), el.className).toBeNull();
+      expect(el.querySelector('.topbar a')).toBeNull();
+      // The count can only be reached through its whole meta line, and that fade ends at opacity 1.
+      if (el.querySelector('[data-download-count]'))
+        expect(el.classList.contains('meta')).toBe(true);
     }
+    const meta = document.querySelector('#hero .meta');
+    const fade = allTweens().find((t) => t.targets().includes(meta as Element));
+    expect(fade).toBeDefined();
+    expect(fade!.vars.startAt ?? fade!.vars).toMatchObject({ opacity: 0 });
+    expect(fade!.totalDuration()).toBeLessThanOrEqual(1.2);
   });
 
   it('animates only transform and opacity', () => {
@@ -265,7 +273,7 @@ describe('the built page', () => {
     expect(reduced.timers).toHaveLength(0);
   });
 
-  it('hides only the hero copy (not the count) and the hero phones while held', () => {
+  it('hides only the hero copy (the meta line with it) and the hero phones while held', () => {
     const css = readdirSync(join(outDir, 'assets'))
       .filter((f) => f.endsWith('.css'))
       .map((f) => readFileSync(join(outDir, 'assets', f), 'utf8'))
@@ -273,7 +281,8 @@ describe('the built page', () => {
     const rules = [...css.matchAll(/([^{}]*\.motion-pending[^{}]*)\{([^}]*)\}/g)];
     expect(rules).toHaveLength(1);
     const [, selector, body] = rules[0];
-    expect(selector).toContain('.hero-copy>:not(.meta)');
+    expect(selector).toContain('.hero-copy>*');
+    expect(selector).not.toContain(':not(');
     expect(selector).toContain('.hero-phones .phone');
     expect(body.trim()).toBe('opacity:0');
   });
