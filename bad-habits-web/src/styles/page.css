@@ -293,3 +293,302 @@ main {
     gap: var(--space-lg);
   }
 }
+
+/*
+ * The film (src/film): only with JavaScript and without reduced motion, html gets .film.
+ * The stage is one screen tall and pinned; the three scenes are layered inside it and the
+ * timeline moves them with transform and opacity only.
+ */
+
+html.film #stage {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  --gutter: max(var(--space-2xl), calc((100% - 1040px) / 2 + var(--space-3xl)));
+}
+
+html.film .scene {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Only the opening shot has links; the layers above it never take a tap. */
+html.film #scene-stairs,
+html.film #scene-phones,
+html.film .film-wash {
+  pointer-events: none;
+}
+
+html.film #chapters {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  z-index: 5;
+  top: var(--space-lg);
+  left: 50%;
+  width: min(220px, 50%);
+  margin-left: max(-110px, -25%);
+}
+
+html.film .chapter {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+html.film .chapter-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary);
+}
+
+html.film .film-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+html.film .film-wash-recap {
+  background: var(--recap-2);
+}
+
+html.film .film-wash-paper {
+  background: var(--color-bg);
+}
+
+/* The closing section rises over the paper while the stage is still pinned. */
+html.film #built {
+  position: relative;
+  z-index: 6;
+  margin-top: -35vh;
+  background: var(--color-bg);
+}
+
+/* Film A: the copy on top, the sprout on its hills filling the rest of the screen. */
+
+html.film #scene-sprout {
+  display: flex;
+  flex-direction: column;
+}
+
+html.film #scene-sprout .scene-copy {
+  max-width: none;
+  padding: 56px var(--gutter) 0;
+}
+
+html.film .scene-copy > * {
+  max-width: 600px;
+}
+
+html.film .sprout-art {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  margin-top: var(--space-xl);
+  border-radius: 0;
+  overflow: visible;
+  container-type: size;
+}
+
+/* The ground reaches below the stage, so its drift never shows a bottom edge. */
+html.film .hill-front {
+  bottom: -60px;
+  height: 130px;
+}
+
+html.film .sprout {
+  left: 0;
+  right: 0;
+  width: min(260px, 92cqh);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+/* Film C: the staircase above (phone) or beside (desktop) one idea at a time. */
+
+html.film #scene-stairs {
+  display: grid;
+  grid-template-columns: min(100%, 340px);
+  align-content: center;
+  justify-content: center;
+  gap: var(--space-3xl);
+  padding: 0 var(--space-2xl);
+}
+
+html.film .stairs {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 140px;
+  /* Bars and gaps in the proportions of the staircase in finish.webp, where they land. */
+  gap: 2.15%;
+}
+
+html.film .stair[data-step='1'] {
+  height: 26.4%;
+}
+html.film .stair[data-step='2'] {
+  height: 43.6%;
+}
+html.film .stair[data-step='3'] {
+  height: 60%;
+}
+html.film .stair[data-step='4'] {
+  height: 77.9%;
+}
+html.film .stair[data-step='5'] {
+  background: var(--color-primarySoft);
+}
+
+html.film .stair-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-primary);
+}
+
+html.film .ideas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+html.film .idea {
+  grid-area: 1 / 1;
+}
+
+/* Film B: phones floating at three depths, nearer ones larger and in front. */
+
+/* On a phone the copy is a band of paper at the top that the phones float under. */
+html.film #scene-phones .scene-copy {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-width: none;
+  padding: 48px var(--gutter) var(--space-lg);
+  background: var(--color-bg);
+}
+
+html.film .phones {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+}
+
+html.film .phone {
+  position: absolute;
+  width: var(--phone-width);
+  margin-left: calc(var(--phone-width) / -2);
+}
+
+html.film .phone[data-depth='near'] {
+  --phone-width: 50vw;
+  z-index: 3;
+}
+html.film .phone[data-depth='mid'] {
+  --phone-width: 42vw;
+  z-index: 2;
+}
+html.film .phone[data-depth='far'] {
+  --phone-width: 36vw;
+  z-index: 1;
+}
+
+/* Where each phone rests when the scene starts; the film then drifts them up by depth. */
+html.film .phone:nth-child(1) {
+  left: 27%;
+  top: 62%;
+}
+html.film .phone:nth-child(2) {
+  left: 70%;
+  top: 88%;
+}
+html.film .phone:nth-child(3) {
+  left: 30%;
+  top: 100%;
+}
+html.film .phone:nth-child(4) {
+  left: 64%;
+  top: 30%;
+}
+html.film .phone:nth-child(5) {
+  left: 68%;
+  top: 112%;
+}
+
+@media (min-width: 900px) {
+  html.film #scene-sprout .scene-copy {
+    padding-top: 80px;
+  }
+
+  html.film .sprout {
+    width: min(340px, 92cqh);
+  }
+
+  html.film .hill-front {
+    height: 151px;
+  }
+
+  html.film #scene-stairs {
+    grid-template-columns: min(440px, 46vw) min(340px, 34vw);
+    align-items: end;
+    gap: min(72px, 5vw);
+  }
+
+  html.film .stairs {
+    height: 200px;
+  }
+
+  html.film #scene-phones .scene-copy {
+    top: 50%;
+    margin-top: -90px;
+    padding: 0 var(--gutter);
+    background: none;
+  }
+
+  html.film #scene-phones .scene-copy > * {
+    max-width: 340px;
+  }
+
+  html.film .phone[data-depth='near'] {
+    --phone-width: 220px;
+  }
+  html.film .phone[data-depth='mid'] {
+    --phone-width: 188px;
+  }
+  html.film .phone[data-depth='far'] {
+    --phone-width: 160px;
+  }
+
+  html.film .phone:nth-child(1) {
+    left: 48%;
+    top: 42%;
+  }
+  html.film .phone:nth-child(2) {
+    left: 63%;
+    top: 88%;
+  }
+  html.film .phone:nth-child(3) {
+    left: 79%;
+    top: 68%;
+  }
+  html.film .phone:nth-child(4) {
+    left: 72%;
+    top: 16%;
+  }
+  html.film .phone:nth-child(5) {
+    left: 91%;
+    top: 84%;
+  }
+}
