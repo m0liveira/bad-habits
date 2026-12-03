@@ -90,7 +90,13 @@ main {
   height: 50%;
 }
 
+.hill-front {
+  height: 70px;
+  z-index: 2;
+}
+
 .sprout {
+  z-index: 1;
   position: absolute;
   left: 50%;
   bottom: 0;
@@ -117,9 +123,8 @@ main {
 .stair {
   position: relative;
   flex: 1;
-  background: var(--color-primary);
+  background: var(--color-primarySoft);
   border-radius: var(--radius-sm);
-  opacity: 0.55;
 }
 
 .stair[data-step='1'] {
@@ -136,7 +141,7 @@ main {
 }
 .stair[data-step='5'] {
   height: 100%;
-  opacity: 1;
+  background: var(--color-primary);
 }
 
 .stair-dot {
@@ -210,12 +215,6 @@ main {
   color: var(--color-inkMuted);
 }
 
-@media (prefers-color-scheme: light) {
-  .phone picture {
-    box-shadow: 0 8px 24px rgba(43, 39, 34, 0.1);
-  }
-}
-
 /* Built with care and the download section */
 
 #built,
@@ -275,6 +274,10 @@ main {
     width: 340px;
     height: 340px;
     margin-left: -170px;
+  }
+
+  .hill-front {
+    height: 91px;
   }
 
   .stairs {

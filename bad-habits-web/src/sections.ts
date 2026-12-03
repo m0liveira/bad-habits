@@ -1,5 +1,5 @@
 import { LINKS, TEST_COUNT_TEXT } from './config';
-import { SPROUT_SVG } from './art/sprout';
+import { SPROUT_BODY_SVG } from './art/sproutBody';
 
 type LinkKey = keyof typeof LINKS;
 
@@ -20,7 +20,7 @@ export function checkLinks(root: ParentNode): string[] {
 export function insertSprout(root: ParentNode): void {
   if (root.querySelector('#sprout-stem')) return;
   const holder = root.querySelector('[data-sprout]');
-  if (holder) holder.innerHTML = SPROUT_SVG;
+  if (holder) holder.innerHTML = SPROUT_BODY_SVG;
 }
 
 export function fillTestCount(root: ParentNode): void {

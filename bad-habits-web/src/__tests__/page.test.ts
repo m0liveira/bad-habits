@@ -119,6 +119,9 @@ describe('the static page', () => {
 
   it('shows the sprout without running scripts', () => {
     expect(doc.querySelector('#scene-sprout #sprout-leafLeft')).not.toBeNull();
+    expect(doc.querySelectorAll('#sprout-ground')).toHaveLength(1);
+    expect(doc.querySelector('.sprout #sprout-ground')).toBeNull();
+    expect(doc.querySelector('svg#sprout-ground')).not.toBeNull();
   });
 });
 
