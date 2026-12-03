@@ -15,9 +15,10 @@ Source of truth, in this order:
 
 ```
 bad-habits/        the Expo app (package.json, app/, src/, test/, modules/, configs); run all npm commands here
+bad-habits-web/    the landing page (Vite, own package.json); its npm commands (dev, build, test, lint) run there
 design-system/     design tokens, MASTER.md, contrast.py, logo/ (the logo master and its SVGs)
 docs/              spec, plan, verification checklist, screenshots
-.github/workflows/ CI (runs inside bad-habits/)
+.github/workflows/ CI (ci.yml: app job in bad-habits/, web job in bad-habits-web/) and the Pages deploy (pages.yml)
 .superpowers/      git-ignored scratch (brainstorm mockups, plan-execution ledger)
 ```
 

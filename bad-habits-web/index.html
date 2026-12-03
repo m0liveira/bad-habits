@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bad Habits</title>
+    <meta
+      name="description"
+      content="Bad Habits is a free, offline Android habit app. It raises your goal gradually, forgives a missed day and keeps your why in view. No account, no network."
+    />
+    <link rel="canonical" href="https://m0liveira.github.io/bad-habits/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/lora/files/lora-latin-600-normal.woff2"
+    />
+    <meta name="theme-color" content="#F6F1E7" />
+    <meta name="color-scheme" content="light" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bad Habits" />
+    <meta property="og:title" content="Bad Habits: small steps, lasting change" />
+    <meta
+      property="og:description"
+      content="A free, offline Android habit app that helps you reach goals gradually."
+    />
+    <meta property="og:url" content="https://m0liveira.github.io/bad-habits/" />
+    <meta property="og:image" content="https://m0liveira.github.io/bad-habits/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Hides the hero until the motion script starts its entrance, so it never shows and then
+      // blanks. Only with motion allowed, and never for long: the hero comes back on its own.
+      (function (root) {
+        if (!window.matchMedia || !matchMedia('(prefers-reduced-motion: no-preference)').matches)
+          return;
+        root.classList.add('motion-pending');
+        setTimeout(function () {
+          root.classList.remove('motion-pending');
+        }, 2500);
+      })(document.documentElement);
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#download">Skip to download</a>
+
+    <header class="topbar">
+      <div class="topbar-inner container">
+        <a class="brand" href="#hero">
+          <span class="brand-mark" data-sprout aria-hidden="true"><!--sprout--></span>
+          <span class="brand-name">Bad Habits</span>
+        </a>
+        <nav class="topbar-nav" aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#faq">FAQ</a>
+          <a data-link="repo" href="https://github.com/m0liveira/bad-habits">GitHub</a>
+        </nav>
+        <a
+          class="button button-primary button-small"
+          data-link="download"
+          href="https://github.com/m0liveira/bad-habits/releases/latest/download/bad-habits.apk"
+          >Download</a
+        >
+      </div>
+    </header>
+
+    <main>
+      <section id="hero" class="hero">
+        <div class="hero-copy container">
+          <p class="eyebrow">A habit app for real life</p>
+          <h1>Small steps. <br />Lasting change.</h1>
+          <p class="hero-lede">
+            Bad Habits raises your goal gradually, forgives a missed day and keeps your why in view.
+          </p>
+          <p class="actions">
+            <a
+              class="button button-primary"
+              data-link="download"
+              href="https://github.com/m0liveira/bad-habits/releases/latest/download/bad-habits.apk"
+              >Download for Android</a
+            >
+            <a
+              class="button button-secondary"
+              data-link="repo"
+              href="https://github.com/m0liveira/bad-habits"
+              >View on GitHub</a
+            >
+          </p>
+          <p class="meta">
+            <span class="meta-line"
+              >Free · Android · No account<span class="meta-count" data-download-count hidden></span
+            ></span>
+          </p>
+        </div>
+        <div class="hero-phones">
+          <div class="phone" data-pos="left">
+            <picture>
+              <img
+                src="/screens/detail.webp"
+                srcset="/screens/detail.webp 640w, /screens/detail@2x.webp 1280w"
+                sizes="(min-width: 900px) 244px, 152px"
+                width="640"
+                height="1271"
+                loading="eager"
+                decoding="async"
+                alt="A habit's page with its why and a staircase of levels."
+              />
+            </picture>
+          </div>
+          <div class="phone" data-pos="center">
+            <picture>
+              <img
+                src="/screens/today-light.webp"
+                srcset="/screens/today-light.webp 640w, /screens/today-light@2x.webp 1280w"
+                sizes="(min-width: 900px) 284px, 184px"
+                width="640"
+                height="1271"
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+                alt="The Today screen: a list of habits with progress bars."
+              />
+            </picture>
+          </div>
+          <div class="phone" data-pos="right">
+            <picture>
+              <img
+                src="/screens/finish.webp"
+                srcset="/screens/finish.webp 640w, /screens/finish@2x.webp 1280w"
+                sizes="(min-width: 900px) 244px, 152px"
+                width="640"
+                height="1271"
+                loading="eager"
+                decoding="async"
+                alt="The You did it screen, with every step of the staircase climbed."
+              />
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" aria-label="Features">
+        <div class="band" data-feature="levels">
+          <div class="band-inner container">
+            <div class="band-media">
+              <div class="phone">
+                <picture>
+                  <img
+                    src="/screens/level-up.webp"
+                    srcset="/screens/level-up.webp 640w, /screens/level-up@2x.webp 1280w"
+                    sizes="(min-width: 900px) 304px, 224px"
+                    width="640"
+                    height="1271"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A sheet reading Level 3: 24 min a day, rising over the Today screen, with a Keep going button."
+                  />
+                </picture>
+              </div>
+            </div>
+            <div class="band-copy">
+              <p class="eyebrow">Levels</p>
+              <h2>You don't need willpower. You need a smaller first step.</h2>
+              <p>
+                Your first level is a fifth of your goal by default, small enough for a hard day.
+                Good days move you up one level at a time, so the goal grows as you do.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="band" data-feature="today">
+          <div class="band-inner container">
+            <div class="band-media">
+              <div class="phone">
+                <picture>
+                  <img
+                    src="/screens/today-light.webp"
+                    srcset="/screens/today-light.webp 640w, /screens/today-light@2x.webp 1280w"
+                    sizes="(min-width: 900px) 304px, 224px"
+                    width="640"
+                    height="1271"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Today screen: a list of habits with progress bars, in the app's paper-and-green look."
+                  />
+                </picture>
+              </div>
+            </div>
+            <div class="band-copy">
+              <p class="eyebrow">Today</p>
+              <h2>Everything for today, in one calm list.</h2>
+              <p>
+                Each habit shows where you stand and what's left. One tap logs it, and the bar fills
+                in.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="band" data-feature="why">
+          <div class="band-inner container">
+            <div class="band-media">
+              <div class="phone">
+                <picture>
+                  <img
+                    src="/screens/detail.webp"
+                    srcset="/screens/detail.webp 640w, /screens/detail@2x.webp 1280w"
+                    sizes="(min-width: 900px) 304px, 224px"
+                    width="640"
+                    height="1271"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A habit's page with its why, a four-level staircase with the third level reached, and a history calendar."
+                  />
+                </picture>
+              </div>
+            </div>
+            <div class="band-copy">
+              <p class="eyebrow">Your why</p>
+              <h2>Remember why you started.</h2>
+              <p>
+                Write down why a habit matters to you. It stays at the top of the habit's page,
+                there on the days you need it most.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="band" data-feature="level-up">
+          <div class="band-inner container">
+            <div class="band-media">
+              <div class="phone">
+                <picture>
+                  <img
+                    src="/screens/finish.webp"
+                    srcset="/screens/finish.webp 640w, /screens/finish@2x.webp 1280w"
+                    sizes="(min-width: 900px) 304px, 224px"
+                    width="640"
+                    height="1271"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The You did it screen: a five-step staircase from 6 to 30 reps with the last step reached."
+                  />
+                </picture>
+              </div>
+            </div>
+            <div class="band-copy">
+              <p class="eyebrow">Level up</p>
+              <h2>Climb when you're ready, not before.</h2>
+              <p>
+                The next level arrives when you've earned it, and the staircase shows how far you've
+                climbed. At the top, you choose what comes next: a bigger goal, or done.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="band" data-feature="year">
+          <div class="band-inner container">
+            <div class="band-media">
+              <div class="phone">
+                <picture>
+                  <img
+                    src="/screens/recap-1.webp"
+                    srcset="/screens/recap-1.webp 640w, /screens/recap-1@2x.webp 1280w"
+                    sizes="(min-width: 900px) 304px, 224px"
+                    width="640"
+                    height="1271"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A year-in-review card on a warm amber background: 316 days you showed up for at least one habit."
+                  />
+                </picture>
+              </div>
+            </div>
+            <div class="band-copy">
+              <p class="eyebrow">Your year</p>
+              <h2>A look back at every day you showed up.</h2>
+              <p>
+                At the end of the year, a short recap counts the days you kept going. Kind numbers
+                only, nothing about the days you missed.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="small-things container">
+          <p class="eyebrow">Also inside</p>
+          <h2 class="section-title">And the small things that help</h2>
+          <ul class="cards">
+            <li class="card">
+              <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <h3>Never miss twice</h3>
+              <p>One missed day changes nothing. Your progress waits for you.</p>
+            </li>
+            <li class="card">
+              <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M10.27 21a2 2 0 0 0 3.46 0" />
+                <path
+                  d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"
+                />
+              </svg>
+              <h3>Reminders</h3>
+              <p>A gentle nudge at the time you pick. Log straight from it.</p>
+            </li>
+            <li class="card">
+              <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                <path d="M12 18v-6" />
+                <path d="m9 15 3 3 3-3" />
+              </svg>
+              <h3>Backups you own</h3>
+              <p>Save everything to a file, keep it where you like, restore it any time.</p>
+            </li>
+            <li class="card">
+              <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="m8.59 13.51 6.83 3.98" />
+                <path d="m15.41 6.51-6.82 3.98" />
+              </svg>
+              <h3>Share a habit</h3>
+              <p>Send a habit as a link or a QR code, so a friend can start it fresh.</p>
+            </li>
+            <li class="card">
+              <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <h3>Offline and private</h3>
+              <p>No account and no network. Your habits stay on your phone.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="how" class="how">
+        <div class="container">
+          <p class="eyebrow">How it works</p>
+          <h2 class="section-title">Three steps, at your pace.</h2>
+          <ol class="steps">
+            <li class="step">
+              <span class="step-number" aria-hidden="true">1</span>
+              <h3>Pick a habit</h3>
+              <p>
+                Something to build up, like reading or running, or something to cut down. Set the
+                goal you'd like to reach.
+              </p>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">2</span>
+              <h3>Start small</h3>
+              <p>
+                Your first level is a small step toward that goal, easy enough for a busy day. Log
+                it with a tap.
+              </p>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">3</span>
+              <h3>Level up when you're ready</h3>
+              <p>
+                Good days move you up one level at a time, and a missed day never wipes out your
+                progress.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="faq" class="faq">
+        <div class="container faq-inner">
+          <div class="faq-intro">
+            <p class="eyebrow">FAQ</p>
+            <h2 class="section-title">Questions, answered.</h2>
+          </div>
+          <div class="faq-list">
+            <details>
+              <summary>Is it free?</summary>
+              <div class="answer">
+                <p>Yes. Bad Habits is free and open source, with no ads and nothing to buy.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Do I need an account?</summary>
+              <div class="answer">
+                <p>No. There's nothing to sign up for: open the app and add your first habit.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Is there an iPhone version?</summary>
+              <div class="answer">
+                <p>Not yet. Bad Habits is Android only for now.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Where is my data?</summary>
+              <div class="answer">
+                <p>
+                  On your phone, and nowhere else. The app works fully offline. Backups are files
+                  you save yourself, wherever you choose.
+                </p>
+              </div>
+            </details>
+            <details>
+              <summary>How do I install an APK?</summary>
+              <div class="answer">
+                <p>Bad Habits isn't in an app store yet, so you install the file itself:</p>
+                <ol class="install-steps">
+                  <li>
+                    Open the downloaded file, <span class="file">bad-habits.apk</span>, on your
+                    phone.
+                  </li>
+                  <li>
+                    If Android asks, allow installs from your browser or files app. You can switch
+                    that off again afterwards.
+                  </li>
+                  <li>Tap Install, then open Bad Habits and add your first habit.</li>
+                </ol>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="download" class="closing">
+        <div class="container closing-inner">
+          <h2 class="closing-title">Start with one small step.</h2>
+          <p class="closing-lede">No account, no ads, and your habits never leave your phone.</p>
+          <p class="actions">
+            <a
+              class="button button-primary"
+              data-link="download"
+              href="https://github.com/m0liveira/bad-habits/releases/latest/download/bad-habits.apk"
+              >Download for Android</a
+            >
+            <a
+              class="button button-secondary"
+              data-link="releases"
+              href="https://github.com/m0liveira/bad-habits/releases/latest"
+              >Latest release</a
+            >
+          </p>
+          <p class="meta">
+            <span class="meta-line"
+              >Free and open source<span class="meta-count" data-download-count hidden></span
+            ></span>
+          </p>
+          <div class="install">
+            <h3>How to install</h3>
+            <ol class="install-steps">
+              <li>
+                Open the downloaded file, <span class="file">bad-habits.apk</span>, on your phone.
+              </li>
+              <li>
+                If Android asks, allow installs from your browser or files app. You can switch that
+                off again afterwards.
+              </li>
+              <li>Tap Install, then open Bad Habits and add your first habit.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="brand">
+          <span class="brand-mark" data-sprout aria-hidden="true"><!--sprout--></span>
+          <span class="brand-name">Bad Habits</span>
+        </p>
+        <nav class="footer-nav" aria-label="Project">
+          <a data-link="repo" href="https://github.com/m0liveira/bad-habits">GitHub</a>
+          <a data-link="releases" href="https://github.com/m0liveira/bad-habits/releases/latest"
+            >Latest release</a
+          >
+          <a data-link="readme" href="https://github.com/m0liveira/bad-habits#readme"
+            >Built in the open</a
+          >
+        </nav>
+        <p class="footer-note">
+          Open source under the
+          <a data-link="license" href="https://github.com/m0liveira/bad-habits/blob/main/LICENSE"
+            >MIT license</a
+          >.
+        </p>
+      </div>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

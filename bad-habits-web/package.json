@@ -1,0 +1,36 @@
+{
+  "name": "bad-habits-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run tokens && npm run assets && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "tokens": "tsx scripts/tokensToCss.ts",
+    "assets": "tsx scripts/assets.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/lora": "^5.3.0",
+    "gsap": "^3.15.1"
+  }
+}
