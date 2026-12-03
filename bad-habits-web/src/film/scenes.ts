@@ -236,7 +236,7 @@ export function toStairs(tl: gsap.core.Timeline, cast: Cast, geo: Geo): void {
   const at = DUR.sprout;
   const d = DUR.toStairs;
   tl.addLabel('toStairs', at);
-  tl.to(sprout.copy, { opacity: 0, y: -32, duration: d * 0.45, ease: EASE }, at);
+  tl.to(sprout.copy, { autoAlpha: 0, y: -32, duration: d * 0.45, ease: EASE }, at);
   tl.to(sprout.scene, { y: () => geo().sceneDrop, duration: d * 0.8, ease: EASE }, at);
   tl.to(sprout.art, { scale: 1, duration: d * 0.8, ease: EASE }, at);
   tl.to([sprout.back, sprout.mid], { opacity: 0, duration: d * 0.5, ease: EASE }, at + d * 0.2);
@@ -265,7 +265,7 @@ export function toStairs(tl: gsap.core.Timeline, cast: Cast, geo: Geo): void {
   tl.to(stairs.scene, { opacity: 1, duration: d * 0.3, ease: EASE }, at + d * 0.55);
   tl.to(stairs.fills[0], { scaleY: 1, duration: d * 0.3, ease: EASE }, at + d * 0.55);
   tl.to(sprout.stem, { opacity: 0, duration: d * 0.1, ease: EASE }, at + d * 0.7);
-  tl.to(sprout.scene, { opacity: 0, duration: d * 0.15, ease: EASE }, at + d * 0.85);
+  tl.to(sprout.scene, { autoAlpha: 0, duration: d * 0.15, ease: EASE }, at + d * 0.85);
 }
 
 /** C: one bar per beat; its idea comes in and the last one leaves. The last bar pops once. */

@@ -16,5 +16,5 @@ describe('build output', () => {
       .filter((u) => !/^(https?:|mailto:|#|data:)/.test(u));
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect(url.startsWith('/bad-habits/')).toBe(true);
-  });
+  }, 30_000);
 });

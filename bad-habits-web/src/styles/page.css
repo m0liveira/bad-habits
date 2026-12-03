@@ -250,13 +250,14 @@ main {
   list-style: decimal;
 }
 
-#download footer {
-  margin-top: var(--space-4xl);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--color-border);
+body > footer {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-lg) var(--space-4xl);
 }
 
-#download footer > * + * {
+body > footer > * + * {
   margin-top: var(--space-sm);
 }
 
@@ -264,6 +265,10 @@ main {
   .scene,
   .section {
     padding: 96px var(--space-3xl);
+  }
+
+  body > footer {
+    padding-inline: var(--space-3xl);
   }
 
   .sprout-art {
@@ -316,7 +321,8 @@ html.film .scene {
   padding: 0;
 }
 
-/* Only the opening shot has links; the layers above it never take a tap. */
+/* The layers above the opening shot never take a tap; the opening shot's own copy
+   turns visibility:hidden once it has faded (autoAlpha), so it can't be clicked or focused. */
 html.film #scene-stairs,
 html.film #scene-phones,
 html.film .film-wash {

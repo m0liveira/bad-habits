@@ -20,6 +20,7 @@ const ALLOWED = new Set([
   'scaleY',
   'rotation',
   'opacity',
+  'autoAlpha', // opacity plus visibility: no layout
   'transformOrigin',
 ]);
 // Tween settings that are not animated properties (callbacks, on…, are skipped too).
@@ -166,6 +167,20 @@ describe('startFilm', () => {
     ScrollTrigger.refresh();
     // The hero phone is centred on the stage, so its start x follows the stage's width.
     expect(Number(gsap.getProperty(hero, 'x'))).toBeCloseTo(before + 500, 0);
+  });
+
+  it('hides the hero buttons from clicks and focus once they have faded out', () => {
+    handle = startFilm(document, { reduced: false });
+    const copy = document.querySelector<HTMLElement>('#scene-sprout .scene-copy')!;
+    const tl = theTimeline();
+    tl.progress(tl.labels.stairs / tl.duration());
+    expect(getComputedStyle(copy).visibility).toBe('hidden');
+    tl.progress(0);
+    expect(getComputedStyle(copy).visibility).not.toBe('hidden');
+    tl.progress(1);
+    handle!.kill();
+    handle = null;
+    expect(copy.style.visibility).toBe('');
   });
 
   it('animates only transform and opacity', () => {

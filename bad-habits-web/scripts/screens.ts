@@ -11,7 +11,6 @@ export const SCREENS = [
   'level-up',
   'finish',
   'recap-1',
-  'recap-4',
 ] as const;
 
 const TOP = 0.07;

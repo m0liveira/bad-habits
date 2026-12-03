@@ -11,7 +11,7 @@ bad-habits/        the Expo app (package.json, app/, src/, test/, configs); run 
 bad-habits-web/    the landing page (Vite, own package.json); run its npm commands there
 design-system/     design tokens, MASTER.md, contrast.py
 docs/              spec, plan, device verification checklist, screenshots
-.github/workflows/ CI
+.github/workflows/ CI and the Pages deploy (pages.yml)
 ```
 
 ## Commands
@@ -33,7 +33,7 @@ From the repo root: `python design-system/bad-habits/contrast.py` (WCAG contrast
 
 ## Website
 
-The landing page is at https://m0liveira.github.io/bad-habits/ (source in `bad-habits-web/`, see its README; deployed by `.github/workflows/pages.yml`).
+The landing page will be at https://m0liveira.github.io/bad-habits/ once GitHub Pages is enabled (source in `bad-habits-web/`, see its README; deployed by `.github/workflows/pages.yml`).
 
 ## Builds (EAS)
 

@@ -89,7 +89,7 @@ describe('the static page', () => {
   it('says Android only and shows the test count and license', () => {
     const download = text(doc.querySelector('#download')!);
     expect(download).toContain('Android only for now');
-    expect(download).toContain('MIT');
+    expect(text(doc.querySelector('body > footer')!)).toContain('MIT');
     expect(text(doc.querySelector('#built')!)).toContain(TEST_COUNT_TEXT);
   });
 
