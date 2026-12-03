@@ -1,0 +1,292 @@
+/* The static page: every scene in its final state, stacked. The film (later) animates this. */
+
+main {
+  overflow-x: clip;
+}
+
+#chapters {
+  display: none;
+}
+
+.scene,
+.section {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-4xl) var(--space-lg);
+}
+
+.scene-copy,
+.section > * {
+  max-width: 600px;
+}
+
+.scene-copy > * + *,
+.section > * + * {
+  margin-top: var(--space-lg);
+}
+
+/* Buttons */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-2xl);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+  font-weight: var(--type-label-weight);
+  text-decoration: none;
+}
+
+.button-primary {
+  background: var(--color-primary);
+  color: var(--color-onPrimary);
+}
+
+.button-quiet {
+  background: transparent;
+  color: var(--color-primary);
+  border-color: var(--color-border);
+}
+
+.text-link {
+  font-weight: var(--type-label-weight);
+}
+
+/* Scene A: the sprout */
+
+#scene-sprout {
+  padding-top: var(--space-4xl);
+}
+
+.sprout-art {
+  position: relative;
+  margin-top: var(--space-3xl);
+  height: 280px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.hill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 70%;
+}
+
+.hill-mid {
+  height: 50%;
+}
+
+.sprout {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 260px;
+  height: 260px;
+  margin-left: -130px;
+}
+
+.sprout svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Scene C: the staircase and its ideas */
+
+.stairs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  height: 160px;
+  max-width: 420px;
+}
+
+.stair {
+  position: relative;
+  flex: 1;
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  opacity: 0.55;
+}
+
+.stair[data-step='1'] {
+  height: 28%;
+}
+.stair[data-step='2'] {
+  height: 46%;
+}
+.stair[data-step='3'] {
+  height: 64%;
+}
+.stair[data-step='4'] {
+  height: 82%;
+}
+.stair[data-step='5'] {
+  height: 100%;
+  opacity: 1;
+}
+
+.stair-dot {
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  border: 2px solid var(--color-bg);
+}
+
+.ideas {
+  display: grid;
+  gap: var(--space-2xl);
+  margin-top: var(--space-3xl);
+}
+
+.idea {
+  padding: var(--space-lg) var(--space-xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.idea h2 {
+  font-size: var(--type-heading-size);
+  line-height: var(--type-heading-line);
+}
+
+.idea p {
+  margin-top: var(--space-sm);
+  color: var(--color-inkMuted);
+}
+
+/* Scene B: the phones */
+
+.phones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xl) var(--space-lg);
+  margin-top: var(--space-3xl);
+}
+
+.phone figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.phone picture {
+  display: block;
+  aspect-ratio: 640 / 1271;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-surfaceSunken);
+}
+
+.phone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.phone figcaption {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  color: var(--color-inkMuted);
+}
+
+@media (prefers-color-scheme: light) {
+  .phone picture {
+    box-shadow: 0 8px 24px rgba(43, 39, 34, 0.1);
+  }
+}
+
+/* Built with care and the download section */
+
+#built,
+#download {
+  border-top: 1px solid var(--color-border);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.facts li {
+  padding-left: var(--space-xl);
+  position: relative;
+}
+
+.facts li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-md);
+  padding-left: var(--space-2xl);
+  list-style: decimal;
+}
+
+#download footer {
+  margin-top: var(--space-4xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+#download footer > * + * {
+  margin-top: var(--space-sm);
+}
+
+@media (min-width: 900px) {
+  .scene,
+  .section {
+    padding: 96px var(--space-3xl);
+  }
+
+  .sprout-art {
+    height: 380px;
+  }
+
+  .sprout {
+    width: 340px;
+    height: 340px;
+    margin-left: -170px;
+  }
+
+  .stairs {
+    height: 220px;
+  }
+
+  .ideas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .phones {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+}
