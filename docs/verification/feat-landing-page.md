@@ -1,41 +1,86 @@
 # feat/landing-page: the website
 
-How to run the phone setup: see [README.md](README.md). This branch is the site in `bad-habits-web/`, not the app, so no build or data reset is needed. Open the deployed site (https://m0liveira.github.io/bad-habits/) or run `npm run build` then `npm run preview` in `bad-habits-web/`.
+How to run the phone setup: see [README.md](README.md). This branch is the site in `bad-habits-web/`, not the app, so no build or data reset is needed. Open the deployed site (https://m0liveira.github.io/bad-habits/) or, from `bad-habits-web/`, run `npm run build` then `npm run preview` and open http://localhost:4173/bad-habits/.
 
-Claude already checked the film in headless Chrome at 1280, 390 and 360 widths. The phone checks below are about feel: pace, smoothness and the address bar.
+Run the list on desktop Chrome (a laptop browser) and on the Pixel. The site is light only, so there is no dark pass.
 
-Run the whole list on desktop Chrome and on the Pixel, in light and dark.
+## Setup
 
-## The film
+- [ ] 1. Build and serve
+  - **How:** in `bad-habits-web/`, run `npm run build`, then `npm run preview`.
+  - **See:** the build ends green and http://localhost:4173/bad-habits/ opens the page.
 
-- [x] Scroll forward and back (pass)
-  - **How:** scroll the whole film down and back up. There is no cut between scenes, the stairs land on the Finish shot, and nothing janks or jumps.
-- [x] Pace and smoothness (Pixel) (pass)
-  - **How:** scroll with a flick and slowly. It follows your finger, with no stutter and a calm pace.
-- [x] 360-wide phone and the address bar (Pixel) (pass)
-  - **How:** at 360 wide (or Display size at the largest), scroll so the address bar hides and shows. The pinned stage does not jump and no text is cut.
-- [x] Light and dark (pass)
-  - **How:** switch the system theme. Colours follow it, and dark screenshots appear where light ones would clash.
+## The page
 
-## Without motion or script
+- [ ] 2. Page structure
+  - **How:** scroll from top to bottom.
+  - **See:** top bar, hero with three phones, five feature bands, a row of five cards, three steps, five FAQ items, the closing download band and the footer. One screenshot per band, all mockup data and none with a status bar.
+- [ ] 3. Tab title
+  - **How:** look at the browser tab.
+  - **See:** `Bad Habits`.
+- [ ] 4. Light only
+  - **How:** set the OS to dark mode and reload.
+  - **See:** the page is still the light paper look, on desktop and on the Pixel.
 
-- [x] Reduced motion (pass)
-  - **How:** turn on the OS setting (Pixel: Remove animations). The page is static, nothing is pinned, and every section, text and screenshot is visible.
-- [x] JavaScript off (pass)
-  - **How:** disable JavaScript in the browser site settings and reload. The complete static page shows.
+## Motion
 
-## Links and keyboard
+- [ ] 5. Hero entrance
+  - **How:** reload with the top of the page in view.
+  - **See:** the text fades up first, then the two side phones fan out from behind the front one. It plays once, in under a second or so, and holds nothing back.
+- [ ] 6. Hero drift
+  - **How:** scroll down slowly past the hero.
+  - **See:** the side phones drift slightly apart and down. It is small and nothing else is scroll-driven.
+- [ ] 7. Reveals play once
+  - **How:** scroll down. Each band's screenshot rises and fades in, and its text follows. The cards and the steps appear one after another. Then scroll back up and down again.
+  - **See:** each part animates once as it arrives and does not replay on the way back.
+- [ ] 8. Reduced motion
+  - **How:** turn on the OS setting (Android: Settings → Accessibility → Remove animations; Windows: Settings → Accessibility → Visual effects → Animation effects off) and reload.
+  - **See:** nothing animates and every part is already visible.
+- [ ] 9. JavaScript off
+  - **How:** disable JavaScript in the browser site settings and reload.
+  - **See:** the complete page shows, nothing is hidden, and no count text appears.
+- [ ] 10. No hero flash on a slow network
+  - **How:** in DevTools, Network: turn on Disable cache, set Slow 4G, and reload.
+  - **See:** the hero never shows and then blanks before it animates in.
+- [ ] 11. Top bar hairline
+  - **How:** scroll a little, then back to the top. Repeat with reduced motion on.
+  - **See:** a thin line and a translucent paper background appear after scrolling and go at the top, with or without reduced motion.
 
-- [x] Download (pass)
-  - **How:** tap Download. It downloads a file named `bad-habits.apk` (needs a release with that asset).
-- [x] GitHub links (pass)
-  - **How:** the repo and releases links open the right pages.
-- [x] Tab order (pass)
-  - **How:** press Tab through the page. The order follows the reading order, focus is always visible, and no hidden element takes focus.
+## Navigation
+
+- [ ] 12. Narrow phones
+  - **How:** open it on the Pixel, or narrow the window below 760 px.
+  - **See:** the How it works, Features, FAQ and GitHub links are hidden and the Download button stays. Nothing scrolls sideways.
+- [ ] 13. In-page links
+  - **How:** on desktop, click How it works, Features and FAQ in the top bar.
+  - **See:** each scrolls to its section with the heading in view, not under the top bar.
+- [ ] 14. Download
+  - **How:** tap every Download button (top bar, hero, closing band). It needs a release with that asset.
+  - **See:** each downloads a file named `bad-habits.apk`.
+- [ ] 15. GitHub links
+  - **How:** open GitHub, Latest release, Built in the open and MIT license.
+  - **See:** each opens the right page.
+- [ ] 16. Keyboard and FAQ
+  - **How:** press Tab through the page, and open and close each FAQ item with Enter or Space.
+  - **See:** the order follows the reading order, focus is always visible, no hidden element takes focus, and each FAQ item opens and closes.
+
+## The download count
+
+- [ ] 17. Hidden below 100
+  - **How:** load the page with the real data (below 100 downloads today).
+  - **See:** no count in the hero or the closing band, and no gap where it would be.
+- [ ] 18. Shown above 100
+  - **How:** in DevTools, Network: add a request override on the `api.github.com` releases URL with the body `[{"assets":[{"name":"bad-habits.apk","download_count":1234}]}]`. Open the page in a new tab, or clear the `bh.downloads` key in sessionStorage first, because it caches for 10 minutes.
+  - **See:** `1,234 downloads` shows centred under the meta line in the hero and in the closing band, and nothing else on the page moves when it appears.
+- [ ] 19. Offline or blocked
+  - **How:** clear `bh.downloads`, then go offline in DevTools (or block the request) and reload.
+  - **See:** no count, and the rest of the page is intact.
 
 ## Quality
 
-- [x] Lighthouse mobile (pass)
-  - **How:** in Chrome DevTools, run Lighthouse (Mobile) on the deployed site or on `npm run preview`. Performance, Accessibility, Best Practices and SEO are each 90 or more.
-- [x] Screenshots (pass)
-  - **How:** look at every screenshot. None shows a status bar, and all show only mockup data.
+- [ ] 20. Lighthouse mobile
+  - **How:** in Chrome DevTools, run Lighthouse (Mobile) on the deployed site or on `npm run preview`.
+  - **See:** Performance, Accessibility, Best Practices and SEO are each 90 or more.
+- [ ] 21. CI and Pages
+  - **How:** check the `web` job in the CI run, and the Pages workflow after a merge to `main`.
+  - **See:** both are green and the site is live at https://m0liveira.github.io/bad-habits/.

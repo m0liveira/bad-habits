@@ -1,5 +1,7 @@
 # Landing page: design
 
+> Superseded in parts by [2026-12-03-landing-page-v2-design.md](2026-12-03-landing-page-v2-design.md): the scroll film, dark mode and the page structure.
+
 Date: 2026-12-03. Branch: `feat/landing-page`. Size: a project (full design).
 
 ## Intent
