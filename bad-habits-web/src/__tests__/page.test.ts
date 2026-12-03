@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Window } from 'happy-dom';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SPROUT_MARK_SVG } from '../art/sproutBody';
 import { LINKS, SITE_URL } from '../config';
 import { SCREEN_SIZE } from '../screens';
 import { checkLinks, insertSprout } from '../sections';
@@ -13,6 +14,7 @@ const outDir = mkdtempSync(join(tmpdir(), 'bh-page-'));
 afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 
 let doc: Document;
+let css: string;
 
 beforeAll(async () => {
   await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true } });
@@ -20,87 +22,163 @@ beforeAll(async () => {
   const win = new Window();
   win.document.write(html);
   doc = win.document as unknown as Document;
+  const assets = join(outDir, 'assets');
+  css = readdirSync(assets)
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => readFileSync(join(assets, f), 'utf8'))
+    .join('\n');
 }, 60_000);
 
 const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+const all = (selector: string) => [...doc.querySelectorAll(selector)];
 
-describe('the static page', () => {
-  it('has one h1 and the section headings in order', () => {
-    expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    const h2 = [...doc.querySelectorAll('h2')].map(text);
-    expect(h2.slice(0, 5)).toEqual([
-      'Start small',
-      'Never miss twice',
-      'Keep your why in view',
-      "Level up when you're ready",
-      'Yours, offline',
-    ]);
-    expect(h2).toHaveLength(8);
-    const order = [doc.querySelector('h1'), ...[...doc.querySelectorAll('h2')]] as Element[];
-    const ids = ['#scene-sprout', '#scene-stairs', '#scene-phones', '#built', '#download'];
-    const positions = ids.map((id) => {
-      const section = doc.querySelector(id)!;
-      return order.findIndex((h) => section.contains(h));
-    });
-    expect(positions).toEqual([...positions].sort((a, b) => a - b));
-    expect(positions.every((p) => p >= 0)).toBe(true);
-    expect(text(doc.querySelector('#built h2')!)).toBe('Built with care');
+describe('the product page', () => {
+  it('has one h1 with the headline', () => {
+    expect(all('h1')).toHaveLength(1);
+    expect(text(doc.querySelector('h1')!)).toBe('Small steps. Lasting change.');
+    expect(doc.querySelector('#hero h1')).not.toBeNull();
   });
 
-  it('has the scene contract for the film', () => {
-    const stage = doc.querySelector('#stage')!;
-    for (const id of ['#scene-sprout', '#scene-stairs', '#scene-phones', '#chapters']) {
-      expect(stage.querySelector(id), id).not.toBeNull();
-    }
-    expect(doc.querySelector('#stage ~ #built')).not.toBeNull();
-    expect(doc.querySelector('#stage ~ #download')).not.toBeNull();
-    expect(doc.querySelector('#scene-sprout .hill-back')).not.toBeNull();
-    expect(doc.querySelector('#scene-sprout .hill-mid')).not.toBeNull();
-    expect(doc.querySelectorAll('#chapters .chapter')).toHaveLength(3);
-    expect(doc.querySelector('#chapters')!.getAttribute('aria-hidden')).toBe('true');
-    for (let step = 1; step <= 5; step++) {
-      expect(doc.querySelector(`.stair[data-step="${step}"]`)).not.toBeNull();
-      expect(doc.querySelector(`.idea[data-step="${step}"]`)).not.toBeNull();
-    }
-    expect(doc.querySelector('.stair-dot')).not.toBeNull();
-    for (const depth of ['near', 'mid', 'far']) {
-      expect(doc.querySelector(`.phone[data-depth="${depth}"] img`), depth).not.toBeNull();
+  it('has the sections in order, each with a heading or a label', () => {
+    const ids = all('main > section').map((s) => s.id);
+    expect(ids).toEqual(['hero', 'features', 'how', 'faq', 'download']);
+    for (const id of ids) {
+      const section = doc.getElementById(id)!;
+      const named = section.querySelector('h1, h2') ?? section.getAttribute('aria-label');
+      expect(named, id).toBeTruthy();
     }
   });
 
-  it('links every APK to the latest release with the same words', () => {
-    const apk = [...doc.querySelectorAll('a[href*="bad-habits.apk"]')];
-    expect(apk.length).toBeGreaterThanOrEqual(2);
-    for (const a of apk) {
+  it('has a sticky top bar with the in-page links and GitHub', () => {
+    const bar = doc.querySelector('header.topbar')!;
+    expect(bar).not.toBeNull();
+    const hrefs = [...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(expect.arrayContaining(['#how', '#features', '#faq', LINKS.repo]));
+    for (const href of ['#how', '#features', '#faq']) {
+      expect(doc.getElementById(href.slice(1)), href).not.toBeNull();
+    }
+    expect(css).toContain('scroll-margin-top');
+  });
+
+  it('links every Download button straight to the APK', () => {
+    const downloads = all('a').filter((a) =>
+      ['Download', 'Download for Android'].includes(text(a)),
+    );
+    expect(downloads.length).toBeGreaterThanOrEqual(3);
+    for (const a of downloads) expect(a.getAttribute('href')).toBe(LINKS.download);
+    for (const where of ['header.topbar', '#hero', '#download']) {
+      expect(doc.querySelector(`${where} a[href="${LINKS.download}"]`), where).not.toBeNull();
+    }
+    for (const a of all('a[href*="bad-habits.apk"]')) {
       expect(a.getAttribute('href')).toBe(LINKS.download);
-      expect(text(a)).toBe('Download for Android');
     }
-    expect(doc.querySelector(`#download a[href="${LINKS.releases}"]`)).not.toBeNull();
+    expect(text(doc.querySelector(`#hero a[href="${LINKS.repo}"]`)!)).toBe('View on GitHub');
   });
 
-  it('links the repository from the hero and the footer', () => {
-    for (const where of ['#scene-sprout', 'footer']) {
-      const a = doc.querySelector(`${where} a[href="${LINKS.repo}"]`);
-      expect(a, where).not.toBeNull();
-      expect(text(a!)).toBe('View on GitHub');
+  it('shows the hero phones and the five feature bands with their screenshots', () => {
+    const hero = all('#hero .hero-phones .phone');
+    expect(hero.map((p) => p.getAttribute('data-pos'))).toEqual(['left', 'center', 'right']);
+    const heroShots = ['detail', 'today-light', 'finish'];
+    hero.forEach((phone, i) => {
+      expect(phone.querySelector('picture > img')!.getAttribute('src')).toContain(heroShots[i]);
+    });
+    expect(doc.querySelector('#hero .hero-copy h1')).not.toBeNull();
+
+    const bands = all('#features .band');
+    expect(bands.map((b) => b.getAttribute('data-feature'))).toEqual([
+      'levels',
+      'today',
+      'why',
+      'level-up',
+      'year',
+    ]);
+    const shots = ['finish', 'today-light', 'detail', 'level-up', 'recap-1'];
+    bands.forEach((band, i) => {
+      expect(band.querySelector('.band-media + .band-copy'), shots[i]).not.toBeNull();
+      expect(band.querySelector('.band-copy h2'), shots[i]).not.toBeNull();
+      const img = band.querySelector('.band-media .phone > picture > img')!;
+      expect(img.getAttribute('src')).toContain(shots[i]);
+    });
+    expect(text(bands[0].querySelector('h2')!)).toBe(
+      "You don't need willpower. You need a smaller first step.",
+    );
+  });
+
+  it('has the cards, the steps and the questions', () => {
+    expect(all('#features .cards > .card')).toHaveLength(5);
+    expect(all('#how .steps > .step')).toHaveLength(3);
+    const questions = all('#faq details');
+    expect(questions).toHaveLength(5);
+    for (const d of questions) expect(d.querySelector(':scope > summary')).not.toBeNull();
+    expect(questions.map((d) => text(d.querySelector('summary')!))).toEqual([
+      'Is it free?',
+      'Do I need an account?',
+      'Is there an iPhone version?',
+      'Where is my data?',
+      'How do I install an APK?',
+    ]);
+    expect(all('#faq details:last-of-type ol > li')).toHaveLength(3);
+  });
+
+  it('keeps the download count empty and hidden until the script fills it', () => {
+    const counts = all('[data-download-count]');
+    expect(counts).toHaveLength(2);
+    expect(doc.querySelector('#hero [data-download-count]')).not.toBeNull();
+    expect(doc.querySelector('#download [data-download-count]')).not.toBeNull();
+    for (const el of counts) {
+      expect(el.hasAttribute('hidden')).toBe(true);
+      expect(el.textContent).toBe('');
     }
+    expect(text(doc.querySelector('#hero')!)).toContain('Free · Android · No account');
   });
 
-  it('says Android only and shows the license', () => {
-    const download = text(doc.querySelector('#download')!);
-    expect(download).toContain('Android only for now');
-    expect(text(doc.querySelector('body > footer')!)).toContain('MIT');
+  it('keeps the engineering in the footer and invents no numbers', () => {
+    expect(text(doc.body)).not.toContain('2,600');
+    expect(all('h2').map(text)).not.toContain('Built with care');
+    const footer = doc.querySelector('footer.site-footer')!;
+    const readme = [...footer.querySelectorAll('a')].find((a) => text(a) === 'Built in the open');
+    expect(readme?.getAttribute('href')).toBe(`${LINKS.repo}#readme`);
+    const release = [...footer.querySelectorAll('a')].find((a) => text(a) === 'Latest release');
+    expect(release?.getAttribute('href')).toBe(LINKS.releases);
+    expect(footer.querySelector(`a[href="${LINKS.repo}"]`)).not.toBeNull();
+    expect(text(footer)).toContain('MIT');
   });
 
-  it('gives every image alt, size and lazy loading', () => {
-    const imgs = [...doc.querySelectorAll('img')];
-    expect(imgs.length).toBeGreaterThanOrEqual(5);
+  it('sizes every image, loads the hero first and the rest lazily', () => {
+    const imgs = all('img');
+    expect(imgs).toHaveLength(8);
     for (const img of imgs) {
       expect(img.getAttribute('alt')?.trim()).toBeTruthy();
       expect(img.getAttribute('width')).toBe(String(SCREEN_SIZE.width));
       expect(img.getAttribute('height')).toBe(String(SCREEN_SIZE.height));
-      expect(img.getAttribute('loading')).toBe('lazy');
+      const inHero = img.closest('#hero') !== null;
+      expect(img.getAttribute('loading'), img.getAttribute('src')!).toBe(inHero ? 'eager' : 'lazy');
     }
+    expect(
+      doc.querySelector('#hero .phone[data-pos="center"] img')!.getAttribute('fetchpriority'),
+    ).toBe('high');
+    for (const img of imgs) {
+      for (const src of [img.getAttribute('src'), img.getAttribute('srcset')]) {
+        expect(src).toMatch(/^\/bad-habits\/screens\//);
+      }
+    }
+  });
+
+  it('hides every decorative drawing from screen readers', () => {
+    const svgs = all('svg');
+    expect(svgs.length).toBeGreaterThanOrEqual(7);
+    for (const svg of svgs) expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('preloads the headline font', () => {
+    const preload = doc.querySelector('link[rel="preload"][as="font"]')!;
+    expect(preload).not.toBeNull();
+    expect(preload.getAttribute('href')).toMatch(
+      /^\/bad-habits\/.*lora-latin-600-normal.*\.woff2$/,
+    );
+    expect(preload.getAttribute('type')).toBe('font/woff2');
+    expect(preload.hasAttribute('crossorigin')).toBe(true);
+    expect(css).toContain(preload.getAttribute('href')!.split('/').pop()!);
   });
 
   it('is light only, with a plain title', () => {
@@ -113,6 +191,7 @@ describe('the static page', () => {
     expect(theme[0].getAttribute('content')).toBe('#F6F1E7');
     expect(doc.querySelector('meta[name="color-scheme"]')!.getAttribute('content')).toBe('light');
     expect(doc.querySelectorAll('[media*="prefers-color-scheme"]')).toHaveLength(0);
+    expect(css).not.toContain('prefers-color-scheme');
   });
 
   it('has the head the share cards and search need', () => {
@@ -123,11 +202,10 @@ describe('the static page', () => {
     expect(doc.querySelector('meta[name="description"]')!.getAttribute('content')).toBeTruthy();
   });
 
-  it('shows the sprout without running scripts', () => {
-    expect(doc.querySelector('#scene-sprout #sprout-leafLeft')).not.toBeNull();
-    expect(doc.querySelectorAll('#sprout-ground')).toHaveLength(1);
-    expect(doc.querySelector('.sprout #sprout-ground')).toBeNull();
-    expect(doc.querySelector('svg#sprout-ground')).not.toBeNull();
+  it('shows the sprout in the top bar and the footer without running scripts', () => {
+    for (const where of ['header.topbar', 'footer.site-footer']) {
+      expect(doc.querySelector(`${where} [data-sprout] svg path`), where).not.toBeNull();
+    }
   });
 });
 
@@ -139,12 +217,21 @@ describe('sections', () => {
     expect(checkLinks(win.document as unknown as Document)).toHaveLength(1);
   });
 
-  it('inserts the sprout once', () => {
+  it('fills each empty sprout holder once', () => {
     const win = new Window();
-    win.document.write('<div data-sprout></div>');
+    win.document.write('<div data-sprout></div><div data-sprout></div>');
     const d = win.document as unknown as Document;
     insertSprout(d);
     insertSprout(d);
-    expect(d.querySelectorAll('#sprout-stem')).toHaveLength(1);
+    expect(d.querySelectorAll('svg')).toHaveLength(2);
+    expect(d.querySelectorAll('[data-sprout] > svg')).toHaveLength(2);
+  });
+
+  it('draws the mark without ids, ground or a label', () => {
+    expect(SPROUT_MARK_SVG).not.toMatch(/ id="/);
+    expect(SPROUT_MARK_SVG).not.toContain('var(--color-miss)');
+    expect(SPROUT_MARK_SVG).toContain('aria-hidden="true"');
+    expect(SPROUT_MARK_SVG).not.toContain('aria-label');
+    expect(SPROUT_MARK_SVG).toContain('viewBox="31 28 46 66"');
   });
 });

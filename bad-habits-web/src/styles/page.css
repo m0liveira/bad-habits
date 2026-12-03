@@ -1,28 +1,86 @@
-/* The static page: every scene in its final state, stacked. The film (later) animates this. */
+/*
+ * The product page, complete in its final state. Motion (later) only animates into this.
+ * Web-only sizes live here once; colours, spacing and radius come from the tokens.
+ */
+
+:root {
+  --container: 1120px;
+  --gutter: var(--space-xl);
+  --topbar-height: 64px;
+  --section-pad: 88px;
+
+  --hero-title-size: 42px;
+  --title-size: 30px;
+  --lede-size: 17px;
+  --text-size: 17px;
+
+  --phone-hero-center: 196px;
+  --phone-hero-side: 156px;
+  --phone-band: 232px;
+  --phone-bezel: 6px;
+  --phone-radius: 28px;
+
+  /* The lift: a soft, layered shadow, for phone frames only. */
+  --lift:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 10%, transparent),
+    0 12px 24px -8px color-mix(in srgb, var(--color-ink) 18%, transparent),
+    0 40px 72px -24px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: var(--space-3xl);
+    --section-pad: 136px;
+    --hero-title-size: 72px;
+    --title-size: 44px;
+    --lede-size: 20px;
+    --text-size: 18px;
+    --phone-hero-center: 300px;
+    --phone-hero-side: 256px;
+    --phone-band: 300px;
+    --phone-bezel: 8px;
+    --phone-radius: 36px;
+  }
+}
 
 main {
   overflow-x: clip;
 }
 
-#chapters {
-  display: none;
+main section[id],
+.band {
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-sm));
 }
 
-.scene,
-.section {
+.container {
   width: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: var(--space-4xl) var(--space-lg);
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-.scene-copy,
-.section > * {
-  max-width: 600px;
+/* Type */
+
+.eyebrow {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-overline-line);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-primary);
 }
 
-.scene-copy > * + *,
-.section > * + * {
+.section-title,
+.band-copy h2,
+.closing-title {
+  font-size: var(--title-size);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.eyebrow + h2 {
   margin-top: var(--space-lg);
 }
 
@@ -31,6 +89,7 @@ main {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-md);
 }
 
@@ -42,10 +101,19 @@ main {
   padding: 0 var(--space-2xl);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  font-size: var(--type-label-size);
+  font-size: 15px;
   line-height: var(--type-label-line);
-  font-weight: var(--type-label-weight);
+  font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.actions .button {
+  min-width: 12.5rem;
+}
+
+.file {
+  white-space: nowrap;
 }
 
 .button-primary {
@@ -53,153 +121,131 @@ main {
   color: var(--color-onPrimary);
 }
 
-.button-quiet {
+.button-primary:hover {
+  background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink));
+}
+
+.button-secondary {
   background: transparent;
-  color: var(--color-primary);
-  border-color: var(--color-border);
+  color: var(--color-ink);
+  border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
 }
 
-.text-link {
-  font-weight: var(--type-label-weight);
+.button-secondary:hover {
+  background: var(--color-surface);
+  border-color: color-mix(in srgb, var(--color-ink) 36%, transparent);
 }
 
-/* Scene A: the sprout */
-
-#scene-sprout {
-  padding-top: var(--space-4xl);
+.button-small {
+  min-height: 44px;
+  padding: 0 var(--space-xl);
+  font-size: var(--type-label-size);
 }
 
-.sprout-art {
-  position: relative;
-  margin-top: var(--space-3xl);
-  height: 280px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+/* Top bar */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
 }
 
-.hill {
+/* The hairline shows once the page has scrolled (JS adds .is-scrolled). */
+.topbar::after {
+  content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 70%;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--color-border);
+  opacity: 0;
 }
 
-.hill-mid {
-  height: 50%;
+.topbar.is-scrolled::after {
+  opacity: 1;
 }
 
-.hill-front {
-  height: 70px;
-  z-index: 2;
-}
-
-.sprout {
-  z-index: 1;
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 260px;
-  height: 260px;
-  margin-left: -130px;
-}
-
-.sprout svg {
-  width: 100%;
-  height: 100%;
-}
-
-/* Scene C: the staircase and its ideas */
-
-.stairs {
+.topbar-inner {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-sm);
-  height: 160px;
-  max-width: 420px;
+  align-items: center;
+  gap: var(--space-2xl);
+  height: var(--topbar-height);
 }
 
-.stair {
-  position: relative;
-  flex: 1;
-  background: var(--color-primarySoft);
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.brand-mark svg {
+  height: 26px;
+  width: auto;
+}
+
+.brand-name {
+  font-family: Lora, Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.topbar-nav {
+  display: none;
+  margin-left: auto;
+  gap: var(--space-xs);
+}
+
+.topbar-nav a {
+  padding: var(--space-sm) var(--space-md);
+  color: var(--color-inkMuted);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  text-decoration: none;
   border-radius: var(--radius-sm);
 }
 
-.stair[data-step='1'] {
-  height: 28%;
-}
-.stair[data-step='2'] {
-  height: 46%;
-}
-.stair[data-step='3'] {
-  height: 64%;
-}
-.stair[data-step='4'] {
-  height: 82%;
-}
-.stair[data-step='5'] {
-  height: 100%;
-  background: var(--color-primary);
+.topbar-nav a:hover {
+  color: var(--color-ink);
 }
 
-.stair-dot {
-  position: absolute;
-  left: 50%;
-  top: -7px;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  border: 2px solid var(--color-bg);
+.topbar .button {
+  margin-left: auto;
 }
 
-.ideas {
-  display: grid;
-  gap: var(--space-2xl);
-  margin-top: var(--space-3xl);
+@media (min-width: 760px) {
+  .topbar-nav {
+    display: flex;
+  }
+
+  .topbar .button {
+    margin-left: var(--space-sm);
+  }
 }
 
-.idea {
-  padding: var(--space-lg) var(--space-xl);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
+/* Phone frame: a dark bezel around the screenshot, with the lift */
 
-.idea h2 {
-  font-size: var(--type-heading-size);
-  line-height: var(--type-heading-line);
-}
-
-.idea p {
-  margin-top: var(--space-sm);
-  color: var(--color-inkMuted);
-}
-
-/* Scene B: the phones */
-
-.phones {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2xl) var(--space-lg);
-  margin-top: var(--space-3xl);
-}
-
-.phone figure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
+.phone {
+  width: var(--phone-band);
+  flex: none;
+  padding: var(--phone-bezel);
+  background: var(--color-ink);
+  border-radius: var(--phone-radius);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-bg) 10%, transparent),
+    var(--lift);
 }
 
 .phone picture {
   display: block;
   aspect-ratio: 640 / 1271;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
   overflow: hidden;
+  border-radius: calc(var(--phone-radius) - var(--phone-bezel));
   background: var(--color-surfaceSunken);
 }
 
@@ -209,397 +255,468 @@ main {
   object-fit: cover;
 }
 
-.phone figcaption {
+/* Hero */
+
+.hero {
+  padding-top: clamp(48px, 9vw, 112px);
+  text-align: center;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero h1 {
+  margin-top: var(--space-xl);
+  font-size: var(--hero-title-size);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.hero-lede {
+  max-width: 42ch;
+  margin-top: var(--space-2xl);
+  font-size: var(--lede-size);
+  line-height: 1.55;
+  color: var(--color-inkMuted);
+  text-wrap: balance;
+}
+
+.hero .actions {
+  margin-top: var(--space-3xl);
+}
+
+/* The meta line. The count is placed out of flow, so it appearing moves nothing. */
+
+.meta {
+  margin-top: var(--space-xl);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-line);
   color: var(--color-inkMuted);
 }
 
-/* Built with care and the download section */
-
-#built,
-#download {
-  border-top: 1px solid var(--color-border);
-}
-
-.facts {
-  display: grid;
-  gap: var(--space-md);
-}
-
-.facts li {
-  padding-left: var(--space-xl);
+.meta-line {
   position: relative;
+  white-space: nowrap;
 }
 
-.facts li::before {
-  content: '';
+.meta-count {
   position: absolute;
-  left: 0;
-  top: 9px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
+  top: 0;
+  left: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-count::before {
+  content: '\00a0·\00a0';
+}
+
+@media (max-width: 559px) {
+  .meta-count {
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .meta-count::before {
+    content: none;
+  }
+}
+
+/* The fan: the side phones rest lowered, rotated and tucked behind the front one. */
+
+.hero-phones {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  margin-top: clamp(56px, 7vw, 80px);
+  height: calc(var(--phone-hero-center) * 1.45);
+  overflow-y: clip;
+  padding-top: var(--space-sm);
+}
+
+.hero-phones .phone[data-pos='center'] {
+  position: relative;
+  z-index: 1;
+  width: var(--phone-hero-center);
+}
+
+.hero-phones .phone[data-pos='left'],
+.hero-phones .phone[data-pos='right'] {
+  width: var(--phone-hero-side);
+  margin-top: calc(var(--phone-hero-side) * 0.24);
+}
+
+.hero-phones .phone[data-pos='left'] {
+  margin-right: calc(var(--phone-hero-side) * -0.3);
+  transform: rotate(-6deg);
+}
+
+.hero-phones .phone[data-pos='right'] {
+  margin-left: calc(var(--phone-hero-side) * -0.3);
+  transform: rotate(6deg);
+}
+
+/* Feature bands */
+
+.band {
+  padding-block: var(--section-pad);
+}
+
+.band:nth-child(odd) {
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-border);
+}
+
+.band-inner {
+  display: grid;
+  gap: var(--space-4xl);
+  justify-items: center;
+  text-align: center;
+}
+
+.band-media {
+  display: flex;
+  justify-content: center;
+}
+
+.band-copy {
+  max-width: 34rem;
+}
+
+.band-copy p:not(.eyebrow) {
+  margin-top: var(--space-xl);
+  font-size: var(--text-size);
+  line-height: 1.6;
+  color: var(--color-inkMuted);
+}
+
+@media (min-width: 900px) {
+  .band-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 96px;
+    align-items: center;
+    text-align: left;
+  }
+
+  .band-copy {
+    justify-self: start;
+    max-width: 30rem;
+  }
+
+  .band:nth-child(even) .band-media {
+    order: 2;
+  }
+
+  .band:nth-child(even) .band-copy {
+    justify-self: end;
+  }
+}
+
+/* The small things: feature cards */
+
+.small-things {
+  padding-block: var(--section-pad);
+  text-align: center;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  gap: var(--space-lg);
+  margin-top: var(--space-4xl);
+  text-align: left;
+}
+
+.card {
+  padding: var(--space-2xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.card-icon {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primarySoft);
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card h3 {
+  margin-top: var(--space-xl);
+}
+
+.card p {
+  margin-top: var(--space-sm);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-inkMuted);
+}
+
+/* How it works */
+
+.how {
+  padding-block: var(--section-pad);
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-border);
+  text-align: center;
 }
 
 .steps {
   display: grid;
-  gap: var(--space-md);
-  padding-left: var(--space-2xl);
-  list-style: decimal;
+  gap: var(--space-3xl);
+  margin-top: var(--space-4xl);
+  text-align: left;
 }
 
-body > footer {
-  width: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: var(--space-lg) var(--space-lg) var(--space-4xl);
+.step {
+  padding-top: var(--space-2xl);
+  border-top: 1px solid var(--color-border);
 }
 
-body > footer > * + * {
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primarySoft);
+  color: var(--color-primary);
+  font-family: Lora, Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.step h3 {
+  margin-top: var(--space-lg);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.step p {
   margin-top: var(--space-sm);
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-inkMuted);
 }
 
-@media (min-width: 900px) {
-  .scene,
-  .section {
-    padding: 96px var(--space-3xl);
-  }
-
-  body > footer {
-    padding-inline: var(--space-3xl);
-  }
-
-  .sprout-art {
-    height: 380px;
-  }
-
-  .sprout {
-    width: 340px;
-    height: 340px;
-    margin-left: -170px;
-  }
-
-  .hill-front {
-    height: 91px;
-  }
-
-  .stairs {
-    height: 220px;
-  }
-
-  .ideas {
+@media (min-width: 760px) {
+  .steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .phones {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-lg);
-  }
 }
 
-/*
- * The film (src/film): only with JavaScript and without reduced motion, html gets .film.
- * The stage is one screen tall and pinned; the three scenes are layered inside it and the
- * timeline moves them with transform and opacity only.
- */
+/* FAQ */
 
-html.film #stage {
-  position: relative;
-  height: 100vh;
-  height: 100svh;
-  overflow: hidden;
-  --gutter: max(var(--space-2xl), calc((100% - 1040px) / 2 + var(--space-3xl)));
+.faq {
+  padding-block: var(--section-pad);
 }
 
-html.film .scene {
-  position: absolute;
-  inset: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* The layers above the opening shot never take a tap; the opening shot's own copy
-   turns visibility:hidden once it has faded (autoAlpha), so it can't be clicked or focused. */
-html.film #scene-stairs,
-html.film #scene-phones,
-html.film .film-wash {
-  pointer-events: none;
-}
-
-html.film #chapters {
-  display: flex;
-  gap: 6px;
-  position: absolute;
-  z-index: 5;
-  top: var(--space-lg);
-  left: 50%;
-  width: min(220px, 50%);
-  margin-left: max(-110px, -25%);
-}
-
-html.film .chapter {
-  position: relative;
-  flex: 1;
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--color-track);
-  overflow: hidden;
-}
-
-html.film .chapter-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--color-primary);
-}
-
-html.film .film-wash {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-}
-
-html.film .film-wash-recap {
-  background: var(--recap-2);
-}
-
-html.film .film-wash-paper {
-  background: var(--color-bg);
-}
-
-/* The closing section rises over the paper while the stage is still pinned. */
-html.film #built {
-  position: relative;
-  z-index: 6;
-  margin-top: -35vh;
-  background: var(--color-bg);
-}
-
-/* Film A: the copy on top, the sprout on its hills filling the rest of the screen. */
-
-html.film #scene-sprout {
-  display: flex;
-  flex-direction: column;
-}
-
-html.film #scene-sprout .scene-copy {
-  max-width: none;
-  padding: 56px var(--gutter) 0;
-}
-
-html.film .scene-copy > * {
-  max-width: 600px;
-}
-
-html.film .sprout-art {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-  margin-top: var(--space-xl);
-  border-radius: 0;
-  overflow: visible;
-  container-type: size;
-}
-
-/* The ground reaches below the stage, so its drift never shows a bottom edge. */
-html.film .hill-front {
-  bottom: -60px;
-  height: 130px;
-}
-
-html.film .sprout {
-  left: 0;
-  right: 0;
-  width: min(260px, 92cqh);
-  height: auto;
-  aspect-ratio: 1;
-  margin: 0 auto;
-}
-
-/* Film C: the staircase above (phone) or beside (desktop) one idea at a time. */
-
-html.film #scene-stairs {
+.faq-inner {
   display: grid;
-  grid-template-columns: min(100%, 340px);
-  align-content: center;
-  justify-content: center;
   gap: var(--space-3xl);
-  padding: 0 var(--space-2xl);
 }
 
-html.film .stairs {
-  position: relative;
-  width: 100%;
-  max-width: none;
-  height: 140px;
-  /* Bars and gaps in the proportions of the staircase in finish.webp, where they land. */
-  gap: 2.15%;
+.faq-list details {
+  border-bottom: 1px solid var(--color-border);
 }
 
-html.film .stair[data-step='1'] {
-  height: 26.4%;
-}
-html.film .stair[data-step='2'] {
-  height: 43.6%;
-}
-html.film .stair[data-step='3'] {
-  height: 60%;
-}
-html.film .stair[data-step='4'] {
-  height: 77.9%;
-}
-html.film .stair[data-step='5'] {
-  background: var(--color-primarySoft);
+.faq-list details:first-child {
+  border-top: 1px solid var(--color-border);
 }
 
-html.film .stair-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--color-primary);
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  min-height: 48px;
+  padding-block: var(--space-xl);
+  font-family: Lora, Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
 }
 
-html.film .ideas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin: 0;
+.faq summary::-webkit-details-marker {
+  display: none;
 }
 
-html.film .idea {
-  grid-area: 1 / 1;
+.faq summary::after {
+  content: '+';
+  flex: none;
+  font-family: system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--color-inkMuted);
 }
 
-/* Film B: phones floating at three depths, nearer ones larger and in front. */
-
-/* On a phone the copy is a band of paper at the top that the phones float under. */
-html.film #scene-phones .scene-copy {
-  position: absolute;
-  z-index: 4;
-  top: 0;
-  left: 0;
-  right: 0;
-  max-width: none;
-  padding: 48px var(--gutter) var(--space-lg);
-  background: var(--color-bg);
+.faq details[open] summary::after {
+  transform: rotate(45deg);
 }
 
-html.film .phones {
-  position: absolute;
-  inset: 0;
-  display: block;
-  margin: 0;
+.answer {
+  max-width: 60ch;
+  padding-bottom: var(--space-2xl);
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--color-inkMuted);
 }
 
-html.film .phone {
-  position: absolute;
-  width: var(--phone-width);
-  margin-left: calc(var(--phone-width) / -2);
-}
-
-html.film .phone[data-depth='near'] {
-  --phone-width: 46vw;
-  z-index: 3;
-}
-html.film .phone[data-depth='mid'] {
-  --phone-width: 42vw;
-  z-index: 2;
-}
-html.film .phone[data-depth='far'] {
-  --phone-width: 38vw;
-  z-index: 1;
-}
-
-/*
- * Where each phone rests when the scene starts; the film then drifts them up by depth.
- * On a phone they float in two columns that never overlap sideways; in each column the
- * faster phone starts above the slower one, so the gaps (and the captions) only open up.
- */
-html.film .phone:nth-child(1) {
-  left: 25%;
-  top: 52%;
-}
-html.film .phone:nth-child(2) {
-  left: 75%;
-  top: 76%;
-}
-html.film .phone:nth-child(3) {
-  left: 25%;
-  top: 102%;
-}
-html.film .phone:nth-child(4) {
-  left: 75%;
-  top: 24%;
-}
-html.film .phone:nth-child(5) {
-  left: 75%;
-  top: 112%;
+.answer .install-steps {
+  margin-top: var(--space-lg);
 }
 
 @media (min-width: 900px) {
-  html.film #scene-sprout .scene-copy {
-    padding-top: 80px;
+  .faq-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 96px;
+    align-items: start;
   }
+}
 
-  html.film .sprout {
-    width: min(340px, 92cqh);
-  }
+/* Numbered install steps, shared by the FAQ and the closing band */
 
-  html.film .hill-front {
-    height: 151px;
-  }
+.install-steps {
+  counter-reset: install;
+  display: grid;
+  gap: var(--space-md);
+}
 
-  html.film #scene-stairs {
-    grid-template-columns: min(440px, 46vw) min(340px, 34vw);
-    align-items: end;
-    gap: min(72px, 5vw);
-  }
+.install-steps li {
+  counter-increment: install;
+  position: relative;
+  padding-left: 40px;
+  min-height: 26px;
+}
 
-  html.film .stairs {
-    height: 200px;
-  }
+.install-steps li::before {
+  content: counter(install);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primarySoft);
+  color: var(--color-primary);
+  font-size: var(--type-caption-size);
+  font-weight: 700;
+}
 
-  html.film #scene-phones .scene-copy {
-    top: 50%;
-    margin-top: -90px;
-    padding: 0 var(--gutter);
-    background: none;
-  }
+/* Closing download band */
 
-  html.film #scene-phones .scene-copy > * {
-    max-width: min(340px, 36vw);
-  }
+.closing {
+  padding-block: var(--section-pad);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
 
-  /* Widths scale with the window so neighbours (and their captions) never overlap sideways. */
-  html.film .phone[data-depth='near'] {
-    --phone-width: min(220px, 17vw);
-  }
-  html.film .phone[data-depth='mid'] {
-    --phone-width: min(188px, 14.5vw);
-  }
-  html.film .phone[data-depth='far'] {
-    --phone-width: min(160px, 12.4vw);
-  }
+.closing-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 
-  html.film .phone:nth-child(1) {
-    left: 46%;
-    top: 42%;
-  }
-  html.film .phone:nth-child(2) {
-    left: 64%;
-    top: 88%;
-  }
-  html.film .phone:nth-child(3) {
-    left: 79%;
-    top: 80%;
-  }
-  html.film .phone:nth-child(4) {
-    left: 72%;
-    top: 16%;
-  }
-  html.film .phone:nth-child(5) {
-    left: 92%;
-    top: 84%;
+.closing-lede {
+  margin-top: var(--space-lg);
+  font-size: var(--lede-size);
+  line-height: 1.55;
+  color: var(--color-inkMuted);
+}
+
+.closing .actions {
+  margin-top: var(--space-3xl);
+}
+
+.install {
+  width: 100%;
+  max-width: 600px;
+  margin-top: var(--space-4xl);
+  padding: var(--space-3xl);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+
+.install h3 {
+  margin-bottom: var(--space-xl);
+}
+
+.install .install-steps {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-inkMuted);
+}
+
+/* Footer */
+
+.site-footer {
+  padding-block: var(--space-4xl);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--type-label-size);
+  color: var(--color-inkMuted);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xl) var(--space-3xl);
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-xl);
+}
+
+.footer-nav a,
+.footer-note a {
+  color: var(--color-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.footer-nav a:hover,
+.footer-note a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-note {
+  flex-basis: 100%;
+}
+
+@media (min-width: 760px) {
+  .footer-note {
+    flex-basis: auto;
   }
 }

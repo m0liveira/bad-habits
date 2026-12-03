@@ -1,5 +1,5 @@
 import { LINKS } from './config';
-import { SPROUT_BODY_SVG } from './art/sproutBody';
+import { SPROUT_MARK_SVG } from './art/sproutBody';
 
 type LinkKey = keyof typeof LINKS;
 
@@ -16,11 +16,11 @@ export function checkLinks(root: ParentNode): string[] {
   return problems;
 }
 
-/** The build already inlines the sprout; this only covers a page that lacks it. */
+/** The build already inlines the sprout; this only fills a holder that lacks it. */
 export function insertSprout(root: ParentNode): void {
-  if (root.querySelector('#sprout-stem')) return;
-  const holder = root.querySelector('[data-sprout]');
-  if (holder) holder.innerHTML = SPROUT_BODY_SVG;
+  root.querySelectorAll('[data-sprout]').forEach((holder) => {
+    if (!holder.querySelector('svg')) holder.innerHTML = SPROUT_MARK_SVG;
+  });
 }
 
 export function initSections(doc: Document = document): void {
