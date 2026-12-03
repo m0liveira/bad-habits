@@ -26,7 +26,7 @@ Run the list on desktop Chrome (a laptop browser) and on the Pixel. The site is 
 
 - [ ] 5. Hero entrance
   - **How:** reload with the top of the page in view.
-  - **See:** the text fades up first, then the two side phones fan out from behind the front one. It plays once, in under a second or so, and holds nothing back.
+  - **See:** the text fades up first, then the two side phones fan out from behind the front one. It plays once, in about a second, and you can scroll straight away: the page is never held up and the text is readable as soon as it appears.
 - [ ] 6. Hero drift
   - **How:** scroll down slowly past the hero.
   - **See:** the side phones drift slightly apart and down. It is small and nothing else is scroll-driven.
@@ -44,7 +44,7 @@ Run the list on desktop Chrome (a laptop browser) and on the Pixel. The site is 
   - **See:** the hero never shows and then blanks before it animates in.
 - [ ] 11. Top bar hairline
   - **How:** scroll a little, then back to the top. Repeat with reduced motion on.
-  - **See:** a thin line and a translucent paper background appear after scrolling and go at the top, with or without reduced motion.
+  - **See:** a thin hairline appears under the top bar after scrolling and goes at the top, with or without reduced motion. The bar's translucent paper background is there the whole time.
 
 ## Navigation
 
@@ -69,9 +69,15 @@ Run the list on desktop Chrome (a laptop browser) and on the Pixel. The site is 
 - [ ] 17. Hidden below 100
   - **How:** load the page with the real data (below 100 downloads today).
   - **See:** no count in the hero or the closing band, and no gap where it would be.
-- [ ] 18. Shown above 100
-  - **How:** in DevTools, Network: add a request override on the `api.github.com` releases URL with the body `[{"assets":[{"name":"bad-habits.apk","download_count":1234}]}]`. Open the page in a new tab, or clear the `bh.downloads` key in sessionStorage first, because it caches for 10 minutes.
+- [ ] 18. Shown at 100 and above (laptop)
+  - **How:** open DevTools, Console, run `sessionStorage.setItem('bh.downloads', JSON.stringify({ total: 1234, at: Date.now() }))` and reload. The page uses this cached value for 10 minutes instead of asking GitHub.
   - **See:** `1,234 downloads` shows centred under the meta line in the hero and in the closing band, and nothing else on the page moves when it appears.
+- [ ] 18b. Hidden again below 100
+  - **How:** run the same command with `total: 99` and reload, then `total: 100` and reload.
+  - **See:** 99 shows no count, and 100 shows `100 downloads`.
+- [ ] 18c. Back to the real count
+  - **How:** run `sessionStorage.removeItem('bh.downloads')` and reload.
+  - **See:** the page asks GitHub again and shows what the real data gives (no count below 100).
 - [ ] 19. Offline or blocked
   - **How:** clear `bh.downloads`, then go offline in DevTools (or block the request) and reload.
   - **See:** no count, and the rest of the page is intact.
