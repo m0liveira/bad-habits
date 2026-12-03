@@ -15,6 +15,13 @@
   --touch-target-small: 44px;
   --bar-blur: 12px;
 
+  /* Textures: paper grain (ink-tinted noise), the hero's dotted journal page, soft glows. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.17 0 0 0 0 0.15 0 0 0 0 0.13 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-size: 180px;
+  --dot-gap: 22px;
+  --dot-size: 1.2px;
+  --glow-size: 560px;
+
   --hero-title-size: 42px;
   --title-size: 30px;
   --lede-size: 17px;
@@ -298,8 +305,37 @@ main section[id],
 /* Hero */
 
 .hero {
+  position: relative;
+  isolation: isolate;
   padding-top: var(--hero-pad-top);
   text-align: center;
+}
+
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero::before {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-ink) 16%, transparent) var(--dot-size),
+    transparent calc(var(--dot-size) + 0.5px)
+  );
+  background-size: var(--dot-gap) var(--dot-gap);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%);
+}
+
+.hero::after {
+  background: radial-gradient(
+    ellipse var(--glow-size) calc(var(--glow-size) * 0.6) at 50% 100%,
+    color-mix(in srgb, var(--color-primarySoft) 90%, transparent),
+    transparent 70%
+  );
 }
 
 .hero-copy {
@@ -406,7 +442,9 @@ html.motion-pending .hero-phones .phone {
 }
 
 .band:nth-child(odd) {
-  background: var(--color-surface);
+  background:
+    var(--grain) 0 0 / var(--grain-size),
+    var(--color-surface);
   border-block: 1px solid var(--color-border);
 }
 
@@ -418,8 +456,49 @@ html.motion-pending .hero-phones .phone {
 }
 
 .band-media {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: center;
+}
+
+.band-media::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 50% auto auto 50%;
+  width: calc(var(--phone-band) * 2.3);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-primarySoft), transparent);
+  pointer-events: none;
+}
+
+.band-media::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 50% auto auto 50%;
+  width: calc(var(--phone-band) * 2.6);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-ink) 16%, transparent) var(--dot-size),
+    transparent calc(var(--dot-size) + 0.5px)
+  );
+  background-size: var(--dot-gap) var(--dot-gap);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  pointer-events: none;
+}
+
+.band:nth-child(even) .band-media::before {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-miss) 22%, transparent),
+    transparent
+  );
 }
 
 .band-copy {
@@ -505,7 +584,9 @@ html.motion-pending .hero-phones .phone {
 
 .how {
   padding-block: var(--section-pad);
-  background: var(--color-surface);
+  background:
+    var(--grain) 0 0 / var(--grain-size),
+    var(--color-surface);
   border-block: 1px solid var(--color-border);
   text-align: center;
 }
@@ -664,7 +745,14 @@ html.motion-pending .hero-phones .phone {
 
 .closing {
   padding-block: var(--section-pad);
-  background: var(--color-surface);
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 50% 0%,
+      color-mix(in srgb, var(--color-primarySoft) 70%, transparent),
+      transparent 70%
+    ),
+    var(--grain) 0 0 / var(--grain-size),
+    var(--color-surface);
   border-top: 1px solid var(--color-border);
   text-align: center;
 }

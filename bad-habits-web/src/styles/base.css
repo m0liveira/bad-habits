@@ -11,7 +11,9 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background:
+    var(--grain) 0 0 / var(--grain-size),
+    var(--color-bg);
   color: var(--color-ink);
   font-family:
     system-ui,

@@ -97,7 +97,7 @@ describe('the product page', () => {
       'level-up',
       'year',
     ]);
-    const shots = ['finish', 'today-light', 'detail', 'level-up', 'recap-1'];
+    const shots = ['level-up', 'today-light', 'detail', 'finish', 'recap-1'];
     bands.forEach((band, i) => {
       expect(band.querySelector('.band-media + .band-copy'), shots[i]).not.toBeNull();
       expect(band.querySelector('.band-copy h2'), shots[i]).not.toBeNull();
