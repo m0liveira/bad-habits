@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINKS, SITE_URL, TEST_COUNT_TEXT } from '../config';
+import { LINKS, SITE_URL } from '../config';
 
 describe('config', () => {
   it('points the download at the latest release asset', () => {
@@ -18,7 +18,7 @@ describe('config', () => {
     expect(SITE_URL.endsWith('/bad-habits/')).toBe(true);
   });
 
-  it('states the test count', () => {
-    expect(TEST_COUNT_TEXT).toBe('2,600+');
+  it('has no test count', async () => {
+    expect(await import('../config')).not.toHaveProperty('TEST_COUNT_TEXT');
   });
 });

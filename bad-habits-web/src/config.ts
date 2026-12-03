@@ -5,5 +5,3 @@ export const LINKS = {
 } as const;
 
 export const SITE_URL = 'https://m0liveira.github.io/bad-habits/';
-
-export const TEST_COUNT_TEXT = '2,600+';

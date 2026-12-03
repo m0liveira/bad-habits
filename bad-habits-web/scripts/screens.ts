@@ -3,15 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-export const SCREENS = [
-  'today-light',
-  'today-dark',
-  'detail',
-  'detail-dark',
-  'level-up',
-  'finish',
-  'recap-1',
-] as const;
+export const SCREENS = ['today-light', 'detail', 'level-up', 'finish', 'recap-1'] as const;
 
 const TOP = 0.07;
 const BOTTOM = 0.04;

@@ -9,8 +9,8 @@ describe('cropBox', () => {
 });
 
 describe('SCREENS', () => {
-  it('lists the eight shots', () => {
-    expect(SCREENS).toHaveLength(7);
+  it('lists the light shots', () => {
+    expect(SCREENS).toEqual(['today-light', 'detail', 'level-up', 'finish', 'recap-1']);
   });
 
   it.skipIf(!existsSync('../docs/screenshots'))('has a source file for each', () => {

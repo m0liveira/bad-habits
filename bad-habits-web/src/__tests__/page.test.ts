@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { Window } from 'happy-dom';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { LINKS, SITE_URL, TEST_COUNT_TEXT } from '../config';
+import { LINKS, SITE_URL } from '../config';
 import { SCREEN_SIZE } from '../screens';
-import { checkLinks, fillTestCount, insertSprout } from '../sections';
+import { checkLinks, insertSprout } from '../sections';
 
 const outDir = mkdtempSync(join(tmpdir(), 'bh-page-'));
 afterAll(() => rmSync(outDir, { recursive: true, force: true }));
@@ -86,11 +86,10 @@ describe('the static page', () => {
     }
   });
 
-  it('says Android only and shows the test count and license', () => {
+  it('says Android only and shows the license', () => {
     const download = text(doc.querySelector('#download')!);
     expect(download).toContain('Android only for now');
     expect(text(doc.querySelector('body > footer')!)).toContain('MIT');
-    expect(text(doc.querySelector('#built')!)).toContain(TEST_COUNT_TEXT);
   });
 
   it('gives every image alt, size and lazy loading', () => {
@@ -104,9 +103,16 @@ describe('the static page', () => {
     }
   });
 
-  it('serves dark screenshots where a dark variant exists', () => {
-    const dark = doc.querySelectorAll('picture source[media="(prefers-color-scheme: dark)"]');
-    expect(dark.length).toBeGreaterThanOrEqual(2);
+  it('is light only, with a plain title', () => {
+    expect(doc.title).toBe('Bad Habits');
+    expect(doc.querySelector('meta[property="og:title"]')!.getAttribute('content')).toBe(
+      'Bad Habits: small steps, lasting change',
+    );
+    const theme = doc.querySelectorAll('meta[name="theme-color"]');
+    expect(theme).toHaveLength(1);
+    expect(theme[0].getAttribute('content')).toBe('#F6F1E7');
+    expect(doc.querySelector('meta[name="color-scheme"]')!.getAttribute('content')).toBe('light');
+    expect(doc.querySelectorAll('[media*="prefers-color-scheme"]')).toHaveLength(0);
   });
 
   it('has the head the share cards and search need', () => {
@@ -133,14 +139,12 @@ describe('sections', () => {
     expect(checkLinks(win.document as unknown as Document)).toHaveLength(1);
   });
 
-  it('inserts the sprout once and fills the test count', () => {
+  it('inserts the sprout once', () => {
     const win = new Window();
-    win.document.write('<div data-sprout></div><span data-test-count>?</span>');
+    win.document.write('<div data-sprout></div>');
     const d = win.document as unknown as Document;
     insertSprout(d);
     insertSprout(d);
     expect(d.querySelectorAll('#sprout-stem')).toHaveLength(1);
-    fillTestCount(d);
-    expect(d.querySelector('[data-test-count]')!.textContent).toBe(TEST_COUNT_TEXT);
   });
 });

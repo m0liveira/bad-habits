@@ -1,4 +1,4 @@
-import { LINKS, TEST_COUNT_TEXT } from './config';
+import { LINKS } from './config';
 import { SPROUT_BODY_SVG } from './art/sproutBody';
 
 type LinkKey = keyof typeof LINKS;
@@ -23,15 +23,8 @@ export function insertSprout(root: ParentNode): void {
   if (holder) holder.innerHTML = SPROUT_BODY_SVG;
 }
 
-export function fillTestCount(root: ParentNode): void {
-  root.querySelectorAll('[data-test-count]').forEach((el) => {
-    el.textContent = TEST_COUNT_TEXT;
-  });
-}
-
 export function initSections(doc: Document = document): void {
   insertSprout(doc);
-  fillTestCount(doc);
   if (import.meta.env.DEV) {
     for (const problem of checkLinks(doc)) console.warn(`[links] ${problem}`);
   }

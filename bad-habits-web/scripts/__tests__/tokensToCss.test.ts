@@ -6,21 +6,17 @@ const tokens = JSON.parse(
   readFileSync('../design-system/bad-habits/tokens.json', 'utf8'),
 ) as Tokens;
 const css = tokensToCss(tokens);
-const darkStart = css.indexOf('@media (prefers-color-scheme: dark)');
-const light = css.slice(0, darkStart);
-const dark = css.slice(darkStart);
 
 describe('tokensToCss', () => {
   it('writes light colours in :root', () => {
-    expect(darkStart).toBeGreaterThan(0);
-    expect(light).toContain(':root {');
-    expect(light).toContain('--color-bg: #F6F1E7;');
-    expect(light).toContain('--color-primary: #3F6B4C;');
+    expect(css).toContain(':root {');
+    expect(css).toContain('--color-bg: #F6F1E7;');
+    expect(css).toContain('--color-primary: #3F6B4C;');
   });
 
-  it('writes dark colours inside the dark media query', () => {
-    expect(dark).toContain('--color-bg: #191815;');
-    expect(light).not.toContain('#191815');
+  it('is light only', () => {
+    expect(css).not.toContain('prefers-color-scheme');
+    expect(css).not.toContain('#191815');
   });
 
   it('writes space, radius, easing and type variables', () => {
