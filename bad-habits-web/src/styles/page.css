@@ -159,6 +159,17 @@ main section[id],
   border-color: color-mix(in srgb, var(--color-ink) 36%, transparent);
 }
 
+/* Press feedback: a small give under the finger. */
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: transform 120ms ease-out;
+  }
+
+  .button:active {
+    transform: scale(0.97);
+  }
+}
+
 .button-small {
   min-height: var(--touch-target-small);
   padding: 0 var(--space-xl);
@@ -188,6 +199,12 @@ main section[id],
 
 .topbar.is-scrolled::after {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .topbar::after {
+    transition: opacity 200ms ease-out;
+  }
 }
 
 .topbar-inner {
